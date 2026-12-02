@@ -2,7 +2,6 @@
 description: "Read-only check of the see-and-click browser loop on your playwright Edge window (MCP only)"
 ---
 
-Role: Pega Dev Lead (`@role-pegadevlead`). If that role rule is not active in this conversation, read `.agent/rules/role-pegadevlead.md` first.
 Values in angle brackets (<ID>, <term>, ...) come from what the user typed after the command; ask once if one is missing.
 
 Read-only browser check (pega-portal-browser skill, see-and-click loop). Make no Pega edits: no checkout, save, check-in or case changes.

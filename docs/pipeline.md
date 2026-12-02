@@ -1,8 +1,8 @@
 # Pipeline
 
-State lives in `<item>/pipeline.md`. The conversation you talk to is the **coordinator**: it runs `tools\Pipeline.ps1 Next`,
-does the next stage in the owning role (it reads that role's rule from `.agent/rules/`), reads the stage's `RESULT:` line and
-repeats - no start command. Long stages can run in their own Agent Manager conversation (story-flow skill).
+State lives in `<item>/pipeline.md`. The conversation you talk to runs `tools\Pipeline.ps1 Next`,
+does the next stage in this conversation (it loads the matching skill from `docs/CONTEXT-MAP.md`), reads the stage's `RESULT:` line and
+repeats - no start command. A new chat can resume from the files on disk (`/resume-story`).
 
 | # | Stage | Owner | Exit gate (`tools\Pipeline.ps1 Check`) |
 |---|---|---|---|
@@ -68,8 +68,8 @@ unless the user OKs it (`Set ... -UserOk`, only with the user's explicit OK).
 - Flow rules: `order`, `decisions`, `research`, `design-gaps`, `dev-ready`, `exact-version`, `testdata`. A block prints the rule and the override. Only the
   user overrides ("override: skip <rule>" / "proceed anyway"): `Override -Id <ID> -Rule <rule> -UserOk -Note "<words>"` (journal +
   `local\flow-overrides.log`; `-Clear` removes it). Hard stops (Prod, tokens, deletes, merges, sign-in) are never overridable.
-- Breakpoint: `Pause -Id <ID> -Note "<next step>" [-Questions ..] [-Baton <role>]` writes a checkpoint; the coordinator stops and the dashboard shows Paused. `Resume -Id <ID>` continues.
-- Status: every agent writes `<item>/status/<role>.json` (`tools\Agent-Status.ps1 Set`, heartbeat every 2-3 min). `tools\Agent-Status.ps1 -Item <ID>` shows all agents; STALE ones get a diagnosis: "<role> stopped mid-task ... hand back to <role> to continue from their notes: resume from '<pointer>'".
+- Breakpoint: `Pause -Id <ID> -Note "<next step>" [-Questions ..] [-Baton <role>]` writes a checkpoint; the conversation stops and the dashboard shows Paused. `Resume -Id <ID>` continues.
+- Status: `tools\Pipeline.ps1 Status -Id <ID>` shows stage state so a new conversation can resume from the files.
 
 ## Where each stage runs
 Planning stages (testcases, spec, plan) are research and writing: files in the item folder, no Pega edits. Build, review
@@ -88,7 +88,7 @@ Long stages (build, analysis, test run, multi-step browser work) may run in thei
 ## Commands
 `Status` and `Next` are read-only (fall back to `-Agent`'s current item); every other command needs `-Id`.
 `Init`, `Start -Stage -Agent`, `Check -Stage`, `Block -Stage -Note`, `Review -Result approved|revise -Dev -Findings [-Tasks]`,
-`Signoff -Note`, `Hop -Agent` (coordinator, before each stage), `Heartbeat -Stage` (long stages), `Reopen -Note` (defect -> build),
+`Signoff -Note`, `Hop` (optional bookkeeping, before each stage), `Heartbeat -Stage` (long stages), `Reopen -Note` (defect -> build),
 `Track -Track small|full`, `AcceptException -Case <TC> -UserOk -Note`.
 `Set` and `-Force` are user-only (need `CEBS_ADMIN=1` in the user's own terminal) and are journaled as FORCED.
 While a file named `STOP` exists in the kit folder every command except Status exits 9 (PAUSED): create the empty file to pause every agent, delete it to resume.

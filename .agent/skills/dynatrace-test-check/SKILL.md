@@ -1,7 +1,16 @@
 ---
 name: dynatrace-test-check
-description: "QA Lead (owner), Test Data, Defects: after every test run, one read-only call reports Dynatrace ERROR/WARN logs and problems for the test window on the target host (API when a token exists, else browser fallback). L1-L6 only."
+description: "after every test run, one read-only call reports Dynatrace ERROR/WARN logs and problems for the test window on the target host (API when a token exists, else browser fallback). L1-L6 only."
 ---
+
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** Write test cases from acceptance criteria, or execute them with evidence; Reproduce a failure, analyse a tracer, or raise a defect.
+**Tools:** `tools\Analyze-Tracer.ps1`, `tools\Dynatrace.ps1`, `tools\Get-LatestTracer.ps1`, `tools\Memory.ps1`, `tools\Pipeline.ps1`, `tools\V1.ps1`
+**KB:** KB-03, KB-04, KB-05, KB-06, KB-12, KB-13, KB-14, KB-15, KB-16, KB-23, KB-24
+**Workflows:** `/analyze-tracer`, `/execute-tests`, `/generate-test-cases`, `/triage-defect`
 
 # Dynatrace check after a test run
 Read-only; no approval needed in L1-L6. Never Prod. Never create tokens or change Dynatrace settings.

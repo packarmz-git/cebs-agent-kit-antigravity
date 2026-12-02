@@ -1,7 +1,18 @@
 ---
 name: code-review
-description: "Code Review (owner): review a rule export against the spec, toggle and guardrails; findings table; exact ruleset version; approve (bound to the export content hash) or revise (max 3 rounds). Use for any independent review."
+description: "review a rule export against the spec, toggle and guardrails; findings table; exact ruleset version; approve (bound to the export content hash) or revise (max 3 rounds). Use for any independent review."
 ---
+
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** Independent review of a rule export against the spec, toggle and Pega practices.
+**Tools:** `tools\Export-BranchRules.ps1`, `tools\Export-Rules.ps1`, `tools\Review-RuleExport.ps1`
+**KB:** KB-06, KB-09, KB-10, KB-11, KB-12, KB-25, KB-29
+**Workflows:** `/export-and-review`, `/review-export`
+
+**Practice:** Do not edit rules during review. Approve or return a revision with findings. Flag unnecessary new rules, extra layers, or verbose step comments (minimal change). Flag missing toggle protection on new logic.
 
 # Code review
 Owner: Code Review. Any role asked for an independent review may use it - never review your own change.

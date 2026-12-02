@@ -89,7 +89,7 @@ function Get-KitConfig {
         memoryMaxBullets = 50
         dryRun         = $false
         paused         = $false
-        defaultAgent   = 'qa'
+        defaultAgent   = 'kit'
         exportTimeoutSec = 180
         exportPollSec  = 2
         exportNoStartSec = 45
@@ -269,7 +269,7 @@ function Get-MemoryRoot {
 
 function Get-AgentMemoryRoot {
     # Personal agent memory always stays local in the kit.
-    return (Join-Kit 'memory\agents')
+    return (Join-Kit 'memory')
 }
 
 function Ensure-Dir([string]$p) {
@@ -774,7 +774,7 @@ function Get-ItemSubDir([string]$id, [string]$sub) {
 
 function Test-Sensitive([string]$text) {
     # 1.1.19: no-op. Kit is FedEx test-env only (no medical/customer data); the old filter burned tokens on false refusals.
-    # Kept so callers (Memory, Agent-Status, Update-Dashboard, V1, notes) still resolve. Always empty = never refuse text.
+    # Kept so callers (Memory, Update-Dashboard, V1, notes) still resolve. Always empty = never refuse text.
     $why = New-Object System.Collections.Generic.List[string]
     return ,$why
 }
@@ -2137,11 +2137,11 @@ function Update-AgentBrief {
         $f = Get-BriefFile; $rd = Join-Kit 'local\memory-brief'; Ensure-Dir $rd | Out-Null; $have = @()
         foreach ($k in @($script:CebsAgents.Keys)) {
             $s = Get-AgentBriefSection $k $script:BriefRoleChars; $rf = Get-RoleBriefFile $k
-            if ($s) { Write-TextFile $rf ("# Memory brief: $(Get-AgentLabel $k) (local, generated - do not edit; tools\Memory.ps1 and tools\Agent-Status.ps1 rewrite it)`n`n" + $s); $have += $k }
+            if ($s) { Write-TextFile $rf ("# Memory brief: $(Get-AgentLabel $k) (local, generated - do not edit; tools\Memory.ps1 and tools\Memory.ps1 rewrite it)`n`n" + $s); $have += $k }
             elseif (Test-Path -LiteralPath $rf) { Remove-Item -LiteralPath $rf -Force }
         }
         $hdr = "---`napplyTo: '**'`ndescription: 'CEBS shared memory brief (local, generated): Pega URLs, shared gotchas, where each role''s own memory is.'`n---`n" +
-            "# Agent memory brief (local, auto-loaded - do not edit; tools\Memory.ps1 and tools\Agent-Status.ps1 rewrite it)`n`n" +
+            "# Agent memory brief (local, auto-loaded - do not edit; tools\Memory.ps1 and tools\Memory.ps1 rewrite it)`n`n" +
             "Shared part only. Your OWN role's memory (local/memory-brief/<your role key>.md) is read on demand: open that one file once.`n" +
             " Never read other roles' files. Search full memory (Memory.ps1 Search-Memory /`n" +
             "Get-Context) only when your brief lacks what you need.`n`n"

@@ -3,6 +3,15 @@ name: fastest-source
 description: "Pick the quickest real source for any fact: what is on disk, KB / primers, one scripted call (Export-Rules, Db-Query, Api-Spec), the browser last. Use before any lookup or quick question."
 ---
 
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** A design question, rules inventory, or writing the architecture spec (read-only in Pega); A question the knowledge base or primers can answer.
+**Tools:** `tools\Api-Spec.ps1`, `tools\Build-AppPrimer.ps1`, `tools\Export-Rules.ps1`, `tools\Review-RuleExport.ps1`, `tools\Search-KB.ps1`
+**KB:** KB-00, KB-01, KB-02, KB-06, KB-09, KB-19, KB-20, KB-25, KB-26, KB-29, KB-32
+**Workflows:** `/app-check`, `/kb-question`, `/rule-export`, `/write-spec`
+
 # Fastest source
 Goal: the answer, from a real source, in the fewest and cheapest calls. Think "what is the one call that settles this?" before
 any tool call. Commands: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\<Script>.ps1 ...`.
@@ -10,11 +19,11 @@ any tool call. Commands: `powershell -NoProfile -ExecutionPolicy Bypass -File .\
 ## Decision order (stop as soon as you have enough to answer)
 1. **Already known**: the chat, your memory brief, the app / Pega primers, a file you just read. Use it; no tool call.
 2. **On disk**: an existing export (`work\<ID>\exports\`, `work\_shared\exports\`, `_last_export.txt`), a review report,
-   the work item's files (`ac\v1-ac.md`, `dev\plan.md`, `architecture\`), a tracer report, the KB (`Search-KB.ps1`). Seconds.
-   An export older than the last check-in / Log-Change of that rule is stale: re-export.
+ the work item's files (`ac\v1-ac.md`, `dev\plan.md`, `architecture\`), a tracer report, the KB (`Search-KB.ps1`). Seconds.
+ An export older than the last check-in / Log-Change of that rule is stale: re-export.
 3. **One scripted call**: Export-Rules, Db-Query, Api-Spec, V1, Analyze-Tracer. One call, machine-readable result, seconds to a minute.
 4. **Browser** (your own `playwright`) only for UI behaviour (what a screen shows, a click path, a live case
-   screen) or when a script says it needs a sign-in. Never to read a rule that an export can give you.
+ screen) or when a script says it needs a sign-in. Never to read a rule that an export can give you.
 Ask the user only for what no source has (an env, a URL, a yes/no) - one question, then carry on.
 
 ## Source catalog
@@ -39,7 +48,7 @@ Ask the user only for what no source has (an env, a URL, a yes/no) - one questio
 - `EXPORT: NEEDS-URL` -> ask that env's URL once (`Memory.ps1 Pega-Url -Env <L?>`), re-run.
 - Rule NOT FOUND in `_summary.txt` -> check class / type in the app map or KB, retry once with `*` as the class; then Dev Studio search (last resort, say why).
 - `BLOCKED: no DB connection` -> ask the user to run the same command once; meanwhile answer from exports / KB if they settle it.
-  Missing grant / table -> one yes/no question to the user (the DBA).
+ Missing grant / table -> one yes/no question to the user (the DBA).
 - No Swagger example -> say so; a made-up body is labelled `SYNTHETIC:`.
 - A source contradicts another -> the live one wins (export / DB over KB, KB over memory); note the gap as a finding.
 
@@ -56,7 +65,7 @@ confirmations, no context loading, no separate conversation for a lookup. Unsure
 ## Worked examples
 - **What does rule X do?** Export on disk and fresh -> read it. Else `Export-Rules.ps1 -Env <L?> -NoItem -Rules "*|X|<Type>" -Review`, read the review, answer. No browser.
 - **Where does property Y get set?** App primer / KB -> the entry-point data transform or activity of that case type / flow.
-  Export it (and the rules it calls, batched), follow the SETs / steps outward until Y is set. Property search only as a last resort.
+ Export it (and the rules it calls, batched), follow the SETs / steps outward until Y is set. Property search only as a last resort.
 - **How many cases are in state Z?** `Db-Query.ps1 -Env <L?> -Sql "select pystatuswork, count(*) from <work table> where pystatuswork = 'Z' group by pystatuswork"` (table name from the KB / app map; unsure = `describe`).
 - **What does endpoint E return?** `Api-Spec.ps1 Find -Query E`, then `Example -Query <operationId>`; a live call (`Api-Case.ps1 ... -DryRun` first) only when the user wants real behaviour.
 - **Why does screen S show T?** Browser: open S in your playwright, read it; then export the section / when / data page behind T to explain it.

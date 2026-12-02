@@ -1,7 +1,18 @@
 ---
 name: pega-research
-description: "Architect (owner), Dev Lead, Dev, Defects: analyse a feature in Pega - entry-point rule, export, trace references, rules inventory, read-only research notes, design check. Use for analysis or spec research."
+description: "analyse a feature in Pega - entry-point rule, export, trace references, rules inventory, read-only research notes, design check. Use for analysis or spec research."
 ---
+
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** A design question, rules inventory, or writing the architecture spec (read-only in Pega).
+**Tools:** `tools\Api-Spec.ps1`, `tools\Export-Rules.ps1`, `tools\Review-RuleExport.ps1`, `tools\Search-KB.ps1`
+**KB:** KB-01, KB-02, KB-06, KB-09, KB-19, KB-20, KB-25, KB-26, KB-29
+**Workflows:** `/app-check`, `/rule-export`, `/write-spec`
+
+**Practice:** In Pega this work is **read-only**: browse, trace and export; never check out or change rules.
 
 # Pega research and analysis
 Owner: Architect (read-only); Dev Lead / Dev use the same method during plan; any role may use it.

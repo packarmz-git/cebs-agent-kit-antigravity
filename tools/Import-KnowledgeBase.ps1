@@ -22,7 +22,7 @@
   INCREMENTAL (1.1.1): every source document is hashed (SHA-256). Only new or changed documents are converted and
   re-indexed; unchanged ones reuse their kb\NN-*.txt and the entry in kb\manifest.json (file, sha256, pages, imported
   date, title, keywords). -Full reconverts everything. Removed documents: their kb\ text and index entries are dropped
-  when the source is the full set (-Commit mirror, -Source kb\docs, or -Prune). New documents are auto-assigned to agents
+  when the source is the full set (-Commit mirror, -Source kb\docs, or -Prune). New documents are auto-assigned by keyword rules
   by the keyword rules in kb\kb-map.json ("rules", matched against title, file name and top keywords); the run prints what it assigned and an UNASSIGNED list to map by hand.
 
   The KB is a CORE, tracked part of the kit (1.1.1). Maintainer flow (kit owner, on the work PC that has the documents):
@@ -442,14 +442,14 @@ if ($notConv.Count -eq 0) { [void]$idx.AppendLine('None.') } else { foreach ($n 
 if ($unassigned.Count) { [void]$idx.AppendLine(''); [void]$idx.AppendLine("## Not mapped to any agent: $($unassigned.Count)"); foreach ($u in $unassigned) { [void]$idx.AppendLine('- ' + $u + ' (add it to kb/kb-map.json "agents", or a keyword to "rules")') } }
 Write-KbFile (Join-Path $destFull '_INDEX.md') $idx.ToString()
 
-# Per-agent indexes (kb\_INDEX-<key>.md) from kb\kb-map.json
+# Per-persona indexes are not written (single agent; one index kb\_INDEX.md).
 if (Test-Path -LiteralPath $mapFile) {
     foreach ($ak in @($script:CebsAgents.Keys)) {
         $mine = Get-KbDocsForAgent $ak (Split-Path $mapFile -Parent)
         $ai = New-Object System.Text.StringBuilder
         [void]$ai.AppendLine("# KB index for $($script:CebsAgents[$ak]) (primary docs)")
         [void]$ai.AppendLine('')
-        [void]$ai.AppendLine("Updated $stamp from kb/kb-map.json. Search these first: tools/Search-KB.ps1 -Agent $ak -Query ""<text>"". Widen to the full KB (no -Agent) only if not found.")
+        [void]$ai.AppendLine("Updated $stamp from kb/kb-map.json. Search: tools/Search-KB.ps1 -Query ""<text>"". Widen to the full KB (no -Agent) only if not found.")
         [void]$ai.AppendLine('')
         [void]$ai.AppendLine('| Doc | File | Title | Pages | Chars | Keywords |')
         [void]$ai.AppendLine('|---|---|---|---|---|---|')
@@ -457,9 +457,9 @@ if (Test-Path -LiteralPath $mapFile) {
         foreach ($r in $rows) { if ($mine -contains [string]$r.doc) { $have += [string]$r.doc; $cells = @($r.doc, $r.file, $r.title, $r.pages, ('{0:N0}' -f $r.size), $r.kw) | ForEach-Object { ([string]$_).Replace('|', '/') }; [void]$ai.AppendLine('| ' + ($cells -join ' | ') + ' |') } }
         $miss = @($mine | Where-Object { $have -notcontains $_ })
         if ($miss.Count) { [void]$ai.AppendLine(''); [void]$ai.AppendLine("Mapped but not imported here: $($miss -join ', ') (e.g. 33 = active scope, on the user's PC).") }
-        Write-KbFile (Join-Path $destFull ("_INDEX-{0}.md" -f $ak)) $ai.ToString()
+        Write-Host ("[Import-KnowledgeBase] skip per-persona index for " + $ak + " (not used)")
     }
-    Write-Host "[Import-KnowledgeBase] Per-agent indexes written: kb\_INDEX-<key>.md ($($script:CebsAgents.Count))"
+    Write-Host "[Import-KnowledgeBase] General index only: kb\_INDEX.md (no per-persona indexes)."
 }
 
 Write-Host ("[Import-KnowledgeBase] {0} docs: {1} new, {2} changed, {3} unchanged (not reconverted), {4} removed, {5} not converted" -f $rows.Count, $added.Count, $changed.Count, $same.Count, $removed.Count, $notConv.Count)

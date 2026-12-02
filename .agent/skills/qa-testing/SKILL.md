@@ -1,7 +1,18 @@
 ---
 name: qa-testing
-description: "QA Lead (owner): write test cases from AC (CSV), execute them after review, results.md with evidence, defects for failures, accepted exceptions, L6 attestation and release row. Use for any test design or test run."
+description: "write test cases from AC (CSV), execute them after review, results.md with evidence, defects for failures, accepted exceptions, L6 attestation and release row. Use for any test design or test run."
 ---
+
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** Write test cases from acceptance criteria, or execute them with evidence.
+**Tools:** `tools\Dynatrace.ps1`, `tools\Memory.ps1`, `tools\Pipeline.ps1`
+**KB:** KB-03, KB-13, KB-14, KB-15, KB-16, KB-23, KB-24
+**Workflows:** `/execute-tests`, `/generate-test-cases`
+
+**Practice:** Every executed case needs a result and an evidence file. After a run, use the dynatrace-test-check skill when Dynatrace is available.
 
 # Test design and execution
 Owner: QA Lead. Any role asked to write or run a test may use it.

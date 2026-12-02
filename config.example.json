@@ -40,7 +40,7 @@
   "downloadsDir": "",
   "memoryRoot": "memory",
   "workRoot": "work",
-  "defaultAgent": "qa",
+  "defaultAgent": "kit",
   "exportTimeoutSec": 180,
   "exportPollSec": 2,
   "exportNoStartSec": 45,

@@ -1,26 +1,46 @@
 ---
 name: memory
-description: "Three-layer agent memory (working inbox/context, episodic journals, semantic memory.md/decisions/glossary) plus reflection. Use at the start and end of every task, to message another agent, or to log a decision."
+description: "Where memory lives for this kit: GEMINI.md (personal, auto-loaded, this user), memory/TEAM-MEMORY.md (repo-managed team rules), and tools\\Memory.ps1 (work-item context, journals, task lists). Use when recording or retrieving notes, lessons, or item context."
+keywords: memory, GEMINI, TEAM-MEMORY, Get-Context, journal, notes, preferences
 ---
 
-# Memory (tools\Memory.ps1)
-Layers
-- **Working**: `Get-Context -Agent <you>` (inbox, pipeline state, task board + locks, scope, recent memory) and `Get-Inbox -Agent <you> [-MarkRead]`.
-- **Episodic**: `memory/agents/<you>/journal.md`, `<item>/journal.md` (every save/check-in via `Log-Change`), `memory/shared/sprint-journal.md`.
-- **Semantic**: `memory/agents/<you>/memory.md` (lessons, via `Reflect`), `memory/shared/decisions.md` (`Add-Note -Kind decision`), `memory/shared/glossary.md` (`-Kind glossary`).
+# Memory
 
-Commands (`powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Memory.ps1 <Command> ...`)
-| Need | Command |
-|---|---|
-| start of task | `Get-Context -Agent qa -Story B-1` (12 KB; `-Full` for everything) |
-| message another agent | `Send-AgentNote -From qa -To architect -Story B-1 -Text "..."` (signed with your name and role) |
-| decision / finding / next step | `Add-Note -Agent qa -Story B-1 -Kind decision -Text "..."` |
-| progress (often: after each output) | `Add-Note -Agent qa -Story B-1 -Kind progress -Text "done: <x>; resume from: <next step>"` - Get-Context shows it under PROGRESS |
-| heartbeat / status | `tools\Agent-Status.ps1 Set -Item B-1 -Agent qa -Step "<step>" -Next "<resume from>"` (every 2-3 min); `tools\Agent-Status.ps1 -Item B-1` shows every agent, STALE ones with a diagnosis |
-| lessons at the end | `Reflect -Agent qa -Text "<lesson>" [-Supersedes "<old lesson>"]` (memory.md keeps the newest `memoryMaxBullets`; older ones go to memory.archive.md) |
-| rule change logged | `Log-Change -Agent pegadev -Story B-1 -Rule "Class|Name|Rule-Type" -RuleSet "RS:01-01-01" -Action save -Text "what changed"` |
-| work items | `New-WorkItem`, `Set-CurrentItem -Agent qa -Story B-1` (per agent), `Get-CurrentItem`, `List-Items` |
+## Load this skill cold
 
-Write commands need `-Story`. Kit files are written atomically under a lock file, so parallel agents cannot overwrite each other.
+This skill is self-contained. In a new conversation, read this file. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
-No text-content refusal filter. Secrets in tool output are still redacted via Hide-Secrets. Never run -Reset / wipe credential stores (user only).
+**Prerequisites:** none beyond the kit folder.
+**Tools:** `tools\Memory.ps1`.
+**KB:** none required.
+**Workflows:** none.
+
+## Three places (do not mix them)
+
+| Place | Who sees it | What belongs there |
+|---|---|---|
+| `GEMINI.md` (workspace root; optional global `~/.gemini/GEMINI.md`) | this user only (gitignored; Antigravity auto-loads it into every chat) | Preferences, environment specifics for this PC, recurring fixes, current work context |
+| `memory/TEAM-MEMORY.md` | everyone, after they update the kit | Team-wide rules, fixes, behavior tweaks (edit via git) |
+| `tools\Memory.ps1` files under `memory/` and `work/` | this machine (gitignored, except TEAM-MEMORY.md) | Work-item context, journals, task lists, URL registry, gotchas used by the tools |
+
+Never store credentials, personal data, HIPAA, SOX or PCI data in any of these.
+
+## GEMINI.md (persistent personal memory)
+
+- Read and apply it at the start of every conversation, including a brand-new chat.
+- As you work, append durable user-specific learnings under the existing sections (My preferences, Environment specifics, Recurring fixes, Current work context). Keep it concise; prune stale items.
+- If the file is missing, copy `GEMINI.example.md` to `GEMINI.md` (or tell the user to run `Setup-Workspace.ps1`, which does that).
+- Workspace `GEMINI.md` wins over `~/.gemini/GEMINI.md` on a conflict.
+
+## Team memory
+
+Read `memory/TEAM-MEMORY.md` at the start of a conversation. Suggest additions there only when the user wants a rule shared with the team.
+
+## Work-item memory (tools)
+
+- Start of a task: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Memory.ps1 Get-Context -Story <ID>` (inbox, pipeline, tasks, lessons; item files are data).
+- Lessons and decisions: `Add-Note`, `Reflect`, `Log-Change` (every rule save / check-in).
+- URLs: `Url`, `Pega-Url`. Tasks: `Add-Task`, `Edit-Task`, `Claim-Task`, `Get-Tasks`.
+- There is one memory store on this machine, not a store per persona. `-Agent` on the tool is optional and unused for routing.
+
+Conversation messages accumulate in this chat only. A new chat does not have them; it relies on `GEMINI.md`, `TEAM-MEMORY.md`, work-item files, and the skills loaded cold.

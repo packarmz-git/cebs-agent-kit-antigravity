@@ -3,23 +3,32 @@ name: rule-export
 description: "Export Pega rules as XML and review them (Export-Rules + Review-RuleExport). Use for any export request, after rule changes, for review."
 ---
 
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** A design question, rules inventory, or writing the architecture spec (read-only in Pega); Design plan, task list, or building and checking in Pega rules in L1-L6.
+**Tools:** `tools\Api-Spec.ps1`, `tools\Export-BranchRules.ps1`, `tools\Export-Rules.ps1`, `tools\Memory.ps1`, `tools\Open-PegaSession.ps1`, `tools\Pipeline.ps1`, `tools\Review-RuleExport.ps1`, `tools\Search-KB.ps1`
+**KB:** KB-01, KB-02, KB-04, KB-05, KB-06, KB-09, KB-10, KB-11, KB-12, KB-14, KB-19, KB-20, KB-25, KB-26, KB-29
+**Workflows:** `/app-check`, `/browser-check`, `/export-and-review`, `/export-branch-rules`, `/review-export`, `/rule-export`, `/split-dev-tasks`, `/write-spec`
+
 # Rule export
 **Explicit request wins:** an export request runs `Export-Rules.ps1` first (not browser-first). + review
 ## "Export rule X": run the script first, nothing before it
 `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Export-Rules.ps1 -Env <L?> [-Item <ID> | -NoItem] -Rules "<Class>|<Name>|<Type>" -Review [-TimeoutSec 90]`
 - It opens the export URL in the default browser, prints `Export URL (opened): <url>`, and returns as soon as the zip is
-  complete (Downloads and `.playwright-mcp\`, checked every 2 s; progress line about every 10 s). Branch on the result line:
-  - `EXPORT: OK <folder>` - read the XML / review report and answer.
-  - `EXPORT: NEEDS-SIGNIN env=<env> signin=<url>` (exit 4) - say "Export needs a Pega sign-in, opening the browser for you",
-    run `tools\Export-Rules.ps1 -Env <env> -SignIn`, wait for the user's "signed in / continue", then re-run the same export at once.
-  - `EXPORT: TIMEOUT env=<env> url=<export URL>` (exit 5, 1.1.15) - NOT a sign-in: never say "needs a sign-in" and never
-    run `-SignIn` for it. Check the export tab (or ask in one line what it shows): zip saved elsewhere -> `-ZipPath <file>`;
-    still downloading -> `-WaitOnly`; a Pega sign-in page -> the user signs in in that same window, re-run; an error page
-    ("Resource Requested ...") -> report the printed URL (config `exportUrlForm: "servlet"` is the fallback form).
-  - Run `-SignIn` ONLY after `EXPORT: NEEDS-SIGNIN` (the script saw Pega's sign-in page come back instead of the zip).
-  - `EXPORT: NEEDS-URL env=<env>` (exit 3) - ask the user that env's Pega URL once (`Memory.ps1 Pega-Url`), re-run.
+ complete (Downloads and `.playwright-mcp\`, checked every 2 s; progress line about every 10 s). Branch on the result line:
+ - `EXPORT: OK <folder>` - read the XML / review report and answer.
+ - `EXPORT: NEEDS-SIGNIN env=<env> signin=<url>` (exit 4) - say "Export needs a Pega sign-in, opening the browser for you",
+ run `tools\Export-Rules.ps1 -Env <env> -SignIn`, wait for the user's "signed in / continue", then re-run the same export at once.
+ - `EXPORT: TIMEOUT env=<env> url=<export URL>` (exit 5, 1.1.15) - NOT a sign-in: never say "needs a sign-in" and never
+ run `-SignIn` for it. Check the export tab (or ask in one line what it shows): zip saved elsewhere -> `-ZipPath <file>`;
+ still downloading -> `-WaitOnly`; a Pega sign-in page -> the user signs in in that same window, re-run; an error page
+ ("Resource Requested ...") -> report the printed URL (config `exportUrlForm: "servlet"` is the fallback form).
+ - Run `-SignIn` ONLY after `EXPORT: NEEDS-SIGNIN` (the script saw Pega's sign-in page come back instead of the zip).
+ - `EXPORT: NEEDS-URL env=<env>` (exit 3) - ask the user that env's Pega URL once (`Memory.ps1 Pega-Url`), re-run.
 - No browsing, Dev Studio search, inbox or status first; every Pega role (Dev Lead, Dev, Architect, Code Review,
-  Defects) runs it the same way.
+ Defects) runs it the same way.
 
 ## Details
 Rule list format: `Class|RuleName|RuleClass|RuleSet|Version` (`*` = any class), one per line in `<item>/dev/rule-list.txt`.

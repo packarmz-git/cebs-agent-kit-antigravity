@@ -2,17 +2,17 @@
 .SYNOPSIS
   Shared stage state of a work item: work\<ID>\pipeline.md (created by Memory.ps1 New-WorkItem).
 .DESCRIPTION
-  There is NO starting-gun command. The conversation the user talks to (any role) coordinates the story: it runs "Next",
-  does each stage in the owning role (reads that role's rule file, or the user opens a conversation for that role), ends each
+  There is NO starting-gun command. The conversation the user talks to coordinates the story: it runs "Next",
+  does each stage in this conversation (load the matching skill from docs\CONTEXT-MAP.md), ends each
   stage with a short result (DONE | ASK | BLOCKED | NEXT), and loops until BLOCKED, a hard stop or DONE. This script records
   and checks state (with file locks) so any conversation can resume the story.
-  Stages (agent)                 Entry                                   Exit gate (checked by "Check")
-  1 intake     (businesslead)    ID given; V1 token ok (Test-V1Auth)      README.md + ac\ac.md with >= 1 AC
-  2 testcases  (qa)        \     intake done (runs in PARALLEL with 3)   test-cases\*.csv with >= 1 case; every AC id referenced
-  3 spec       (architect) /     intake done                             architecture\spec.md: >= 300 chars, a toggle, >= 1 Rule- line;
+  Stages                         Entry                                   Exit gate (checked by "Check")
+  1 intake                       ID given; V1 token ok (Test-V1Auth)      README.md + ac\ac.md with >= 1 AC
+  2 testcases                    intake done (runs in PARALLEL with 3)   test-cases\*.csv with >= 1 case; every AC id referenced
+  3 spec                         intake done                             architecture\spec.md: >= 300 chars, a toggle, >= 1 Rule- line;
                                                                          (designGate) architecture\pega-notes.md + rules-inventory.md
                                                                          (Rule|Class|Type|Status|Evidence; existing/modify need evidence)
-  4 plan       (pegadevlead)     testcases + spec done                   dev\plan.md; (designGate) dev\design-plan.md with a closed
+  4 plan                         testcases + spec done                   dev\plan.md; (designGate) dev\design-plan.md with a closed
                                                                          gap checklist; dev\tasks.md >= 1 task, every task has rules,
                                                                          no rule in two tasks; dev\rule-list.txt valid
   5 build      (pegadevlead + pegadev)  plan done                        all tasks done; no locks left for the item;
@@ -20,13 +20,13 @@
                                                                          review (*.facts.json): 0 NOT FOUND, nothing checked out, every
                                                                          rule-list rule present, task rules saved after build start
                                                                          (dry run: dev\dryrun-*.md instead of export + saves)
-  6 review     (codereview)      build done                              "Review -Result approved" (revise -> back to build for that dev;
+  6 review           build done                              "Review -Result approved" (revise -> back to build for that dev;
                                                                          max config.pipelineMaxReviewRounds (3) rounds, then BLOCKED for the user;
                                                                          approval needs the exact ruleset version)
-  7 testdata   (testdata)        review approved (code built + deployed) test-data\test-data-spec.md (no TEMPLATE marker, names a test case)
+  7 testdata           review approved (code built + deployed) test-data\test-data-spec.md (no TEMPLATE marker, names a test case)
                                                                          - the user sets the data up by hand (config.pipelineTestDataStage)
   8 signoff    (USER, optional)  testdata done; config.pipelineQaSignoff user said OK in chat -> "Signoff" (skipped when the flag is false)
-  9 qaexec     (qa)              review + testdata (+ signoff)           test-cases\results.md: every case has Pass/Fail/Blocked, an
+  9 qaexec                   review + testdata (+ signoff)           test-cases\results.md: every case has Pass/Fail/Blocked, an
                                                                          Evidence file that exists, and every Fail a defect ID
   Flow overrides (1.1.9, user only): "Override -Rule <order|decisions|research|design-gaps|dev-ready|exact-version|testdata> -UserOk -Note ..."
   records the user's "override: skip X" in the journal; hard stops are never overridable.
@@ -753,7 +753,7 @@ switch ($Command) {
         $p.hist = $p.hist.TrimEnd() + "`n- $(Get-NowStamp) | accepted exception | $($cs -join ', ') | $(($Note -replace '\s+', ' '))"
         Add-ItemJournal $Id $who 'ACCEPTED-EXCEPTION' "User accepted exception for $($cs -join ', '): $Note"
         Write-Pipe $p
-        Write-Output "[Pipeline] accepted exception recorded for $($cs -join ', ') (user). ACCEPTANCE: $((Get-AcceptState).text)"
+        Write-Output "[Pipeline] accepted exception recorded for $($cs -join ', ') . ACCEPTANCE: $((Get-AcceptState).text)"
     }
     'Signoff' {
         if (-not $signoffOn) { Write-Output '[Pipeline] sign-off gate is off (config.pipelineQaSignoff = false).'; break }
@@ -790,10 +790,10 @@ $nx | ForEach-Object {
         $sk = $Matches[1]
         if ($BROWSER_STAGES -contains $sk) { Write-Output "  BROWSER ($sk): Pega steps use the Playwright MCP browser tools (pega-portal-browser skill). If those tools are missing, ask the user to refresh the playwright server in Antigravity's MCP settings, then say continue.$(if ($sk -eq 'build') { ' Build: pick the fastest useful action (often browser_navigate); target under 1 minute to a useful step.' })" }
         foreach ($ak in @($STAGES[$sk].Split('+'))) { $sl = Get-AgentStatusLine $Id $ak; if ($sl) { Write-Output "  RESUME FROM ($ak): $sl" } }
-        if ($me -and @($STAGES[$sk].Split('+')) -contains $me) { $oth = @($STAGES[$sk].Split('+') | Where-Object { $_ -ne $me -and $_ -ne 'user' }); Write-Output "  YOURS ($sk): you are '$(Get-AgentRoleName $me)' - do your part of this stage in this conversation.$(if ($oth.Count) { ' Other role(s) for this stage: ' + ((@($oth | ForEach-Object { "'" + (Get-AgentRoleName $_) + "'" })) -join ', ') + ' (read .agent/rules/role-<key>.md and do that part, or ask the user to open a conversation for it).' })" }
+        if ($me -and @($STAGES[$sk].Split('+')) -contains $me) { $oth = @($STAGES[$sk].Split('+') | Where-Object { $_ -ne $me -and $_ -ne 'user' }); Write-Output "  YOURS ($sk): you are '$(Get-AgentRoleName $me)' - do your part of this stage in this conversation.$(if ($oth.Count) { ' Also listed for this stage: ' + ((@($oth | ForEach-Object { "'" + (Get-AgentRoleName $_) + "'" })) -join ', ') + ' (do that work in this conversation using the matching skill).' })" }
     }
 }
-if (@($p.overrides).Count) { Write-Output "  OVERRIDES (user): $(@($p.overrides) -join ', ')" }
+if (@($p.overrides).Count) { Write-Output "  OVERRIDES : $(@($p.overrides) -join ', ')" }
 if ($p.approved -and $p.st['review'].status -eq 'done') { Write-Output "  APPROVED EXPORT: $($p.approved)" }
 if (@('done', 'running') -contains $p.st['qaexec'].status -or (Test-Path -LiteralPath (Join-Path (Join-Path $dir 'test-cases') 'results.md'))) { $as = Get-AcceptState; if ($as.ran) { Write-Output "  ACCEPTANCE: $($as.text)$(if ($as.open.Count) { ' - execution complete is not acceptance: fix + retest, or the user accepts an exception (AcceptException -Case <TC> -UserOk -Note ..)' })" } }
 if (Test-PhaseItem $Id) {
@@ -807,5 +807,5 @@ if (Test-PhaseItem $Id) {
     }
 }
 if ($Command -eq 'Next' -and @($nx | Where-Object { $_ -match '^(BLOCKED|DONE|PAUSED)' }).Count -eq 0) {
-    Write-Output "  LOOP: for each NEXT line: tools\Pipeline.ps1 Hop -Id $Id -Agent <agent>, then do that stage in the owning role (read .agent/rules/role-<agent>.md and the stage's skills; your own stage first). Start from the RESUME FROM pointer when there is one, else from the beginning. Before handing a stuck stage on again run tools\Agent-Status.ps1 -Item $Id. End each stage with a one-line result (DONE | ASK <question> | BLOCKED <hard stop> | NEXT <role>): ASK = ask the user now, then continue the same stage with the answer; repeat Next until BLOCKED, PAUSED, a hard stop or DONE. Stage 'signoff' (USER) = ask the user once. Long stages (build, analysis, browser work) can run in their own Agent Manager conversation with the role rule @-mentioned (story-flow skill)."
+    Write-Output "  LOOP: for each NEXT line, do that stage in this conversation (load the matching skill from docs\CONTEXT-MAP.md). Start from RESULT: ASK or BLOCKED if one is already open."
 }

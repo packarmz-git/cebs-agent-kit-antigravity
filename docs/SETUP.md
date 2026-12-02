@@ -90,23 +90,28 @@ open L1 Dev Studio in the browser and take a snapshot
 
 The first time, the agent may ask for the L1 Pega URL (it saves the answer). If Edge shows a sign-in page, sign in yourself and tell the agent to continue.
 
-## 5. Optional personal notes
+## 5. Personal memory (`GEMINI.md`)
+
+`Setup-Workspace.ps1` already created `GEMINI.md` from `GEMINI.example.md` if it was missing. Antigravity auto-loads that file into every conversation (it is gitignored).
+
+Location: the workspace root `GEMINI.md`. A global file may also exist at `~/.gemini/GEMINI.md` (Windows: `%USERPROFILE%\.gemini\GEMINI.md`); the workspace file wins on a conflict.
+
+You can recreate it by hand if needed:
 
 ```powershell
 copy GEMINI.example.md GEMINI.md
 ```
 
-Edit `GEMINI.md` with notes that should stay on this machine only (it is gitignored). Team-wide rules and fixes go in `memory\TEAM-MEMORY.md` in the repo, not here. Do not put secrets in either file.
+The agent reads `GEMINI.md` and appends durable user-specific notes there (preferences, environment specifics, recurring fixes, current work). Keep it concise; prune stale items. Team-wide rules go in `memory\TEAM-MEMORY.md` (the repo), not here. Do not put secrets in either file.
 
-## 6. Open the folder and start a role
+## 6. Open the folder and start work
 
 In Antigravity: **File > Open Folder** and choose the `cebs-agent-kit-antigravity` folder you cloned.
 
-Start a **new conversation**. Mention a role rule to activate it, for example `@role-businesslead`. The role keys are:
+Start a **new conversation** and describe the task (for example: "Take story B-1234567 through intake"). There are no role or persona files; Antigravity's built-in agent uses the skills and the knowledge base. Type `/` in the conversation to list workflows (`/run-story`, `/setup-tokens`, `/update-kit`, and others).
 
-`@role-businesslead` `@role-qa` `@role-architect` `@role-pegadevlead` `@role-pegadev` `@role-codereview` `@role-defects` `@role-testdata`
+The always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md` make a brand-new chat fully capable without prior conversation memory. Work can continue in the same chat (context accumulates there). Open a new chat when you want a clean side task.
 
-Type `/` in the conversation to list workflows (`/run-story`, `/setup-tokens`, `/update-kit`, and others).
 
 ## 7. Updating
 

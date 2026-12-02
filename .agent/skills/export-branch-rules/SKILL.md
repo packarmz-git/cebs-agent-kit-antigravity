@@ -3,6 +3,15 @@ name: export-branch-rules
 description: "Export all rules in a Pega branch by branch id (BEFORE base + AFTER branch copies, or -AfterOnly). Use when asked to export a branch, dump branch rules, or before/after-validate branch changes (e.g. PP_B2950259, B2950259_Fix)."
 ---
 
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** Export Pega rules as XML, or export every rule in a branch.
+**Tools:** `tools\Export-BranchRules.ps1`, `tools\Export-Rules.ps1`, `tools\Review-RuleExport.ps1`
+**KB:** KB-01, KB-11, KB-12, KB-29
+**Workflows:** `/export-and-review`, `/export-branch-rules`, `/rule-export`
+
 # Export all rules in a Pega branch
 Owner: **Code Review** (any Pega role may run it). Branch rulesets are named `<Base>_Branch_<BranchID>` (KB 01 / 11).
 

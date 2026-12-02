@@ -27,13 +27,7 @@ $files = @($files | Where-Object { $_.Name -notlike '_INDEX-*' -and $_.Name -ne 
 $titles = Get-KbTitles $KbDir
 function Get-DocName([string]$f) { if ($titles.ContainsKey($f) -and $titles[$f].title) { $n = $titles[$f].title; if ($n.Length -gt 80) { $n = $n.Substring(0, 80) + '...' }; return $n }; return [System.IO.Path]::GetFileNameWithoutExtension($f).Substring(3).Trim() }
 if ($Doc) { $files = @($files | Where-Object { $_.Name.StartsWith($Doc) }) }
-if ($Agent -and $files.Count) {
-    $mine = Get-KbDocsForAgent $Agent $KbDir
-    if ($mine.Count) {
-        $files = @($files | Where-Object { $mine -contains $_.Name.Substring(0, [Math]::Min(2, $_.Name.Length)) })
-        Write-Host "[Search-KB] Agent scope $Agent : docs $($mine -join ' ') ($($files.Count) file(s)). Not found? re-run WITHOUT -Agent to widen to the full KB."
-    }
-}
+if ($Agent) { Write-Host "[Search-KB] -Agent is ignored; this kit searches the full KB (no per-persona indexes)." }
 if ($files.Count -eq 0) { Write-Host "Knowledge base is empty ($KbDir). Run tools\Import-KnowledgeBase.ps1 first."; exit 1 }
 
 $ic = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase

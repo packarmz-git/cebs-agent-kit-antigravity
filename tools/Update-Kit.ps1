@@ -203,7 +203,7 @@ foreach ($line in $files) {
     $path = $line
     if ($line -match '^[A-Z]\s+(.+)$') { $path = $Matches[1] }
     $path = $path -replace '\\', '/'
-    if ($path -like '.agent/*' -or $path -like 'kb/*' -or $path -like 'tools/*' -or $path -like 'templates/*' -or $path -like 'docs/*' -or $path -eq 'config.example.json' -or $path -eq 'Setup-Workspace.ps1') {
+    if ($path -like '.agent/*' -or $path -like 'kb/*' -or $path -like 'tools/*' -or $path -like 'templates/*' -or $path -like 'docs/*' -or $path -like 'tools/context-map.json' -or $path -eq 'config.example.json' -or $path -eq 'Setup-Workspace.ps1') {
         $needLight = $true
         break
     }
@@ -228,12 +228,13 @@ if ($needLight) {
     if (-not $ps) {
         Write-Msg 'WARNING: powershell was not found; skipped primer / kit-index rebuild.'
     }
-    foreach ($rel in @('tools\Build-AppPrimer.ps1', 'tools\Build-KitIndex.ps1')) {
+    foreach ($rel in @('tools\Build-AppPrimer.ps1', 'tools\Build-KitIndex.ps1', 'tools\Audit-Skills.ps1')) {
         if (-not $ps) { break }
         $p = Join-Path $kit $rel
         if (-not (Test-Path -LiteralPath $p)) { continue }
         try {
-            & $ps -NoProfile -ExecutionPolicy Bypass -File $p 2>&1 | ForEach-Object { Write-Msg ("  " + $_) }
+            $extra = @(); if ($rel -like '*Audit-Skills.ps1') { $extra = @('-Write') }
+            & $ps -NoProfile -ExecutionPolicy Bypass -File $p @extra 2>&1 | ForEach-Object { Write-Msg ("  " + $_) }
         } catch {
             Write-Msg ("WARNING: $rel skipped: " + $_.Exception.Message)
         }

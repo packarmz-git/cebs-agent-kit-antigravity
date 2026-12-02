@@ -4,7 +4,11 @@ GEMINI.md
 GEMINI.txt
 local/*
 !local/README.md
-memory/agents/*
+memory/*
+!memory/README.md
+!memory/TEAM-MEMORY.md
+!memory/shared/
+!memory/archive/
 memory/shared/*
 memory/archive/*
 !memory/**/.gitkeep

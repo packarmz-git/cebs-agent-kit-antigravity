@@ -1,7 +1,18 @@
 ---
 name: dev-build
-description: "Pega Dev Lead and Pega Dev: plan (design plan, plan.md, task split) and build (entry check, full dev rights, rule locks, Log-Change, export, build gate, revisions, dry run). Use for any rule change in dev/test."
+description: "plan (design plan, plan.md, task split) and build (entry check, full dev rights, rule locks, Log-Change, export, build gate, revisions, dry run). Use for any rule change in dev/test."
 ---
+
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** Design plan, task list, or building and checking in Pega rules in L1-L6.
+**Tools:** `tools\Export-Rules.ps1`, `tools\Memory.ps1`, `tools\Open-PegaSession.ps1`, `tools\Pipeline.ps1`
+**KB:** KB-01, KB-04, KB-05, KB-06, KB-09, KB-11, KB-12, KB-14, KB-25, KB-29
+**Workflows:** `/browser-check`, `/export-and-review`, `/split-dev-tasks`
+
+**Practice:** In L1-L6, check in rules without asking. Ask first only for deletes, merges, enabling job schedulers or queue processors, and Merged / Deployed.
 
 # Dev plan and build
 Owner: Pega Dev Lead (plan, build share, check-ins) and Pega Dev (build share). `<key>` = your role key.
@@ -10,13 +21,12 @@ Owner: Pega Dev Lead (plan, build share, check-ins) and Pega Dev (build share). 
 Act: pick the fastest useful next step for the claimed task (often open the env and the first rule). Rule **check-in in L1-L6 without asking**. Never Prod; never credentials/`-Reset`. Ask only for deletes, merges, JS/QP enable.
 
 
-
 ## Stage `plan` (Dev Lead)
 Entry: testcases AND spec done (`tools\Pipeline.ps1 Next`). Start from `architecture/pega-notes.md`, `architecture/rules-inventory.md` and the Architect's exports (rules, references, findings).
 0. **Research, then design** (with the Architect's notes): in dev/test export the rules, create a test case and trace it where the behaviour is unclear; add what you find to `architecture/pega-notes.md` and the inventory. Write `<item>/dev/design-plan.md` from `templates\design-plan.template.md`: approach, rules (from the inventory), toggle, and a `## Gap checklist` - every gap `- [x]` closed with its answer, or an open `- [ ]` for the user. The plan gate needs every gap closed (flow rule `design-gaps`). The Business Lead waits for it.
 1. `<item>/dev/plan.md` from `templates\plan.template.md` - planning is **complete** here: `## Scope`, `## Rules`, `## Changes per rule` (the exact, smallest change for every rule in rule-list.txt), `## Task split` (every task ID), `## Acceptance checks`; no TODO/TBD/<placeholder> (recommended; `devReadyGate` off by default in 1.1.18). Also toggle, order/dependencies, test-case mapping, risks.
 2. Split into **roughly equal, independent tasks; no rule in two tasks** (use the **dev-tasks** skill):
-   `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Memory.ps1 Add-Task -Story <ID> -Title "..." -Rule "A;B" -Estimate 2 [-Depends T1]` for each, then `tools\Memory.ps1 Assign-Tasks -Story <ID>` (balanced by estimate between you and Pega Dev).
+ `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Memory.ps1 Add-Task -Story <ID> -Title "..." -Rule "A;B" -Estimate 2 [-Depends T1]` for each, then `tools\Memory.ps1 Assign-Tasks -Story <ID>` (balanced by estimate between you and Pega Dev).
 3. Write `dev/rule-list.txt` (all rules of the story).
 ### Done when (plan)
 - [ ] design-plan.md written, gap checklist closed
@@ -52,8 +62,8 @@ You do the final check-ins / merge requests (**branch merges need the user's exp
 
 ## Handoffs and conversations (Dev Lead)
 - **Every handoff is concrete and self-contained** (template: story-flow skill, Handoff template): item ID, branch, ruleset + version,
-  the exact rules (`Class|Name|Type`, new or existing), numbered steps, the acceptance check, out of scope, where to report. Put it
-  in the task (`tools\Memory.ps1 Edit-Task -TaskId T<n> -Text ..`) and the worker's inbox. The worker builds at once - no re-analysis.
+ the exact rules (`Class|Name|Type`, new or existing), numbered steps, the acceptance check, out of scope, where to report. Put it
+ in the task (`tools\Memory.ps1 Edit-Task -TaskId T<n> -Text ..`) and the worker's inbox. The worker builds at once - no re-analysis.
 - **Long work in its own conversation**: anything long - a build task, analysis or design, test execution, multi-step browser work - can run in its own Agent Manager conversation: send the handoff, then tell the user in one line "Open a new conversation, @-mention role-pegadev, say: continue <ID> T<n>". Each conversation keeps running while the user talks to the other. A short question to another role is answered by reading that role's rule and doing it here.
 - Steer a worker: `tools\Memory.ps1 Send-AgentNote -Agent pegadevlead -To pegadev -Story <ID> -Text "STEER: <change>"`; workers run
-  `tools\Memory.ps1 Check` between steps. Board changes after a claim: `Edit-Task` (title, rules, depends, note) keeps locks consistent.
+ `tools\Memory.ps1 Check` between steps. Board changes after a claim: `Edit-Task` (title, rules, depends, note) keeps locks consistent.

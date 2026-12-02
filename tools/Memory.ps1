@@ -54,7 +54,7 @@
                   [-Supersedes "old fact text"]   (1.1.16) one '## Current verified state' per story plan (<item>\dev\plan.md):
                   fact | source | env | version | verified date by agent; -Supersedes moves the matching line to '## History'. No -Text = show.
     Brief         [-Agent qa]   rebuild the memory brief (local\instructions\agent-memory.instructions.md, generated, git-ignored):
-                  per role the newest durable bullets + the last 12 actions (Agent-Status Set appends them; older ones roll up)
+                  the newest durable bullets and the last 12 actions (older ones roll up)
     List          (stories + entry counts)
   Secrets in output are redacted via Hide-Secrets; there is no text-content refusal filter (1.1.19).
 .EXAMPLE
@@ -126,14 +126,15 @@ $AGENTS = $script:CebsAgents
 $ALIAS = @{ 'ba' = 'businesslead'; 'bl' = 'businesslead'; 'business' = 'businesslead'; 'lead' = 'businesslead'; 'dev' = 'pegadev'; 'developer' = 'pegadev'; 'pega' = 'pegadev'; 'arch' = 'architect'; 'defect' = 'defects'; 'triage' = 'defects'; 'review' = 'codereview'; 'reviewer' = 'codereview'; 'cr' = 'codereview'; 'data' = 'testdata'; 'td' = 'testdata'; 'devlead' = 'pegadevlead'; 'leaddev' = 'pegadevlead'; 'techlead' = 'pegadevlead'; 'pdl' = 'pegadevlead'; 'lead2' = 'pegadevlead' }
 
 function Norm-Agent([string]$a) {
-    if (-not $a) { $a = [string]$cfg.defaultAgent }
+    # Single memory store (no per-persona folders). -Agent is optional and ignored for routing.
+    if (-not $a) { return 'kit' }
     $k = ($a.ToLowerInvariant() -replace '^cebs[-_ ]?', '') -replace '[-_ ]', ''
     if ($ALIAS.ContainsKey($k)) { $k = $ALIAS[$k] }
-    if (-not $AGENTS.Contains($k)) { $r = Resolve-AgentKey $a; if ($r) { return $r } }
-    if (-not $AGENTS.Contains($k)) { throw ("Unknown agent '$a'. Use one of: " + (@($AGENTS.Keys) -join ', ')) }
+    if (-not $AGENTS.Contains($k)) { $r = Resolve-AgentKey $a; if ($r) { $k = $r } }
+    if (-not $AGENTS.Contains($k)) { return 'kit' }
     return $k
 }
-function Agent-Dir([string]$k) { return (Ensure-Dir (Join-Path $AR $k)) }
+function Agent-Dir([string]$k) { return (Ensure-Dir $AR) }
 function Init-Files {
     Ensure-Dir $SHARED | Out-Null
     Ensure-Dir (Join-Path $SHARED 'inbox') | Out-Null
@@ -344,7 +345,7 @@ switch ($Command) {
             $pg = @()
             $bp = Get-ItemBreakpoint $Story; if ($bp) { $pg += "PAUSED (breakpoint): $bp  - wait for the user's 'resume' (tools\Pipeline.ps1 Resume -Id $Story)" }
             $ov = @(Get-ItemOverrides $Story); if ($ov.Count) { $pg += "USER OVERRIDES (flow rules): $($ov -join ', ')" }
-            $me = Get-AgentStatusLine $Story $k; if ($me) { $pg += "YOU LAST: $me" } else { $pg += "YOU LAST: no status yet for $k on $Story - start, and write it: tools\Agent-Status.ps1 Set -Item $Story -Agent $k -Step `"..`"" }
+            $me = Get-AgentStatusLine $Story $k; if ($me) { $pg += "YOU LAST: $me" } else { $pg += "YOU LAST: no status yet for $k on $Story - start, and write it: tools\Memory.ps1 Add-Note -Item $Story -Agent $k -Step `"..`"" }
             foreach ($ak in $script:CebsAgents.Keys) { if ($ak -eq $k) { continue }; $sl = Get-AgentStatusLine $Story $ak; if ($sl) { $pg += "  peer: $sl" } }
             $sdp = Get-ItemDir $Story
             foreach ($rf in @('architecture\pega-notes.md', 'architecture\rules-inventory.md', 'architecture\rules-to-export.txt', 'architecture\spec.md', 'dev\design-plan.md', 'dev\plan.md', 'dev\rule-list.txt', 'test-data\test-data-spec.md')) { $fp = Join-Path $sdp $rf; if (Test-Path -LiteralPath $fp) { $pg += "  have: $($rf -replace '\\', '/') ($((Get-Item -LiteralPath $fp).LastWriteTime.ToString('yyyy-MM-dd HH:mm')))" } }

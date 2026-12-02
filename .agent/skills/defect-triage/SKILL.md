@@ -1,7 +1,16 @@
 ---
 name: defect-triage
-description: "Defects (owner): reproduce a failure, capture and analyse the tracer / Dynatrace / logs, find the root-cause rule, raise a defect work item and route the fix. Use for any failure or bug."
+description: "reproduce a failure, capture and analyse the tracer / Dynatrace / logs, find the root-cause rule, raise a defect work item and route the fix. Use for any failure or bug."
 ---
+
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** Reproduce a failure, analyse a tracer, or raise a defect.
+**Tools:** `tools\Analyze-Tracer.ps1`, `tools\Dynatrace.ps1`, `tools\Get-LatestTracer.ps1`, `tools\V1.ps1`
+**KB:** KB-04, KB-05, KB-06, KB-12, KB-24
+**Workflows:** `/analyze-tracer`, `/triage-defect`
 
 # Defect triage
 Owner: Defects. Any role hit by a failure may use it.

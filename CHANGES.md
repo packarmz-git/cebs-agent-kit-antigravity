@@ -1,9 +1,11 @@
 # CEBS Agent Kit - Antigravity package 1.1.23
 
-Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (private).
+Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
-- Open the folder in Antigravity; the roles are rules (`.agent/rules/role-*.md`, activate with an @-mention), the commands are workflows (`.agent/workflows/*.md`, type `/<name>`), the skills are in `.agent/skills/` and the knowledge base in `kb/`.
-- Same tools as the kit (`tools\*.ps1`), including VersionOne, the Pega rule export and review tools, SQLcl/Oracle read-only queries, the API case tools, Dynatrace and Octane lookups, the tracer analyser and the dashboard.
-- Playwright MCP server setup: `playwright/mcp_config.json` (ready) and `tools\Enable-PlaywrightMcp.ps1`.
-- `Setup-Workspace.ps1` is the first-run setup. `tools\Update-Kit.ps1` (workflow `/update-kit`) does `git pull --ff-only` and rebuilds primers / the kit index when needed. Optional daily scheduled task: `Setup-Workspace.ps1 -RegisterDailyUpdate`.
-- Repo-managed memory is exactly one file: `memory/TEAM-MEMORY.md`. Per-user notes go in `GEMINI.md` (gitignored; see `GEMINI.example.md`). Work items, `config.json` and `local/` stay on the machine.
+- Antigravity's single built-in agent uses the skills and the knowledge base. There are no role or persona files. Specialized know-how (intake, design, Pega build, review, QA, defects, test data) lives in `.agent/skills/`.
+- Every conversation, including a brand-new chat, starts from the always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md`.
+- `GEMINI.md` (workspace root, gitignored; optional global `~/.gemini/GEMINI.md`) is per-user persistent memory, auto-loaded by Antigravity. `Setup-Workspace.ps1` creates it from `GEMINI.example.md` if it is missing. The agent appends durable user-specific notes there. Team-wide rules go in `memory/TEAM-MEMORY.md`.
+- `tools\Audit-Skills.ps1` lists and validates skills and regenerates `docs/SKILLS-INDEX.md` and `docs/CONTEXT-MAP.md` from `tools/context-map.json`.
+- Same tools as the kit (`tools\*.ps1`), including VersionOne, rule export and review, Oracle read-only queries (`Db-Query.ps1`), the API case tools, Dynatrace and tracer analysis, and the dashboard.
+- Playwright MCP: `playwright/mcp_config.json` and `tools\Enable-PlaywrightMcp.ps1`.
+- `Setup-Workspace.ps1` is first-run setup. `tools\Update-Kit.ps1` (workflow `/update-kit`) does `git pull --ff-only` and rebuilds primers, the kit index and the skills index when needed.

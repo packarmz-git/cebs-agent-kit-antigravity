@@ -3,12 +3,21 @@ name: work-item
 description: "Work item folders work/<Team>/<PI>/Stories|Defects|Features/<ID> (stories B-, defects D-, features E-): create only for IDs the user names, switch, read the layout, pipeline.md stage state and the phase tracker. Use when a story, defect or feature ID is mentioned."
 ---
 
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** First-run setup, V1 token or team, or intake of a VersionOne story or defect.
+**Tools:** `tools\Memory.ps1`, `tools\Pipeline.ps1`, `tools\Setup-Tokens.ps1`, `tools\V1.ps1`
+**KB:** KB-00, KB-07, KB-13, KB-17, KB-18, KB-32
+**Workflows:** `/new-work-item`, `/setup-tokens`, `/story-intake`, `/sync-sprint-from-v1`
+
 # Work items
 Layout (owned by Business Lead; `work/` stays local, never committed):
 ```
-work/<Team>/<PI>/Features/E-xxxxx/   feature: README, feature-context.md, ac/ (v1-item.json, feature-children.json; no pipeline, no phases - a group header on the dashboard)
-work/<Team>/<PI>/Stories/B-xxxxx/    story
-work/<Team>/<PI>/Defects/D-xxxxx/    defect
+work/<Team>/<PI>/Features/E-xxxxx/ feature: README, feature-context.md, ac/ (v1-item.json, feature-children.json; no pipeline, no phases - a group header on the dashboard)
+work/<Team>/<PI>/Stories/B-xxxxx/ story
+work/<Team>/<PI>/Defects/D-xxxxx/ defect
 ```
 - `work/<Team>/` exists only after the team is validated in V1. No team saved yet: `To-WorkItem` takes it from the item's own V1 Team (an Epic: the one team its children are on), validates it and saves it like Set-Team. Only when V1 has no team or the items are on several teams, ask with the numbered list: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 List-Teams` -> the user picks -> `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Set-Team -Pick <n>`.
 - `<Team>` is the team's display name when one is set (`Set-Team -DisplayName "Pega Pioneers"` for V1 `COM-CE-CEBS-PEGAPIONEERS`; the V1 name and oid stay in local\user.json). Setting or changing it renames / merges the old team folder; no user file is ever deleted.

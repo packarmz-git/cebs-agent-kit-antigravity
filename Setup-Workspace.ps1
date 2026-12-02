@@ -52,12 +52,19 @@ if (-not (Test-Path -LiteralPath $cfg)) {
     Copy-Item -LiteralPath (Join-Path $kit 'config.example.json') -Destination $cfg
     Write-Host 'Created config.json from config.example.json (your Pega URLs are asked once per environment by the agent).'
 }
-foreach ($d in @('local', 'memory\agents', 'memory\shared', 'memory\archive', 'work', 'work\_shared')) {
+$gem = Join-Path $kit 'GEMINI.md'
+$gex = Join-Path $kit 'GEMINI.example.md'
+if ((-not (Test-Path -LiteralPath $gem)) -and (Test-Path -LiteralPath $gex)) {
+    Copy-Item -LiteralPath $gex -Destination $gem
+    Write-Host 'Created GEMINI.md from GEMINI.example.md (your personal memory, auto-loaded into every chat; gitignored).'
+}
+foreach ($d in @('local', 'memory\shared', 'memory\archive', 'work', 'work\_shared')) {
     $p = Join-Path $kit $d; if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }
 }
 Step 'tools\V1.ps1' @('Repair-Config')
 Step 'tools\Build-AppPrimer.ps1' @()
 Step 'tools\Build-KitIndex.ps1' @()
+Step 'tools\Audit-Skills.ps1' @('-Write')
 if (-not $NoDriver) { Step 'tools\Db-Query.ps1' @('-InstallDriver') '  [driver] ' }
 if (-not $NoApiPortal) { Step 'tools\Sync-ApiPortal.ps1' @() }
 Step 'tools\Register-ApiUrls.ps1' @()
@@ -69,8 +76,8 @@ Write-Host ''
 Write-Host 'Next steps (see README.md):'
 Write-Host '  1. Add the playwright server in Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config (paste playwright\mcp_config.json).'
 Write-Host '  2. Your personal tokens: ask the agent "check my tokens" (workflow /setup-tokens) - a secure window opens for each; nothing is stored in files.'
-Write-Host '  3. Start a role: new conversation, type @role-pegadev (or another role rule) and your request.'
-Step 'tools\Agent-Status.ps1' @('Health')
+Write-Host '  3. In Antigravity, File > Open Folder on this directory; start a new conversation and describe the task (type / for workflows).'
+Step 'tools\Kit-Health.ps1' @()
 Write-Host ''
 if (Test-Path -LiteralPath (Join-Path $kit '.git')) {
     Write-Host 'Updates: this is a git clone. Later, run tools\Update-Kit.ps1 (or /update-kit) to pull the latest skills, KB and team memory.'

@@ -1,7 +1,18 @@
 ---
 name: test-data
-description: "Test Data (owner): test data spec per test case after review and deploy, all values obviously synthetic, optional cases through the API. Use for any test data."
+description: "test data spec per test case after review and deploy, all values obviously synthetic, optional cases through the API. Use for any test data."
 ---
+
+## Load this skill cold
+
+This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
+
+**Use when:** Synthetic test data, or creating a test case through the CEBS API (dry run first).
+**Tools:** `tools\Api-Case.ps1`, `tools\Api-Spec.ps1`, `tools\New-ApiCase.ps1`, `tools\Register-ApiUrls.ps1`
+**KB:** KB-03, KB-08, KB-20, KB-26, KB-30
+**Workflows:** none required.
+
+**Practice:** Synthetic data only; never real customer data. Dry-run API calls first (`New-ApiCase.ps1` / `Api-Case.ps1 -DryRun`).
 
 # Test data
 Owner: Test Data. Any role needing test data may use it.

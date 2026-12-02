@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  CEBS Agent Kit module (1.1.18; 1.1.21 named arguments pass through, Get-DtTestErrors): import once per agent terminal, then call kit scripts as functions
+  CEBS Agent Kit module (1.1.18; 1.1.21 named arguments pass through, Get-DtTestErrors): import once per terminal, then call kit scripts as functions
   without spawning a new powershell.exe for every call (isolated runspace so script `exit` cannot kill the host).
 .EXAMPLE
   Import-Module .\tools\CebsKit.psm1 -Force
   Invoke-CebsMemory List
-  Invoke-CebsTool Agent-Status Health
+  Invoke-CebsTool Kit-Health
   Invoke-CebsDbQuery -Sql 'select 1 from dual' -Env L1
   Get-DtTestErrors -Env L3 -CaseId S-12345
 .NOTES
@@ -104,7 +104,7 @@ function Get-DtTestErrors {
 function Invoke-CebsMemory { Invoke-CebsTool Memory @args }
 function Invoke-CebsPipeline { Invoke-CebsTool Pipeline @args }
 function Invoke-CebsV1 { Invoke-CebsTool V1 @args }
-function Invoke-CebsAgentStatus { Invoke-CebsTool Agent-Status @args }
+function Invoke-CebsKitHealth { Invoke-CebsTool Kit-Health @args }
 function Invoke-CebsExportRules { Invoke-CebsTool Export-Rules @args }
 function Invoke-CebsDbQuery { Invoke-CebsTool Db-Query @args }
 function Invoke-CebsSearchKB { Invoke-CebsTool Search-KB @args }

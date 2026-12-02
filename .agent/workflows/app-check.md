@@ -12,7 +12,7 @@ section (and [KB-NN] when the primer names one):
 3. Which rulesets matter most, how do rule resolution and branches / ruleset versions decide which rule runs, and what naming conventions apply?
 4. What are environments L1-L6 used for, and how do you reach each (browser, API, read-only DB)? Which is Prod?
 5. Pick a feature from the primer's entry-point list: where would you start to analyse it (which entry-point rule, what you trace
-   next, which references you follow), and when - if ever - would you use the Dev Studio search bar?
+ next, which references you follow), and when - if ever - would you use the Dev Studio search bar?
 Then score yourself: for each answer, "from primer" or "primer lacks it". For anything the primer lacks, name the KB file from its
 links index you would open, and tell the user: "rebuild with tools\Build-AppPrimer.ps1" if the primer is missing or empty,
 or "add it to kb\app-primer-notes.md (maintainer)" if the KB itself lacks it.
