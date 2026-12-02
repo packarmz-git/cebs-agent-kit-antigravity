@@ -69,7 +69,12 @@ function Get-KitConfig {
         v1Fields       = $null
         v1AcFields     = $null
         v1TimeboxFilter = 'CEBS'
-        dtBaseUrl      = ''
+        dtBaseUrl      = 'https://luh09093.apps.dynatrace.com'
+        dtEnvironmentName = 'NPE-FEC-FullStack'
+        dtSegmentName  = 'pcf-fedex-eai'
+        dtSegmentId    = 'lwSJGCYMwZt'
+        dtSegmentVariable = 'label'
+        dtSegmentValue = '3534799'
         sessionsDir    = '.sessions'
         edgePath       = ''
         pipelineQaSignoff = $true
@@ -431,6 +436,10 @@ function Get-SecretValues {
             $c = Get-PegaCreds $e -Exact:([bool]$e)
             if ($c.password -and $c.password.Length -ge 4 -and -not $o.Contains($c.password)) { $o.Add($c.password) }
         }
+    } catch { }
+    try {
+        $v1s = Get-V1TokenStored
+        if ($v1s.token -and $v1s.token.Length -ge 6 -and -not $o.Contains($v1s.token)) { $o.Add($v1s.token) }
     } catch { }
     return ,$o
 }
@@ -2240,21 +2249,86 @@ function Get-UserSecretFromFile([string]$n) {
     }
     return ''
 }
+function Get-V1TokenFile { return (Join-Kit 'local\secrets\v1.json') }
+function Get-V1TokenStored {
+    $r = @{ token = ''; _failed = @() }
+    $p = Get-V1TokenFile
+    if (-not (Test-Path -LiteralPath $p)) { return $r }
+    try {
+        $st = Read-SecretStore $p
+        $raw = ''
+        if ($st.Contains('token')) { $raw = [string]$st['token'] }
+        if ($raw) {
+            $u = Unprotect-CredValueEx $raw
+            $r.token = $u.value
+            if (-not $u.ok) { $r._failed += 'token' }
+        }
+    } catch { throw }
+    return $r
+}
+function Set-V1TokenStored([string]$token) {
+    $st = @{}; if (Test-Path -LiteralPath (Get-V1TokenFile)) { try { $st = Read-SecretStore (Get-V1TokenFile) } catch { $st = [ordered]@{} } }
+    if ($st -isnot [System.Collections.IDictionary]) { $h = [ordered]@{}; if ($st.PSObject) { foreach ($pp in $st.PSObject.Properties) { $h[$pp.Name] = $pp.Value } }; $st = $h }
+    $st['token'] = Protect-CredValue $token
+    Write-SecretStore (Get-V1TokenFile) $st
+}
+function Clear-V1TokenStored {
+    $p = Get-V1TokenFile
+    if (Test-Path -LiteralPath $p) {
+        $st = [ordered]@{}
+        Write-SecretStore $p $st -AllowEmpty
+    }
+}
 function Get-UserSecret([string]$n) {
     foreach ($sc in @('Process', 'User')) {
         $v = $null; try { $v = [Environment]::GetEnvironmentVariable($n, $sc) } catch { }
         if ($v) { return $v }
     }
+    if ($n -eq 'V1_TOKEN') {
+        try {
+            $s = Get-V1TokenStored
+            if (@($s._failed).Count) { return '' }
+            if ($s.token) { return $s.token }
+        } catch { }
+    }
     try { return (Get-UserSecretFromFile $n) } catch { return '' }
 }
+function Get-DbEnvDefaults {
+    # Non-secret L1/L3/L4/L6 read-only connect strings and user. Password is never defaulted.
+    $r = @{
+        user = 'CASEEBS_DEV_RO_APP'
+        connect = @{
+            L1 = 'jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_SB_56_S1,cn=OracleContext'
+            L3 = 'jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CASEEBS_SB_01,cn=OracleContext'
+            L4 = 'jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_PERM_01_ATL_S1,cn=OracleContext'
+            L6 = 'jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/cebs_dev_26_s1,cn=OracleContext'
+        }
+    }
+    $cfg = $null; try { $cfg = Get-KitConfig } catch { return $r }
+    if ($null -eq $cfg -or -not $cfg.Contains('dbDefaults') -or $null -eq $cfg.dbDefaults) { return $r }
+    $d = $cfg.dbDefaults
+    $u = Get-CredProp $d 'user'; if ($u) { $r.user = $u }
+    foreach ($e in @('L1', 'L3', 'L4', 'L6')) {
+        if ($d.PSObject.Properties[$e] -and $d.$e) {
+            $c = Get-CredProp $d.$e 'connect'
+            if ($c) { $r.connect[$e] = $c }
+        }
+    }
+    return $r
+}
 function Get-CredFileDb([string]$envName) {
-    $cf = $null; try { $cf = Read-KitCredentials } catch { return $null }
-    if ($null -eq $cf -or -not $cf.PSObject.Properties['db'] -or $null -eq $cf.db) { return $null }
+    $dfl = Get-DbEnvDefaults
+    $r = @{ dbConnect = ''; dbUser = ''; dbPassword = ''; driverPath = ''; driverVersion = '' }
+    if ($envName -and $dfl.connect.Contains($envName) -and $dfl.connect[$envName]) { $r.dbConnect = [string]$dfl.connect[$envName] }
+    if ($envName -and $r.dbConnect -and $dfl.user) { $r.dbUser = [string]$dfl.user }
+    $cf = $null; try { $cf = Read-KitCredentials } catch { return $r }
+    if ($null -eq $cf -or -not $cf.PSObject.Properties['db'] -or $null -eq $cf.db) { return $r }
     $db = $cf.db
-    $r = @{ dbConnect = ''; dbUser = ''; dbPassword = ''; driverPath = (Get-CredProp $db 'driverPath'); driverVersion = (Get-CredProp $db 'driverVersion') }
+    $dp = Get-CredProp $db 'driverPath'; if ($dp) { $r.driverPath = $dp }
+    $dv = Get-CredProp $db 'driverVersion'; if ($dv) { $r.driverVersion = $dv }
     $e = $null; if ($envName -and $db.PSObject.Properties[$envName]) { $e = $db.$envName }
     if ($null -eq $e) { return $r }
-    $r.dbUser = Get-CredProp $e 'user'
+    $u = Get-CredProp $e 'user'; if ($u) { $r.dbUser = $u }
     $r.dbPassword = Get-CredProp $e 'password'
     $cs = Get-CredProp $e 'connect'
     if (-not $cs) {
@@ -2265,27 +2339,65 @@ function Get-CredFileDb([string]$envName) {
         if ($h -and $sid) { $cs = ($h + ':' + $port + ':' + $sid) }
         elseif ($h -and $svc) { $cs = ($h + ':' + $port + '/' + $svc) }
     }
-    $r.dbConnect = $cs
+    if ($cs) { $r.dbConnect = $cs }
     return $r
 }
-function Get-CredFileDynatrace {
-    $cf = $null; try { $cf = Read-KitCredentials } catch { return $null }
-    if ($null -eq $cf -or -not $cf.PSObject.Properties['dynatrace']) { return $null }
-    $d = $cf.dynatrace
-    if ($null -eq $d) { return $null }
-    $hosts = @{}
-    if ($d.PSObject.Properties['hosts'] -and $d.hosts) {
-        foreach ($pp in $d.hosts.PSObject.Properties) { $v = Get-CredProp $d.hosts $pp.Name; if ($v) { $hosts[$pp.Name] = $v } }
+function Get-DtSegmentDefaults {
+    # Non-secret NPE pcf-fedex-eai segment. Used when credentials.json leaves the fields blank.
+    $cfg = Get-KitConfig
+    function Pick([string]$cfgName, [string]$fallback) {
+        if ($cfg.Contains($cfgName) -and [string]$cfg[$cfgName]) { return [string]$cfg[$cfgName] }
+        return $fallback
     }
     return @{
-        tenantUrl = (Get-CredProp $d 'tenantUrl')
-        environmentName = (Get-CredProp $d 'environmentName')
-        accountUuid = (Get-CredProp $d 'accountUuid')
-        segmentId = (Get-CredProp $d 'segmentId')
-        segmentVariable = (Get-CredProp $d 'segmentVariable')
-        segmentValue = (Get-CredProp $d 'segmentValue')
-        hosts = $hosts
+        tenantUrl = (Pick 'dtBaseUrl' 'https://luh09093.apps.dynatrace.com')
+        environmentName = (Pick 'dtEnvironmentName' 'NPE-FEC-FullStack')
+        segmentName = (Pick 'dtSegmentName' 'pcf-fedex-eai')
+        segmentId = (Pick 'dtSegmentId' 'lwSJGCYMwZt')
+        segmentVariable = (Pick 'dtSegmentVariable' 'label')
+        segmentValue = (Pick 'dtSegmentValue' '3534799')
     }
+}
+function Get-CredFileDynatrace {
+    $dfl = Get-DtSegmentDefaults
+    $r = @{
+        tenantUrl = $dfl.tenantUrl
+        environmentName = $dfl.environmentName
+        accountUuid = ''
+        segmentName = $dfl.segmentName
+        segmentId = $dfl.segmentId
+        segmentVariable = $dfl.segmentVariable
+        segmentValue = $dfl.segmentValue
+        hosts = @{}
+    }
+    $cf = $null; try { $cf = Read-KitCredentials } catch { return $r }
+    if ($null -eq $cf -or -not $cf.PSObject.Properties['dynatrace'] -or $null -eq $cf.dynatrace) { return $r }
+    $d = $cf.dynatrace
+    foreach ($k in @('tenantUrl', 'environmentName', 'accountUuid', 'segmentName', 'segmentId', 'segmentVariable', 'segmentValue')) {
+        $v = Get-CredProp $d $k
+        if ($v) { $r[$k] = $v }
+    }
+    if ($d.PSObject.Properties['hosts'] -and $d.hosts) {
+        foreach ($pp in $d.hosts.PSObject.Properties) { $v = Get-CredProp $d.hosts $pp.Name; if ($v) { $r.hosts[$pp.Name] = $v } }
+    }
+    return $r
+}
+function Get-DtFilterSegmentsJson($seg) {
+    # Raw JSON array for query:execute filterSegments. Built by hand so PS 5.1 ConvertTo-Json cannot flatten single-element arrays.
+    if ($null -eq $seg -or -not $seg.segmentId) { return '' }
+    function J([string]$s) { if ($null -eq $s) { return '' }; return (($s -replace '\\', '\\\\') -replace '"', '\"') }
+    $o = '{"id":"' + (J $seg.segmentId) + '"'
+    if ($seg.segmentVariable -and $seg.segmentValue) {
+        $o += ',"variables":[{"name":"' + (J $seg.segmentVariable) + '","values":["' + (J $seg.segmentValue) + '"]}]'
+    }
+    $o += '}'
+    return ('[' + $o + ']')
+}
+function Add-JsonProperty([string]$json, [string]$name, [string]$valueJson) {
+    if (-not $json -or -not $valueJson) { return $json }
+    $t = $json.Trim()
+    if (-not $t.EndsWith('}')) { return $json }
+    return ($t.Substring(0, $t.Length - 1) + ',"' + $name + '":' + $valueJson + '}')
 }
 function Get-PegaCredFile { return (Join-Kit 'local\secrets\pega.json') }
 function Read-PegaCredStore { return (Read-SecretStore (Get-PegaCredFile)) }

@@ -2,7 +2,27 @@
   "_readme": "Task -> skill, workflows, tools and KB docs the single agent should load. tools\\Audit-Skills.ps1 -Write regenerates docs\\CONTEXT-MAP.md from this file. Do not put credentials here.",
   "tasks": [
     {
-      "task": "Fill kit credentials or save a Pega login",
+      "task": "Check whether kit setup and credentials are complete",
+      "skills": [
+        "versionone",
+        "db-query",
+        "pega-portal-browser"
+      ],
+      "workflows": [
+        "setup-tokens"
+      ],
+      "tools": [
+        "Kit-Health.ps1",
+        "Set-Credentials.ps1",
+        "Setup-Tokens.ps1",
+        "Enable-PlaywrightMcp.ps1"
+      ],
+      "kb": [
+        "21"
+      ]
+    },
+    {
+      "task": "Fill kit credentials, save a Pega login or VersionOne token, or check setup",
       "skills": [
         "db-query",
         "dynatrace-test-check",
@@ -12,6 +32,7 @@
         "setup-tokens"
       ],
       "tools": [
+        "Kit-Health.ps1",
         "Set-Credentials.ps1",
         "Db-Query.ps1",
         "Setup-Tokens.ps1"
@@ -22,7 +43,7 @@
       ]
     },
     {
-      "task": "First-run setup, V1 token or team, or intake of a VersionOne story or defect",
+      "task": "First-run setup, V1 token (Set-Credentials) or team, or intake of a VersionOne story or defect",
       "skills": [
         "intake",
         "versionone",
@@ -35,6 +56,7 @@
         "sync-sprint-from-v1"
       ],
       "tools": [
+        "Kit-Health.ps1",
         "V1.ps1",
         "Memory.ps1",
         "Pipeline.ps1",
@@ -305,7 +327,7 @@
       ]
     },
     {
-      "task": "Personal credentials (credentials.json, Pega login, or V1 / Dynatrace / Octane / CEBS API tokens)",
+      "task": "Personal credentials (credentials.json, Pega login, VersionOne token via Set-Credentials, or Dynatrace / Octane / CEBS API tokens)",
       "skills": [
         "versionone"
       ],
@@ -313,6 +335,7 @@
         "setup-tokens"
       ],
       "tools": [
+        "Kit-Health.ps1",
         "Setup-Tokens.ps1",
         "Set-Credentials.ps1"
       ],

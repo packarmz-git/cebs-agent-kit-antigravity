@@ -100,21 +100,21 @@ Rule exports land in Downloads, `.playwright-mcp\` or the temp folder; `Export-R
 
 Nothing secret is in this package. Your filled `credentials.json` and Pega login stay on your machine (gitignored).
 
-Copy `credentials.example.json` to `credentials.json` (Setup-Workspace does this if the file is missing) and fill in the empty fields by hand. The tools read that file. Do not put the Pega password there.
+Copy `credentials.example.json` to `credentials.json` (Setup-Workspace does this if the file is missing). Oracle connect strings and the read-only user for L1/L3/L4/L6, and the Dynatrace tenant and segment, are already filled as kit defaults: fill only the empty secrets (Oracle passwords and Dynatrace tokens). The tools read that file. Do not put the Pega password or the VersionOne token there; run `.\tools\Set-Credentials.ps1` instead.
 
 | What | Where it lives | Set with |
 |---|---|---|
-| Oracle test DB (host, port, service or SID, user, password, driver path) | `credentials.json` (`db`). Fallback: `local/secrets/db.json` (DPAPI) | fill `credentials.json` by hand; `.\tools\Db-Query.ps1 -Check` shows status |
-| Dynatrace (NPE tenant `https://luh09093.apps.dynatrace.com`, platform token, optional segment id / variable / value, classic token or OAuth client) | `credentials.json` (`dynatrace`), or user environment variables | fill `credentials.json`, or `.\tools\Setup-Tokens.ps1 -Name DTPLATFORM` (none = browser fallback) |
-| V1 token | `credentials.json` (`versionOne.token`), or user environment variables | fill `credentials.json`, or `.\tools\Setup-Tokens.ps1 -Name V1` / `/setup-tokens` |
+| Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `credentials.json` (`db.<env>.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `credentials.json`; `.\tools\Db-Query.ps1 -Check` shows status |
+| Dynatrace (NPE tenant and `pcf-fedex-eai` segment are kit defaults; fill platform token) | `credentials.json` (`dynatrace.platformToken`), or user environment variables | fill `credentials.json`, or `.\tools\Setup-Tokens.ps1 -Name DTPLATFORM` (none = browser fallback). Queries send `filterSegments` on `query:execute`. |
+| V1 personal access token | `local/secrets/v1.json`, encrypted for your Windows user (DPAPI). Optional fallback: `credentials.json` (`versionOne.token`) or user environment variables | `.\tools\Set-Credentials.ps1` in your terminal |
 | Octane client id / secret | `credentials.json` (`octane`), or user environment variables | fill `credentials.json`, or `-Name OCTANE` (optional) |
 | CEBS API client (optional per-env L1 / L3 / L4 / L6) | `credentials.json` (`cebsApi`), or user environment variables / `local/secrets/api.json` | fill `credentials.json`, or `-Name API -ApiEnv L3` (optional) |
-| Pega login (username + password) | `local/secrets/pega.json`, encrypted for your Windows user (DPAPI) | `.\tools\Set-Credentials.ps1` in your terminal (`-List` / `-Test`). Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
+| Pega login (username + password) | `local/secrets/pega.json`, encrypted for your Windows user (DPAPI) | `.\tools\Set-Credentials.ps1` in your terminal (prompts for Pega and the V1 token; `-List` / `-Test`). Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
 | Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
 
-`.\tools\Set-Credentials.ps1 -List` shows the saved Pega login (masked). `.\tools\Setup-Tokens.ps1 -Check` still lists tokens from the environment or from `credentials.json`. Never paste a token or password into a conversation.
+`.\tools\Set-Credentials.ps1 -List` shows the saved Pega login and VersionOne token (masked). `.\tools\Kit-Health.ps1 -Config` reports what is still missing (no secret values). `.\tools\Setup-Tokens.ps1 -Check` still lists tokens from the environment or from `credentials.json`. Never paste a token or password into a conversation.
 
 ## 6. Starting a role and using the kit
 
@@ -217,7 +217,7 @@ Agents will suggest an update when `Update-Kit.ps1 -Check` says the last success
 - Update the KB from a folder of source documents: `.\tools\Import-KnowledgeBase.ps1 -Source "C:\path\to\CEBS KB"` (then commit the KB if it should be shared).
 - Pause every agent: create an empty file named `STOP` in the kit folder; delete it to continue.
 - Dashboard: `.\tools\Update-Dashboard.ps1 -Action Render` writes `dashboard/index.html`.
-- `.\tools\Kit-Health.ps1` is a quick self-check. `.\tools\Audit-Skills.ps1` refreshes `docs/SKILLS-INDEX.md` and `docs/CONTEXT-MAP.md`.
+- `.\tools\Kit-Health.ps1` is a quick self-check (add `-Config` for the credentials / setup report only). `.\tools\Audit-Skills.ps1` refreshes `docs/SKILLS-INDEX.md` and `docs/CONTEXT-MAP.md`.
 - If your Antigravity build does not list the rules / workflows / skills, rename the `.agent` folder to `.agents` (both spellings exist
   across versions); the tools do not depend on the name.
 - Antigravity reads up to 24 KB per rule file; every rule here is far below that (largest about 6 KB).

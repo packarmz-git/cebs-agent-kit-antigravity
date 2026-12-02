@@ -68,21 +68,21 @@ Optional: also register a daily update task (07:00, this Windows user, no admin)
 
 Then open `config.json` (created from `config.example.json` if it did not already exist) and fill in any settings you already know, such as host or URL fields. Leave a value blank if you are unsure; the agent will ask for Pega URLs the first time they are needed. **Never put tokens, passwords, or other secrets in `config.json`.**
 
-## 4. Credentials file and Pega login
+## 4. Credentials file, Pega login, and VersionOne token
 
-`Setup-Workspace.ps1` copies `credentials.example.json` to `credentials.json` if that file was missing. `credentials.json` is gitignored. Open it and fill in the empty fields by hand:
+`Setup-Workspace.ps1` copies `credentials.example.json` to `credentials.json` if that file was missing. `credentials.json` is gitignored. Oracle connect strings and the read-only user `CASEEBS_DEV_RO_APP` for L1, L3, L4 and L6 are already filled as kit defaults (tools use them even if those fields are left blank). Open `credentials.json` and fill only the empty secrets:
 
-- Oracle test databases L1-L6: host, port, service name or SID (or a full `connect` string), user, password, and optionally `db.driverPath`
-- Dynatrace NPE (`https://luh09093.apps.dynatrace.com`): platform token, and optional segment id / variable / value
-- VersionOne, Octane, and CEBS API tokens if you use those tools
+- Oracle password for each env you use (`db.L1.password`, `db.L3.password`, `db.L4.password`, `db.L6.password`). Override `connect` or `user` only if yours differ. L2 and L5 are not in the default file.
+- Dynatrace platform token (`dynatrace.platformToken`). The NPE tenant URL and the `pcf-fedex-eai` segment are already defaulted.
+- Optional: Octane and CEBS API fields if you use those tools
 
-If the copy did not run, do it yourself:
+Do not put the Pega password or the VersionOne token in `credentials.json` (the VersionOne `token` field is only an optional fallback). If the copy did not run, do it yourself:
 
 ```powershell
 copy credentials.example.json credentials.json
 ```
 
-Then save your Pega login (username and password). This is the only credential the intake script asks for. Run it in your own terminal; the values are stored encrypted (DPAPI, this Windows user) in `local\secrets\pega.json`. Sign-in / SSO / 2FA in the Playwright Edge window stay yours.
+Then save your Pega login (username and password) and your VersionOne personal access token (V1 > avatar > Applications). Run this in your own terminal. Values are stored encrypted (DPAPI, this Windows user) in `local\secrets\pega.json` and `local\secrets\v1.json`, which is where the V1 tools read the token. Sign-in / SSO / 2FA in the Playwright Edge window stay yours.
 
 ```powershell
 .\tools\Set-Credentials.ps1
@@ -92,13 +92,19 @@ Then save your Pega login (username and password). This is the only credential t
 .\tools\Set-Credentials.ps1 -List
 ```
 
-Do not put the Pega password in `credentials.json`. To list or test a database or Dynatrace value after you have filled the file:
+To confirm what is still missing (no secret values are printed):
+
+```powershell
+.\tools\Kit-Health.ps1 -Config
+```
+
+`SETUP: INCOMPLETE` names the exact gaps. To list or test a database or Dynatrace value after you have filled the file:
 
 ```powershell
 .\tools\Db-Query.ps1 -Check
 ```
 
-Tokens can still be stored as Windows user environment variables with `.\tools\Setup-Tokens.ps1` (or `/setup-tokens`) if you prefer that over the file.
+Tokens can still be stored as Windows user environment variables with `.\tools\Setup-Tokens.ps1` (or `/setup-tokens`) if you prefer that over the file. Prefer `.\tools\Set-Credentials.ps1` for the VersionOne token.
 
 ## 5. Playwright browser
 
@@ -142,7 +148,7 @@ In Antigravity: **File > Open Folder** and choose the `cebs-agent-kit-antigravit
 
 Start a **new conversation** and describe the task (for example: "Take story B-1234567 through intake"). There are no role or persona files; Antigravity's built-in agent uses the skills and the knowledge base. Type `/` in the conversation to list workflows (`/run-story`, `/setup-tokens`, `/update-kit`, and others).
 
-The always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md` make a brand-new chat fully capable without prior conversation memory. Work can continue in the same chat (context accumulates there). Open a new chat when you want a clean side task.
+The always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md` make a brand-new chat fully capable without prior conversation memory. The agent runs `.\tools\Kit-Health.ps1 -Config` at the start of a conversation and asks you to finish any `MISSING` items (it never invents or types credentials). Work can continue in the same chat (context accumulates there). Open a new chat when you want a clean side task.
 
 
 ## 8. Updating
@@ -169,6 +175,6 @@ In a conversation you can also run `/update-kit`.
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
 - **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
-- **Tokens or VersionOne / API access.** Fill `credentials.json` (from `credentials.example.json`), or in a conversation run `/setup-tokens` (or `.\tools\Setup-Tokens.ps1 -Check`). Never paste a token into the chat.
-- **Database connection not set.** Fill the `db` section of `credentials.json` for that L env (host, port, service or SID, user, password). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
+- **Tokens or VersionOne / API access.** For VersionOne, run `.\tools\Set-Credentials.ps1` in your terminal. For Dynatrace, Octane or the CEBS API, fill `credentials.json` (from `credentials.example.json`). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
+- **Database connection not set.** Fill `credentials.json` `db.<env>.password` for L1, L3, L4 or L6 (connect strings and user are already defaulted). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
 - **Agents suddenly stop and mention PAUSED.** An empty file named `STOP` in the kit folder pauses every agent. Delete that file to continue.

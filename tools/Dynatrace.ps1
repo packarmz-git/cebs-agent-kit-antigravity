@@ -7,7 +7,8 @@
     Check (default) - picks the first credential present (never printed or written):
       DT_TOKEN (classic API token)    -> Environment API v2 on https://<env>.live.dynatrace.com: entities, problems,
                                          logs/search, events (scopes entities.read problems.read logs.read events.read).
-      DT_PLATFORM_TOKEN (platform)    -> Grail DQL: POST <apps>/platform/storage/query/v1/query:execute, GET query:poll
+      DT_PLATFORM_TOKEN (platform)    -> Grail DQL: POST <apps>/platform/storage/query/v1/query:execute (filterSegments
+                                         for the NPE pcf-fedex-eai segment by default), GET query:poll
       DT_CLIENT_ID + DT_CLIENT_SECRET -> same, Bearer from https://sso.dynatrace.com/sso/oauth2/token (client credentials;
                                          config dtAccountUuid -> resource urn:dtaccount:<uuid>). Scopes storage:logs:read
                                          storage:events:read storage:buckets:read (storage:entities:read).
@@ -251,17 +252,10 @@ foreach ($h in $hostNames) { if (Test-DtProd $h) { Stop-Dt 2 "REFUSED: host '$h'
 function Esc([string]$s) { return ($s -replace '\\', '\\' -replace '"', '\"') }
 $hostShort = @($hostNames | ForEach-Object { $_.Split('.')[0] } | Where-Object { $_ } | Select-Object -Unique)
 $hf = ''; if ($hostShort.Count) { $hf = "`n| filter " + ((@($hostShort | ForEach-Object { 'contains(host.name, "' + (Esc $_) + '", caseSensitive:false)' })) -join ' or ') }
-$sf = ''
-try {
-    $dtf = Get-CredFileDynatrace
-    if ($dtf -and $dtf.segmentVariable -and $dtf.segmentValue) {
-        $sf = "`n| filter " + $dtf.segmentVariable + ' == "' + (Esc $dtf.segmentValue) + '"'
-    } elseif ($dtf -and $dtf.segmentId) {
-        $sf = "`n// segment id: " + (Esc $dtf.segmentId)
-    }
-} catch { }
 $cf = ''; if ($corr.Count) { $cf = "`n// | filter " + ((@($corr | ForEach-Object { 'contains(content, "' + (Esc $_) + '", caseSensitive:false)' })) -join ' or ') + '   // uncomment: only this test' }
-$dqlLogs = "fetch logs, from:`"$fromIso`", to:`"$toIso`"`n| filter in(loglevel, {`"ERROR`", `"WARN`", `"SEVERE`"}) or in(status, {`"ERROR`", `"WARN`"})$hf$sf$cf`n| fields timestamp, loglevel, status, host.name, content`n| sort timestamp desc`n| limit $MaxItems"
+$dqlLogs = "fetch logs, from:`"$fromIso`", to:`"$toIso`"`n| filter in(loglevel, {`"ERROR`", `"WARN`", `"SEVERE`"}) or in(status, {`"ERROR`", `"WARN`"})$hf$cf`n| fields timestamp, loglevel, status, host.name, content`n| sort timestamp desc`n| limit $MaxItems"
+$script:DtSeg = $null
+try { $script:DtSeg = Get-CredFileDynatrace } catch { }
 $dqlProb = "fetch dt.davis.problems, from:`"$fromIso`", to:`"$toIso`"`n| fields timestamp, display_id, event.status, event.category, event.name, event.start, event.end`n| sort timestamp desc`n| limit 50"
 
 # ---- credentials (first present wins; never printed)
@@ -288,6 +282,9 @@ if ($mode -eq 'browser') {
     $B = New-Object System.Collections.Generic.List[string]
     $B.Add("[Dynatrace] $Env BROWSER FALLBACK - no Dynatrace token on this PC (DT_TOKEN / DT_PLATFORM_TOKEN / DT_CLIENT_ID+SECRET).")
     $B.Add("Window: $winText; host: $(if ($hostNames.Count) { $hostNames -join ', ' } else { 'unknown (all hosts - pass -HostName)' })")
+    if ($script:DtSeg -and $script:DtSeg.segmentId) {
+        $B.Add(("Segment (select in the UI if asked): {0} id={1}, {2}={3}" -f $(if ($script:DtSeg.segmentName) { $script:DtSeg.segmentName } else { 'segment' }), $script:DtSeg.segmentId, $script:DtSeg.segmentVariable, $script:DtSeg.segmentValue))
+    }
     if ($corr.Count) { $B.Add("Test ids: $($corr -join ', ')") }
     $B.Add("DQL ($(Split-Path -Leaf $qf)):"); foreach ($x in ($dqlLogs -split "`n")) { $B.Add('  ' + $x) }
     $B.Add("Open (Notebooks with the query): $link")
@@ -319,9 +316,11 @@ if ($mode -eq 'platform' -or $mode -eq 'oauth') {
     function Invoke-Dql([string]$what, [string]$q, [string]$needScope) {
         $hd = @{ Authorization = ('Bearer ' + $bearer); Accept = 'application/json' }
         $b = ([pscustomobject][ordered]@{ query = $q; defaultTimeframeStart = $fromIso; defaultTimeframeEnd = $toIso; requestTimeoutMilliseconds = 30000; maxResultRecords = $MaxItems }) | ConvertTo-Json -Compress
+        $fs = Get-DtFilterSegmentsJson $script:DtSeg
+        if ($fs) { $b = Add-JsonProperty $b 'filterSegments' $fs }
         try {
             $r = Invoke-RestMethod -Uri ($appsBase + '/platform/storage/query/v1/query:execute') -Method Post -Headers $hd -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($b)) -TimeoutSec $TimeoutSec -UseBasicParsing
-            $n = 0; $rt = [string](Get-F $r 'requestToken')
+            $n = 0; $rt = [string](Get-F $r 'requestToken'); if (-not $rt) { $rt = [string](Get-F $r 'request-token') }
             while ([string](Get-F $r 'state') -ne 'SUCCEEDED' -and $n -lt 10) {
                 if (@('FAILED', 'CANCELLED', 'RESULT_GONE') -contains [string](Get-F $r 'state') -or -not $rt) { return @{ ok = $false; err = "$what query state $(Get-F $r 'state')" } }
                 $n++

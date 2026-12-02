@@ -1,23 +1,28 @@
 <#
 .SYNOPSIS
-  Save your Pega login (username + password) for this Windows user. Not for database or Dynatrace credentials.
+  Save your Pega login and VersionOne personal access token for this Windows user.
 .DESCRIPTION
-  Prompts only for the Pega username (Read-Host, current value as the default) and password (Read-Host
-  -AsSecureString; Enter keeps a password that is already saved). The values are stored in
-  local\secrets\pega.json, encrypted with DPAPI for the current Windows user (same Protect-CredValue path
-  as the other kit secret stores). Never printed. Gitignored.
+  Prompts for:
+    - Pega username (Read-Host, current value as the default) and password (Read-Host -AsSecureString;
+      Enter keeps a password that is already saved). Stored in local\secrets\pega.json, DPAPI, this
+      Windows user.
+    - VersionOne personal access token (Read-Host -AsSecureString; Enter keeps a token that is already
+      saved). Stored in local\secrets\v1.json, DPAPI, this Windows user - the same store the V1 tools
+      read (Get-UserSecret / V1.ps1). credentials.json versionOne.token is only an optional fallback.
 
-  Database, Dynatrace, VersionOne, Octane and CEBS API credentials are not entered here. Copy
-  credentials.example.json to credentials.json (gitignored) and fill that file by hand; the tools read it.
+  Database and Dynatrace values are not entered here. Oracle connect strings and the read-only user
+  for L1/L3/L4/L6 are kit defaults; fill only the passwords in credentials.json (copy
+  credentials.example.json). Dynatrace tokens also go in that file.
 
-  Run this in your own terminal. Agents may run -List or -Test; they must not collect or type the password
-  (sign-in / SSO / 2FA in the Playwright Edge window stay yours).
+  Run this in your own terminal. Agents may run -List or -Test; they must not collect or type a
+  password or token (sign-in / SSO / 2FA in the Playwright Edge window stay yours).
 
-  -Environment <L?>  save a login for one Pega env only (also -Env). With no -Environment, the default login
-                     is used for every env that does not have its own.
-  -List              show what is saved, masked (no password).
-  -Test              decrypt and report whether the saved login is readable (does not sign in to Pega).
-  -Reset -ConfirmReset  clear the saved login (default, or one env). Only the user, in their own terminal.
+  -Environment <L?>  save a Pega login for one env only (also -Env). The V1 token is not per-env.
+  -List              show what is saved, masked (no password or token).
+  -Test              decrypt and report whether the saved Pega login and V1 token are readable
+                     (does not sign in to Pega or call V1).
+  -Reset -ConfirmReset  clear the saved Pega login (default, or one env) and, when no -Environment,
+                     the saved V1 token. Only the user, in their own terminal.
 .EXAMPLE
   .\tools\Set-Credentials.ps1
   .\tools\Set-Credentials.ps1 -Environment L3
@@ -39,14 +44,21 @@ function Mask-User([string]$u) {
     if ($u.Length -le 2) { return '***' }
     return ($u.Substring(0, 1) + '***' + $u.Substring($u.Length - 1, 1))
 }
+function Mask-Token([string]$t) {
+    if (-not $t) { return 'not set' }
+    if ($t.Length -le 4) { return 'set (ends ****)' }
+    return ('set (ends ...' + $t.Substring($t.Length - 4, 4) + ')')
+}
 
 function Show-List {
+    $code = 0
     $sn = Get-SecretStoreNote (Get-PegaCredFile)
     if ($sn) { Write-Output $sn }
-    try { $null = Read-PegaCredStore } catch { Write-Output $_.Exception.Message; return 3 }
+    try { $null = Read-PegaCredStore } catch { Write-Output $_.Exception.Message; $code = 3 }
     $def = Get-PegaCreds ''
     if (@($def._failed).Count) {
         Write-Output ("Default Pega login: DECRYPT FAILED ({0}) - saved, but not readable by this Windows user." -f (@($def._failed) -join ', '))
+        $code = 3
     } elseif ($def.user -or $def.password) {
         Write-Output ("Default Pega login: {0} | password {1}" -f (Mask-User $def.user), $(if ($def.password) { 'set' } else { 'not set' }))
     } else {
@@ -56,53 +68,92 @@ function Show-List {
         $c = Get-PegaCreds $e -Exact
         if (@($c._failed).Count) {
             Write-Output ("{0}: DECRYPT FAILED ({1})" -f $e, (@($c._failed) -join ', '))
+            $code = 3
         } elseif ($c.user -or $c.password) {
             Write-Output ("{0}: {1} | password {2}" -f $e, (Mask-User $c.user), $(if ($c.password) { 'set' } else { 'not set' }))
         } else {
             Write-Output ("{0}: (uses the default login)" -f $e)
         }
     }
-    return 0
+    $sn2 = Get-SecretStoreNote (Get-V1TokenFile)
+    if ($sn2) { Write-Output $sn2 }
+    try {
+        $v1 = Get-V1TokenStored
+        if (@($v1._failed).Count) {
+            Write-Output 'VersionOne token: DECRYPT FAILED - saved, but not readable by this Windows user.'
+            $code = 3
+        } elseif ($v1.token) {
+            Write-Output ("VersionOne token: {0} (local\\secrets\\v1.json, DPAPI)" -f (Mask-Token $v1.token))
+        } else {
+            $fb = ''
+            try { $fb = Get-UserSecretFromFile 'V1_TOKEN' } catch { }
+            if ($fb) { Write-Output 'VersionOne token: set in credentials.json versionOne.token (optional fallback); prefer .\tools\Set-Credentials.ps1' }
+            elseif (Get-UserSecret 'V1_TOKEN') { Write-Output 'VersionOne token: set in the Windows user environment' }
+            else { Write-Output 'VersionOne token: not set' }
+        }
+    } catch { Write-Output $_.Exception.Message; $code = 3 }
+    return $code
 }
 
 function Test-Store {
     $code = Show-List
     $c = Get-PegaCreds $Environment
     if (@($c._failed).Count) {
-        Write-Output 'TEST: FAILED - the saved login cannot be decrypted by this Windows user.'
+        Write-Output 'TEST: FAILED - the saved Pega login cannot be decrypted by this Windows user.'
         return 3
     }
     if (-not $c.user -or -not $c.password) {
-        Write-Output 'TEST: not set. Run .\tools\Set-Credentials.ps1 in your own terminal to save a Pega login.'
-        return 3
+        Write-Output 'TEST: Pega login is not set. Run .\tools\Set-Credentials.ps1 in your own terminal.'
+        if ($code -eq 0) { $code = 3 }
+    } else {
+        Write-Output 'TEST: Pega login is readable by this Windows user (not signed in; SSO / 2FA stay yours).'
     }
-    Write-Output 'TEST: OK - the saved Pega login is readable by this Windows user (not signed in; SSO / 2FA stay yours).'
+    try {
+        $v1 = Get-V1TokenStored
+        if (@($v1._failed).Count) {
+            Write-Output 'TEST: FAILED - the saved VersionOne token cannot be decrypted by this Windows user.'
+            return 3
+        }
+        $tok = $v1.token
+        if (-not $tok) { try { $tok = Get-UserSecret 'V1_TOKEN' } catch { } }
+        if (-not $tok) {
+            Write-Output 'TEST: VersionOne token is not set. Run .\tools\Set-Credentials.ps1 in your own terminal.'
+            if ($code -eq 0) { $code = 3 }
+        } else {
+            Write-Output 'TEST: VersionOne token is readable (not sent to V1).'
+        }
+    } catch { Write-Output $_.Exception.Message; return 3 }
+    if ($code -eq 0) { Write-Output 'TEST: OK' }
     return $code
 }
 
 if ($Reset -and -not $ConfirmReset) {
-    $target = $(if ($Environment) { $Environment } else { 'default' })
-    Write-Output "REFUSED: -Reset deletes the saved $target Pega login. Only the user resets it, in their own terminal: .\tools\Set-Credentials.ps1$(if ($Environment) { " -Environment $Environment" } else { '' }) -Reset -ConfirmReset (a copy stays in local\secrets\pega.json.bak1). Agents never run it."
+    $target = $(if ($Environment) { "Pega login for $Environment" } else { 'default Pega login and VersionOne token' })
+    Write-Output "REFUSED: -Reset deletes the saved $target. Only the user resets it, in their own terminal: .\tools\Set-Credentials.ps1$(if ($Environment) { " -Environment $Environment" } else { '' }) -Reset -ConfirmReset (a copy stays in local\secrets\*.bak1). Agents never run it."
     exit 2
 }
 if ($Reset) {
     try { Clear-PegaCreds $Environment; Write-Output ("Saved Pega login {0} cleared (previous store kept as local\secrets\pega.json.bak1)." -f $(if ($Environment) { $Environment } else { '(default)' })) }
     catch { Write-Output $_.Exception.Message; exit 3 }
+    if (-not $Environment) {
+        try { Clear-V1TokenStored; Write-Output 'Saved VersionOne token cleared (previous store kept as local\secrets\v1.json.bak1 if it existed).' }
+        catch { Write-Output $_.Exception.Message; exit 3 }
+    }
     exit 0
 }
 
 if ($List -and -not $Test) { exit (Show-List) }
 if ($Test) { exit (Test-Store) }
 
-Write-Output 'CEBS Agent Kit - Pega login (this Windows user only).'
-Write-Output 'Database, Dynatrace and other tokens belong in credentials.json (copy credentials.example.json and fill it in).'
-Write-Output 'The password is not printed. Sign-in / SSO / 2FA in the Playwright Edge window stay yours.'
+Write-Output 'CEBS Agent Kit - Pega login and VersionOne token (this Windows user only).'
+Write-Output 'Oracle passwords and Dynatrace tokens belong in credentials.json (copy credentials.example.json; connect strings and the read-only DB user are already defaulted).'
+Write-Output 'Values are not printed. Sign-in / SSO / 2FA in the Playwright Edge window stay yours.'
 
 $label = $(if ($Environment) { "Pega username ($Environment)" } else { 'Pega username (default for every env)' })
 $cur = $null
 try { $cur = Get-PegaCreds $(if ($Environment) { $Environment } else { '' }) -Exact:$([bool]$Environment) } catch { Write-Output $_.Exception.Message; exit 3 }
 if (@($cur._failed).Count) {
-    Write-Output ("WARNING: the saved login did not decrypt ({0}). Enter new values to replace it (the old store is kept as local\secrets\pega.json.bak1)." -f (@($cur._failed) -join ', '))
+    Write-Output ("WARNING: the saved Pega login did not decrypt ({0}). Enter new values to replace it (the old store is kept as local\secrets\pega.json.bak1)." -f (@($cur._failed) -join ', '))
     $cur = @{ user = ''; password = ''; _failed = @() }
 }
 
@@ -119,12 +170,34 @@ if (-not $pwd) { $pwd = $null }
 $sv = @{}
 if ($userIn) { $sv['user'] = $userIn }
 if ($pwd) { $sv['password'] = $pwd }
-if (-not $sv['user'] -and -not $cur.user) { Write-Output 'Not saved: a username is required.'; exit 2 }
-if (-not $pwd -and -not $cur.password) { Write-Output 'Not saved: a password is required.'; exit 2 }
+if (-not $sv['user'] -and -not $cur.user) { Write-Output 'Not saved: a Pega username is required.'; exit 2 }
+if (-not $pwd -and -not $cur.password) { Write-Output 'Not saved: a Pega password is required.'; exit 2 }
 if ($sv.Count) {
     try { Set-PegaCreds $Environment $sv } catch { Write-Output $_.Exception.Message; exit 3 }
-    Write-Output ("Saved in local\secrets\pega.json: {0} (values not shown; DPAPI, this Windows user)." -f (@($sv.Keys) -join ', '))
+    Write-Output ("Saved Pega login in local\secrets\pega.json: {0} (values not shown; DPAPI, this Windows user)." -f (@($sv.Keys) -join ', '))
 } else {
-    Write-Output 'No changes.'
+    Write-Output 'No Pega login changes.'
+}
+
+# V1 token (not per-env)
+$v1cur = $null
+try { $v1cur = Get-V1TokenStored } catch { Write-Output $_.Exception.Message; exit 3 }
+if (@($v1cur._failed).Count) {
+    Write-Output 'WARNING: the saved VersionOne token did not decrypt. Enter a new one (the old store is kept as local\secrets\v1.json.bak1).'
+    $v1cur = @{ token = ''; _failed = @() }
+}
+$v1extra = $(if ($v1cur.token) { ' (Enter keeps the saved token)' } else { '' })
+$v1sec = Read-Host ("VersionOne personal access token$v1extra") -AsSecureString
+$v1tok = $null
+if ($v1sec) { $v1tok = [System.Net.NetworkCredential]::new('', $v1sec).Password }
+if (-not $v1tok) { $v1tok = $null }
+if ($v1tok) {
+    try { Set-V1TokenStored $v1tok } catch { Write-Output $_.Exception.Message; exit 3 }
+    Write-Output 'Saved VersionOne token in local\secrets\v1.json (value not shown; DPAPI, this Windows user).'
+} elseif ($v1cur.token) {
+    Write-Output 'Kept the saved VersionOne token.'
+} else {
+    Write-Output 'Not saved: a VersionOne personal access token is required (V1 > avatar > Applications).'
+    exit 2
 }
 exit 0

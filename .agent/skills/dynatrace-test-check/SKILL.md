@@ -14,7 +14,7 @@ This skill is self-contained. In a new conversation, read this file, then the to
 
 # Dynatrace check after a test run
 Read-only; no approval needed in L1-L6. Never Prod. Never create tokens or change Dynatrace settings.
-Environment: NPE-FEC-FullStack https://luh09093.apps.dynatrace.com (`credentials.json` `dynatrace.tenantUrl`, else config `dtBaseUrl`). Optional segment id / variable / value in that file are applied to DQL.
+Environment: NPE-FEC-FullStack https://luh09093.apps.dynatrace.com (`credentials.json` `dynatrace.tenantUrl`, else config `dtBaseUrl`). The pcf-fedex-eai segment (`lwSJGCYMwZt` / `label` / `3534799`) is a kit default when the file leaves those fields blank. `Dynatrace.ps1` sends it as `filterSegments` on `query:execute`.
 
 ## Run it
 1. Window: Api-Case / New-ApiCase mark it automatically. Browser / manual test: `Invoke-CebsDynatrace Start -Env L3 -Item <ID> -CaseId <case>` before, `Invoke-CebsDynatrace Stop -Env L3` after.
@@ -24,4 +24,4 @@ Environment: NPE-FEC-FullStack https://luh09093.apps.dynatrace.com (`credentials
 5. Read the summary: `!` lines match the test ids - related to the test. Problems and top error signatures follow. Cite `<item>\dynatrace\dt-*.md` as evidence when it explains a Fail; related errors on a Fail -> Defects with the report path.
 
 ## Credentials (the user / a Dynatrace admin; never in chat)
-Preferred: the user fills `credentials.json` (`dynatrace.platformToken`, optional `classicToken` / OAuth client, segment id / variable / value). That file is gitignored; never read it into chat. Optional fallback: `.\tools\Setup-Tokens.ps1 -Name DT` (classic: entities.read, problems.read, logs.read, events.read) | `-Name DTPLATFORM` | `-Name DTOAUTH` (storage:logs:read, storage:events:read, storage:buckets:read). Exit 4 = rejected (401) or missing scope (403, named).
+Preferred: the user fills `credentials.json` `dynatrace.platformToken` (optional `classicToken` / OAuth client). Tenant URL and segment are kit defaults. That file is gitignored; never read it into chat. Optional fallback: `.\tools\Setup-Tokens.ps1 -Name DT` (classic: entities.read, problems.read, logs.read, events.read) | `-Name DTPLATFORM` | `-Name DTOAUTH` (storage:logs:read, storage:events:read, storage:buckets:read). Exit 4 = rejected (401) or missing scope (403, named).
