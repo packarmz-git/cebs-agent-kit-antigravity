@@ -6,7 +6,7 @@
   the environment (L1/L3/L4/L6 in the host or path) wins, then one on the base URL's host. A relative tokenUrl is joined to
   -BaseUrl. Prints the URL (exit 0), or nothing with exit 1 when the spec has none (then ask the user). Read-only.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Get-ApiTokenUrl.ps1 -Env L3 [-BaseUrl https://...] [-List]
+  .\tools\Get-ApiTokenUrl.ps1 -Env L3 [-BaseUrl https://...] [-List]
 #>
 param([Parameter(Mandatory = $true)][ValidateSet('L1', 'L3', 'L4', 'L6')][string]$Env, [string]$BaseUrl, [string]$SpecDir, [switch]$List)
 . "$PSScriptRoot\_Common.ps1"

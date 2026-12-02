@@ -1,20 +1,353 @@
 {
   "_readme": "Task -> skill, workflows, tools and KB docs the single agent should load. tools\\Audit-Skills.ps1 -Write regenerates docs\\CONTEXT-MAP.md from this file. Do not put credentials here.",
   "tasks": [
-    {"task": "First-run setup, V1 token or team, or intake of a VersionOne story or defect", "skills": ["intake", "versionone", "work-item"], "workflows": ["story-intake", "new-work-item", "setup-tokens", "sync-sprint-from-v1"], "tools": ["V1.ps1", "Memory.ps1", "Pipeline.ps1", "Setup-Tokens.ps1"], "kb": ["00", "07", "13", "17", "18", "32"]},
-    {"task": "Run or resume a story through its stages in this conversation", "skills": ["story-flow", "intake", "memory"], "workflows": ["run-story", "resume-story"], "tools": ["Pipeline.ps1", "Memory.ps1", "V1.ps1"], "kb": ["00", "32"]},
-    {"task": "A design question, rules inventory, or writing the architecture spec (read-only in Pega)", "skills": ["pega-research", "rule-export", "fastest-source"], "workflows": ["write-spec", "rule-export", "app-check"], "tools": ["Export-Rules.ps1", "Review-RuleExport.ps1", "Api-Spec.ps1", "Search-KB.ps1"], "kb": ["01", "02", "06", "09", "19", "20", "25", "26", "29"]},
-    {"task": "Design plan, task list, or building and checking in Pega rules in L1-L6", "skills": ["dev-build", "dev-tasks", "rule-export", "pega-portal-browser"], "workflows": ["split-dev-tasks", "export-and-review", "browser-check"], "tools": ["Memory.ps1", "Pipeline.ps1", "Export-Rules.ps1", "Open-PegaSession.ps1"], "kb": ["01", "04", "05", "06", "09", "11", "12", "14", "25", "29"]},
-    {"task": "Export Pega rules as XML, or export every rule in a branch", "skills": ["rule-export", "export-branch-rules"], "workflows": ["rule-export", "export-branch-rules", "export-and-review"], "tools": ["Export-Rules.ps1", "Export-BranchRules.ps1", "Review-RuleExport.ps1"], "kb": ["01", "11", "12", "29"]},
-    {"task": "Independent review of a rule export against the spec, toggle and Pega practices", "skills": ["code-review", "rule-export"], "workflows": ["review-export", "export-and-review"], "tools": ["Review-RuleExport.ps1", "Export-Rules.ps1", "Export-BranchRules.ps1"], "kb": ["06", "09", "10", "11", "12", "25", "29"]},
-    {"task": "Write test cases from acceptance criteria, or execute them with evidence", "skills": ["qa-testing", "dynatrace-test-check"], "workflows": ["generate-test-cases", "execute-tests"], "tools": ["Pipeline.ps1", "Memory.ps1", "Dynatrace.ps1"], "kb": ["03", "13", "14", "15", "16", "23", "24"]},
-    {"task": "Reproduce a failure, analyse a tracer, or raise a defect", "skills": ["defect-triage", "tracer-analysis", "dynatrace-test-check"], "workflows": ["triage-defect", "analyze-tracer"], "tools": ["Analyze-Tracer.ps1", "Get-LatestTracer.ps1", "Dynatrace.ps1", "V1.ps1"], "kb": ["04", "05", "06", "12", "24"]},
-    {"task": "Synthetic test data, or creating a test case through the CEBS API (dry run first)", "skills": ["test-data", "cebs-api-cases"], "workflows": [], "tools": ["New-ApiCase.ps1", "Api-Case.ps1", "Api-Spec.ps1", "Register-ApiUrls.ps1"], "kb": ["03", "08", "20", "26", "30"]},
-    {"task": "Read-only Oracle lookup on a CEBS test database (L1-L6)", "skills": ["db-query"], "workflows": [], "tools": ["Db-Query.ps1", "Gather-DbMap.ps1"], "kb": ["22", "26", "34"]},
-    {"task": "A question the knowledge base or primers can answer", "skills": ["kb-search", "fastest-source"], "workflows": ["kb-question", "app-check"], "tools": ["Search-KB.ps1", "Build-AppPrimer.ps1"], "kb": ["00", "32"]},
-    {"task": "See-and-click work in Pega Dev Studio or the CEBS portal (Playwright MCP)", "skills": ["pega-portal-browser"], "workflows": ["browser-check"], "tools": ["Enable-PlaywrightMcp.ps1", "Open-PegaSession.ps1"], "kb": ["07", "13"]},
-    {"task": "Personal tokens (V1, Dynatrace, Octane, CEBS API)", "skills": ["versionone"], "workflows": ["setup-tokens"], "tools": ["Setup-Tokens.ps1"], "kb": ["21"]},
-    {"task": "Update the kit from git, or audit that skills and the context map still match the files", "skills": ["kit-feedback"], "workflows": ["update-kit"], "tools": ["Update-Kit.ps1", "Audit-Skills.ps1", "Build-KitIndex.ps1", "Build-AppPrimer.ps1"], "kb": []},
-    {"task": "Report a kit bug or a feature request", "skills": ["kit-feedback"], "workflows": ["report-issue"], "tools": ["New-KitIssue.ps1"], "kb": []}
+    {
+      "task": "Fill kit credentials or save a Pega login",
+      "skills": [
+        "db-query",
+        "dynatrace-test-check",
+        "pega-portal-browser"
+      ],
+      "workflows": [
+        "setup-tokens"
+      ],
+      "tools": [
+        "Set-Credentials.ps1",
+        "Db-Query.ps1",
+        "Setup-Tokens.ps1"
+      ],
+      "kb": [
+        "22",
+        "21"
+      ]
+    },
+    {
+      "task": "First-run setup, V1 token or team, or intake of a VersionOne story or defect",
+      "skills": [
+        "intake",
+        "versionone",
+        "work-item"
+      ],
+      "workflows": [
+        "story-intake",
+        "new-work-item",
+        "setup-tokens",
+        "sync-sprint-from-v1"
+      ],
+      "tools": [
+        "V1.ps1",
+        "Memory.ps1",
+        "Pipeline.ps1",
+        "Setup-Tokens.ps1",
+        "Set-Credentials.ps1"
+      ],
+      "kb": [
+        "00",
+        "07",
+        "13",
+        "17",
+        "18",
+        "32"
+      ]
+    },
+    {
+      "task": "Run or resume a story through its stages in this conversation",
+      "skills": [
+        "story-flow",
+        "intake",
+        "memory"
+      ],
+      "workflows": [
+        "run-story",
+        "resume-story"
+      ],
+      "tools": [
+        "Pipeline.ps1",
+        "Memory.ps1",
+        "V1.ps1"
+      ],
+      "kb": [
+        "00",
+        "32"
+      ]
+    },
+    {
+      "task": "A design question, rules inventory, or writing the architecture spec (read-only in Pega)",
+      "skills": [
+        "pega-research",
+        "rule-export",
+        "fastest-source"
+      ],
+      "workflows": [
+        "write-spec",
+        "rule-export",
+        "app-check"
+      ],
+      "tools": [
+        "Export-Rules.ps1",
+        "Review-RuleExport.ps1",
+        "Api-Spec.ps1",
+        "Search-KB.ps1"
+      ],
+      "kb": [
+        "01",
+        "02",
+        "06",
+        "09",
+        "19",
+        "20",
+        "25",
+        "26",
+        "29"
+      ]
+    },
+    {
+      "task": "Design plan, task list, or building and checking in Pega rules in L1-L6",
+      "skills": [
+        "dev-build",
+        "dev-tasks",
+        "rule-export",
+        "pega-portal-browser"
+      ],
+      "workflows": [
+        "split-dev-tasks",
+        "export-and-review",
+        "browser-check"
+      ],
+      "tools": [
+        "Memory.ps1",
+        "Pipeline.ps1",
+        "Export-Rules.ps1",
+        "Open-PegaSession.ps1"
+      ],
+      "kb": [
+        "01",
+        "04",
+        "05",
+        "06",
+        "09",
+        "11",
+        "12",
+        "14",
+        "25",
+        "29"
+      ]
+    },
+    {
+      "task": "Export Pega rules as XML, or export every rule in a branch",
+      "skills": [
+        "rule-export",
+        "export-branch-rules"
+      ],
+      "workflows": [
+        "rule-export",
+        "export-branch-rules",
+        "export-and-review"
+      ],
+      "tools": [
+        "Export-Rules.ps1",
+        "Export-BranchRules.ps1",
+        "Review-RuleExport.ps1"
+      ],
+      "kb": [
+        "01",
+        "11",
+        "12",
+        "29"
+      ]
+    },
+    {
+      "task": "Independent review of a rule export against the spec, toggle and Pega practices",
+      "skills": [
+        "code-review",
+        "rule-export"
+      ],
+      "workflows": [
+        "review-export",
+        "export-and-review"
+      ],
+      "tools": [
+        "Review-RuleExport.ps1",
+        "Export-Rules.ps1",
+        "Export-BranchRules.ps1"
+      ],
+      "kb": [
+        "06",
+        "09",
+        "10",
+        "11",
+        "12",
+        "25",
+        "29"
+      ]
+    },
+    {
+      "task": "Write test cases from acceptance criteria, or execute them with evidence",
+      "skills": [
+        "qa-testing",
+        "dynatrace-test-check"
+      ],
+      "workflows": [
+        "generate-test-cases",
+        "execute-tests"
+      ],
+      "tools": [
+        "Pipeline.ps1",
+        "Memory.ps1",
+        "Dynatrace.ps1"
+      ],
+      "kb": [
+        "03",
+        "13",
+        "14",
+        "15",
+        "16",
+        "23",
+        "24"
+      ]
+    },
+    {
+      "task": "Reproduce a failure, analyse a tracer, or raise a defect",
+      "skills": [
+        "defect-triage",
+        "tracer-analysis",
+        "dynatrace-test-check"
+      ],
+      "workflows": [
+        "triage-defect",
+        "analyze-tracer"
+      ],
+      "tools": [
+        "Analyze-Tracer.ps1",
+        "Get-LatestTracer.ps1",
+        "Dynatrace.ps1",
+        "V1.ps1"
+      ],
+      "kb": [
+        "04",
+        "05",
+        "06",
+        "12",
+        "24"
+      ]
+    },
+    {
+      "task": "Synthetic test data, or creating a test case through the CEBS API (dry run first)",
+      "skills": [
+        "test-data",
+        "cebs-api-cases"
+      ],
+      "workflows": [],
+      "tools": [
+        "New-ApiCase.ps1",
+        "Api-Case.ps1",
+        "Api-Spec.ps1",
+        "Register-ApiUrls.ps1"
+      ],
+      "kb": [
+        "03",
+        "08",
+        "20",
+        "26",
+        "30"
+      ]
+    },
+    {
+      "task": "Read-only Oracle lookup on a CEBS test database (L1-L6)",
+      "skills": [
+        "db-query"
+      ],
+      "workflows": [],
+      "tools": [
+        "Db-Query.ps1",
+        "Gather-DbMap.ps1"
+      ],
+      "kb": [
+        "22",
+        "26",
+        "34"
+      ]
+    },
+    {
+      "task": "A question the knowledge base or primers can answer",
+      "skills": [
+        "kb-search",
+        "fastest-source"
+      ],
+      "workflows": [
+        "kb-question",
+        "app-check"
+      ],
+      "tools": [
+        "Search-KB.ps1",
+        "Build-AppPrimer.ps1"
+      ],
+      "kb": [
+        "00",
+        "32"
+      ]
+    },
+    {
+      "task": "See-and-click work in Pega Dev Studio or the CEBS portal (Playwright MCP)",
+      "skills": [
+        "pega-portal-browser"
+      ],
+      "workflows": [
+        "browser-check"
+      ],
+      "tools": [
+        "Enable-PlaywrightMcp.ps1",
+        "Open-PegaSession.ps1"
+      ],
+      "kb": [
+        "07",
+        "13"
+      ]
+    },
+    {
+      "task": "Personal credentials (credentials.json, Pega login, or V1 / Dynatrace / Octane / CEBS API tokens)",
+      "skills": [
+        "versionone"
+      ],
+      "workflows": [
+        "setup-tokens"
+      ],
+      "tools": [
+        "Setup-Tokens.ps1",
+        "Set-Credentials.ps1"
+      ],
+      "kb": [
+        "21"
+      ]
+    },
+    {
+      "task": "Update the kit from git, or audit that skills and the context map still match the files",
+      "skills": [
+        "kit-feedback"
+      ],
+      "workflows": [
+        "update-kit"
+      ],
+      "tools": [
+        "Update-Kit.ps1",
+        "Audit-Skills.ps1",
+        "Build-KitIndex.ps1",
+        "Build-AppPrimer.ps1"
+      ],
+      "kb": []
+    },
+    {
+      "task": "Report a kit bug or a feature request",
+      "skills": [
+        "kit-feedback"
+      ],
+      "workflows": [
+        "report-issue"
+      ],
+      "tools": [
+        "New-KitIssue.ps1"
+      ],
+      "kb": []
+    }
   ]
 }

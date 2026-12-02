@@ -18,9 +18,9 @@
   Large branches: -MaxRules caps the list (default 500); -BatchSize caps rules per Export-Rules call (40).
   Never Prod. Never writes to the DB. Pure ASCII / Windows PowerShell 5.1.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-BranchRules.ps1 -Branch PP_B2950259 -Env L1 -DbEnv L1 -NoItem -ListOnly
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-BranchRules.ps1 -Branch B2950259_Fix -Env L1 -Item B-2950259
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-BranchRules.ps1 -Branch PP_B3104702 -Env L1 -NoItem -AfterOnly
+  .\tools\Export-BranchRules.ps1 -Branch PP_B2950259 -Env L1 -DbEnv L1 -NoItem -ListOnly
+  .\tools\Export-BranchRules.ps1 -Branch B2950259_Fix -Env L1 -Item B-2950259
+  .\tools\Export-BranchRules.ps1 -Branch PP_B3104702 -Env L1 -NoItem -AfterOnly
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Branch,
@@ -74,10 +74,10 @@ if (-not $exportEnv -and -not $ListOnly) { Fail 'NEEDS-ENV' 'Which Pega env (L1.
 
 function Invoke-DbTsv([string]$sql, [int]$maxRows) {
     $dq = Join-Path $PSScriptRoot 'Db-Query.ps1'
-    $qa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $dq, '-Env', $db, '-Sql', $sql, '-MaxRows', "$maxRows", '-Tsv')
+    $qa = @('-Env', $db, '-Sql', $sql, '-MaxRows', "$maxRows", '-Tsv')
     if ($Item) { $qa += @('-Item', $Item) }
     if ($Agent) { $qa += @('-Agent', $Agent) }
-    $o = @(& powershell @qa 2>&1 | ForEach-Object { [string]$_ })
+    $o = @(& $dq @qa 2>&1 | ForEach-Object { [string]$_ })
     $qc = $LASTEXITCODE
     return @{ code = $qc; lines = $o }
 }
@@ -216,12 +216,12 @@ function Invoke-ExportBatches([string[]]$lines, [string]$tag) {
         $chunk = @($lines[$i..([Math]::Min($i + $BatchSize - 1, $lines.Count - 1))])
         $rf = Join-Path $outDir ("$tag-batch-$n.txt")
         [System.IO.File]::WriteAllLines($rf, $chunk)
-        $qa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $ex, '-Env', $exportEnv, '-RulesFile', $rf, '-DbEnv', $db)
+        $qa = @('-Env', $exportEnv, '-RulesFile', $rf, '-DbEnv', $db)
         if ($Item) { $qa += @('-Item', $Item) } else { $qa += '-NoItem' }
         if ($UrlOnly) { $qa += '-UrlOnly' }
         if ($Agent) { $qa += @('-Agent', $Agent) }
         Out-Line "BRANCH: EXPORT $tag batch $n/$([Math]::Ceiling($lines.Count / [double]$BatchSize)) ($($chunk.Count) rules)"
-        $o = @(& powershell @qa 2>&1 | ForEach-Object { [string]$_ })
+        $o = @(& $ex @qa 2>&1 | ForEach-Object { [string]$_ })
         $qc = $LASTEXITCODE
         $o | ForEach-Object { Out-Line $_ }
         $m = [regex]::Match(($o -join "`n"), '(?m)^EXPORT: OK\s+(.+)$')
@@ -329,10 +329,10 @@ Write-TextFile (Join-Path $root '_last_branch_export.txt') $outDir
 
 if ($Review -and -not $AfterOnly -and $beforeRun.dirs.Count -and $afterRun.dirs.Count) {
     $rv = Join-Path $PSScriptRoot 'Review-RuleExport.ps1'
-    $qa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rv, '-Path', $afterRun.dirs[0], '-CompareTo', $beforeRun.dirs[0])
+    $qa = @('-Path', $afterRun.dirs[0], '-CompareTo', $beforeRun.dirs[0])
     if ($Item) { $qa += @('-Story', $Item) }
     Out-Line 'BRANCH: REVIEW running Review-RuleExport -CompareTo (first after vs first before batch)'
-    & powershell @qa 2>&1 | ForEach-Object { Out-Line $_ }
+    & $rv @qa 2>&1 | ForEach-Object { Out-Line $_ }
 }
 
 Out-Line "BRANCH: OK $outDir"

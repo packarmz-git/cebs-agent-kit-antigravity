@@ -7,15 +7,15 @@
   gotchas.md (1.1.14, written by tools\Memory.ps1 Gotcha) merges into kb\howto\gotchas.md line by line (auto-loaded team gotchas).
   Agents never push.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Share-Learnings.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Share-Learnings.ps1 -Show devstudio-search.js
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Share-Learnings.ps1 -Approve devstudio-search.js
+  .\tools\Share-Learnings.ps1
+  .\tools\Share-Learnings.ps1 -Show devstudio-search.js
+  .\tools\Share-Learnings.ps1 -Approve devstudio-search.js
 #>
 param([string]$Show, [string]$Approve, [switch]$Scrub, [string]$Text)
 . "$PSScriptRoot\_Common.ps1"
 $ob = Join-Kit 'local\learn-outbox'
 function Protect-Learning([string]$s) {
-    $s = (& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\New-KitIssue.ps1" -SanitizeOnly -Text $s | Out-String).TrimEnd()
+    $s = (& "$PSScriptRoot\New-KitIssue.ps1" -SanitizeOnly -Text $s | Out-String).TrimEnd()
     $s = [regex]::Replace($s, '\b([CBDSE]|TC|PAT|MRN)-\d{4,}\b', '<$1-ID>')
     $s = [regex]::Replace($s, '(?i)\b(patient|mrn|case)(\s*(id|no\.?|#))?\s*[:=#]\s*\w+', '$1 <ID>')
     return $s

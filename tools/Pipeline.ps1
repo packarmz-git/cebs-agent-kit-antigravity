@@ -44,34 +44,34 @@
   Statuses: todo | running | done | failed | blocked | skipped.   Gate: pass | fail | -
   The file is the single source of truth: any agent can resume with "Next".
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Init -Id B-1234567
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Next   -Id B-1234567
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Start  -Id B-1234567 -Stage spec -Agent architect
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Check  -Id B-1234567 -Stage spec
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Review -Id B-1234567 -Result revise -Dev pegadev -Findings reviews\review_x.md [-Tasks T2,T3]
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Review -Id B-1234567 -Result approved -Findings reviews\review_y.md
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Signoff -Id B-1234567 -Note "user OK in chat 14:05"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Hop -Id B-1234567 -Agent qa -Note "testcases"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Heartbeat -Id B-1234567 -Stage build
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Reopen -Id B-1234567 -Note "D-7654321 TC3 fails"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Status -Id B-1234567
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Track -Id B-1234567 -Track small -Note "one rule, user: small change"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 AcceptException -Id B-1234567 -Case TC3 -UserOk -Note "user: accept TC3 (D-7654321 next release) 14:05"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Override -Id B-1234567 -Rule design-gaps -UserOk -Note "user: override: skip design-gaps 14:05"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Pause -Id B-1234567 -Agent businesslead -Note "next: Dev Lead design plan" -Questions "toggle name?" -Baton pegadevlead
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Resume -Id B-1234567 -Agent businesslead
+  .\tools\Pipeline.ps1 Init -Id B-1234567
+  .\tools\Pipeline.ps1 Next   -Id B-1234567
+  .\tools\Pipeline.ps1 Start  -Id B-1234567 -Stage spec -Agent architect
+  .\tools\Pipeline.ps1 Check  -Id B-1234567 -Stage spec
+  .\tools\Pipeline.ps1 Review -Id B-1234567 -Result revise -Dev pegadev -Findings reviews\review_x.md [-Tasks T2,T3]
+  .\tools\Pipeline.ps1 Review -Id B-1234567 -Result approved -Findings reviews\review_y.md
+  .\tools\Pipeline.ps1 Signoff -Id B-1234567 -Note "user OK in chat 14:05"
+  .\tools\Pipeline.ps1 Hop -Id B-1234567 -Agent qa -Note "testcases"
+  .\tools\Pipeline.ps1 Heartbeat -Id B-1234567 -Stage build
+  .\tools\Pipeline.ps1 Reopen -Id B-1234567 -Note "D-7654321 TC3 fails"
+  .\tools\Pipeline.ps1 Status -Id B-1234567
+  .\tools\Pipeline.ps1 Track -Id B-1234567 -Track small -Note "one rule, user: small change"
+  .\tools\Pipeline.ps1 AcceptException -Id B-1234567 -Case TC3 -UserOk -Note "user: accept TC3 (D-7654321 next release) 14:05"
+  .\tools\Pipeline.ps1 Override -Id B-1234567 -Rule design-gaps -UserOk -Note "user: override: skip design-gaps 14:05"
+  .\tools\Pipeline.ps1 Pause -Id B-1234567 -Agent businesslead -Note "next: Dev Lead design plan" -Questions "toggle name?" -Baton pegadevlead
+  .\tools\Pipeline.ps1 Resume -Id B-1234567 -Agent businesslead
   Phase tracker (stories/defects; <item>\status.json + dashboard\items\<ID>.md; stages tick it automatically):
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Phase -Id B-1234567                      (show)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Phase -Id B-1234567 -Set analyzed.archspec [-Status done] [-Note "..."] [-Agent architect]
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Phase -Id B-1234567 -Set merged -UserOk -Note "user OK in chat 14:05"   (merged/deployed: the user's OK only)
+  .\tools\Pipeline.ps1 Phase -Id B-1234567                      (show)
+  .\tools\Pipeline.ps1 Phase -Id B-1234567 -Set analyzed.archspec [-Status done] [-Note "..."] [-Agent architect]
+  .\tools\Pipeline.ps1 Phase -Id B-1234567 -Set merged -UserOk -Note "user OK in chat 14:05"   (merged/deployed: the user's OK only)
   Decisions (user-confirmed, allowed for agents; the story version + targetReleaseDate are required before plan/build):
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Set -Id B-1234567 -RulesetVersion CEBSApp:03-56 -TargetRelease 2026-12-15 -ReleaseName "Dec Release" -Note "user confirmed 14:05"
+  .\tools\Pipeline.ps1 Set -Id B-1234567 -RulesetVersion CEBSApp:03-56 -TargetRelease 2026-12-15 -ReleaseName "Dec Release" -Note "user confirmed 14:05"
     story version = MAJOR: 03-56 = next available in 03-56; 03-56-50 = next available at or after 03-56-50. The Dev Lead resolves
     the exact version at code review: Set -RulesetVersion CEBSApp:03-56-05 (inside the story version; product version = 03.56.05).
     more: -ManualSteps yes|no -ProductVersion 03.56.05 (must equal the exact ruleset version) -PpmNumber 123456 -Octane <id> -DependentProduct "No|Yes - <what>"
           -SystemDependency "No|Yes - <what>" -Developer "<name>" -TestedBy "<name>" -Description "<text>"
   Release table (work\<Team>\Releases\<yyyy-MM-dd>_<name>\release-table.html/.csv/.json; automatic after Testing complete + L6 attestation):
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 ReleaseRow -Id B-1234567
+  .\tools\Pipeline.ps1 ReleaseRow -Id B-1234567
   Phases: v1info, analyzed (.business .qacases .archspec), devstarted, devcomplete, testdata, teststarted, testcomplete, merged, deployed
   Status: not-started | in-progress | done | blocked
 #>

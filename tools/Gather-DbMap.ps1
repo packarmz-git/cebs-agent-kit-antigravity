@@ -6,7 +6,7 @@
   and writes one report file under local\db-map\. No business-row dumps, no DML/DDL.
 .EXAMPLE
   cd C:\Users\3707566\Documents\cebs_agent_kit
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Gather-DbMap.ps1 -Env L1
+  .\tools\Gather-DbMap.ps1 -Env L1
 #>
 param(
     [ValidateSet('L1','L2','L3','L4','L5','L6')][string]$Env = 'L1',
@@ -41,16 +41,14 @@ function Invoke-DbMeta {
     $safe = ($Name -replace '[^A-Za-z0-9._-]', '_')
     $raw = Join-Path $rawDir ("{0}.txt" -f $safe)
     Write-Host ("== {0}" -f $Name)
-    $args = @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass',
-        '-File', $dbQuery,
+    $qa = @(
         '-Env', $Env,
         '-Sql', $Sql,
         '-MaxRows', $MaxRows,
         '-TimeoutSec', $TimeoutSec,
         '-Tsv'
     )
-    $output = & powershell.exe @args 2>&1 | ForEach-Object { "$_" }
+    $output = & $dbQuery @qa 2>&1 | ForEach-Object { "$_" }
     $text = ($output -join "`r`n")
     [System.IO.File]::WriteAllText($raw, $text)
     return [pscustomobject]@{ Name = $Name; Sql = $Sql; RawPath = $raw; Text = $text }

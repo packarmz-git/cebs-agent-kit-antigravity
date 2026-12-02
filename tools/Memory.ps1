@@ -58,8 +58,8 @@
     List          (stories + entry counts)
   Secrets in output are redacted via Hide-Secrets; there is no text-content refusal filter (1.1.19).
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Memory.ps1 Get-Context -Agent qa
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Memory.ps1 Add-Note -Agent qa -Kind finding -Text "Tracer: TeamStatus=FAILED for 142 events in RunPeriodicAutoAssign"
+  .\tools\Memory.ps1 Get-Context -Agent qa
+  .\tools\Memory.ps1 Add-Note -Agent qa -Kind finding -Text "Tracer: TeamStatus=FAILED for 142 events in RunPeriodicAutoAssign"
 #>
 param(
     [Parameter(Position = 0)]

@@ -4,7 +4,7 @@
 .DESCRIPTION
   Prints HEALTH: OK, or each problem with a one-line fix (exit 1). No secrets are printed.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Kit-Health.ps1
+  .\tools\Kit-Health.ps1
 #>
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_Common.ps1"

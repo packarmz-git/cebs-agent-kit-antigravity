@@ -8,7 +8,7 @@ description: "Export all rules in a Pega branch by branch id (BEFORE base + AFTE
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Use when:** Export Pega rules as XML, or export every rule in a branch.
-**Tools:** `tools\Export-BranchRules.ps1`, `tools\Export-Rules.ps1`, `tools\Review-RuleExport.ps1`
+**Tools:** `.\tools\Export-BranchRules.ps1`, `.\tools\Export-Rules.ps1`, `.\tools\Review-RuleExport.ps1`
 **KB:** KB-01, KB-11, KB-12, KB-29
 **Workflows:** `/export-and-review`, `/export-branch-rules`, `/rule-export`
 
@@ -20,7 +20,7 @@ User says any of: "export branch PP_B2950259", "export all rules in branch B2950
 
 ## One command
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Export-BranchRules.ps1 -Branch <id> -Env <L?> -DbEnv <L?> [-Item <ID> | -NoItem] [-AfterOnly] [-ListOnly] [-Review] [-MaxRules 500]
+.\tools\Export-BranchRules.ps1 -Branch <id> -Env <L?> -DbEnv <L?> [-Item <ID> | -NoItem] [-AfterOnly] [-ListOnly] [-Review] [-MaxRules 500]
 ```
 - `-Branch` = the branch id only (or a full `..._Branch_<id>` ruleset name - the suffix is taken). Examples: `PP_B2950259`, `B2950259_Fix`, `B-2950259`.
 - `-Env` = Pega env for ExportRuleXMLBatch (L1..L6). `-DbEnv` = read-only DB for the rule list (defaults to `-Env`). Ask once when the user did not name an env.
@@ -45,9 +45,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Export-BranchRules.p
 - `BRANCH: DB-FAIL` / `EXPORT: NEEDS-SIGNIN` / `EXPORT: TIMEOUT` - same handling as the **rule-export** skill (Db-Query setup; `-SignIn` only after NEEDS-SIGNIN).
 
 ## Reuses
-- `tools\Db-Query.ps1` (list branch rules / base versions on `config.ruleLookupView`, default `pr4_rule_vw`)
-- `tools\Export-Rules.ps1` (ExportRuleXMLBatch zip per batch)
-- `tools\Review-RuleExport.ps1 -CompareTo` (optional overall diff when `-Review`)
+- `.\tools\Db-Query.ps1` (list branch rules / base versions on `config.ruleLookupView`, default `pr4_rule_vw`)
+- `.\tools\Export-Rules.ps1` (ExportRuleXMLBatch zip per batch)
+- `.\tools\Review-RuleExport.ps1 -CompareTo` (optional overall diff when `-Review`)
 
 ## Do not
 - Invent table names or query Prod.

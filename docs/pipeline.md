@@ -1,10 +1,10 @@
 # Pipeline
 
-State lives in `<item>/pipeline.md`. The conversation you talk to runs `tools\Pipeline.ps1 Next`,
+State lives in `<item>/pipeline.md`. The conversation you talk to runs `.\tools\Pipeline.ps1 Next`,
 does the next stage in this conversation (it loads the matching skill from `docs/CONTEXT-MAP.md`), reads the stage's `RESULT:` line and
 repeats - no start command. A new chat can resume from the files on disk (`/resume-story`).
 
-| # | Stage | Owner | Exit gate (`tools\Pipeline.ps1 Check`) |
+| # | Stage | Owner | Exit gate (`.\tools\Pipeline.ps1 Check`) |
 |---|---|---|---|
 | 1 | intake | Business Lead | README + at least 1 AC |
 | 2 | testcases | QA Lead | CSV rows; every AC id referenced |
@@ -40,7 +40,7 @@ export + review facts, QA evidence, merged / deployed only with the user's OK).
 
 ## Dev-stage entry gate: plan complete before Dev
 Planning is essentially finished before a story moves to the Dev stage (build), so the devs go straight to Pega.
-`tools\Pipeline.ps1 Check -Stage plan` and `tools\Pipeline.ps1 Start -Stage build` both refuse (flow rule `dev-ready`) unless
+`.\tools\Pipeline.ps1 Check -Stage plan` and `.\tools\Pipeline.ps1 Start -Stage build` both refuse (flow rule `dev-ready`) unless
 `<item>/dev/plan.md` (template `templates\plan.template.md`) has these sections, each with real content - no `<placeholder>`, TODO or TBD:
 
 | Section | Must contain |
@@ -69,7 +69,7 @@ unless the user OKs it (`Set ... -UserOk`, only with the user's explicit OK).
   user overrides ("override: skip <rule>" / "proceed anyway"): `Override -Id <ID> -Rule <rule> -UserOk -Note "<words>"` (journal +
   `local\flow-overrides.log`; `-Clear` removes it). Hard stops (Prod, tokens, deletes, merges, sign-in) are never overridable.
 - Breakpoint: `Pause -Id <ID> -Note "<next step>" [-Questions ..] [-Baton <role>]` writes a checkpoint; the conversation stops and the dashboard shows Paused. `Resume -Id <ID>` continues.
-- Status: `tools\Pipeline.ps1 Status -Id <ID>` shows stage state so a new conversation can resume from the files.
+- Status: `.\tools\Pipeline.ps1 Status -Id <ID>` shows stage state so a new conversation can resume from the files.
 
 ## Where each stage runs
 Planning stages (testcases, spec, plan) are research and writing: files in the item folder, no Pega edits. Build, review

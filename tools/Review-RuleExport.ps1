@@ -16,9 +16,9 @@
   -CompareTo <other export> adds a line diff per rule (old = CompareTo, new = Path).
   Operator names/IDs from the XML are NOT printed.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Review-RuleExport.ps1 -Path latest
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Review-RuleExport.ps1 -Path exports\RuleExports_B -CompareTo exports\RuleExports_A
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Review-RuleExport.ps1 -Path latest -Rule RunAutoAssignQueued -Story B-1234567
+  .\tools\Review-RuleExport.ps1 -Path latest
+  .\tools\Review-RuleExport.ps1 -Path exports\RuleExports_B -CompareTo exports\RuleExports_A
+  .\tools\Review-RuleExport.ps1 -Path latest -Rule RunAutoAssignQueued -Story B-1234567
 #>
 param(
     [string]$Path = 'latest',

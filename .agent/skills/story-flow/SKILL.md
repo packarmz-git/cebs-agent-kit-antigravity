@@ -11,7 +11,7 @@ keywords: story, pipeline, stages, intake, build, review, resume, run-story
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Prerequisites:** a work-item ID the user named; Windows PowerShell from the kit folder; Playwright MCP only if a stage needs the Pega browser.
-**Tools:** `tools\Pipeline.ps1`, `tools\Memory.ps1`, `tools\V1.ps1`.
+**Tools:** `.\tools\Pipeline.ps1`, `.\tools\Memory.ps1`, `.\tools\V1.ps1`.
 **KB:** KB-00 (index), KB-32 (glossary). Stage-specific skills add their own KB docs (see `docs/CONTEXT-MAP.md`).
 **Workflows:** `/run-story`, `/resume-story`.
 
@@ -27,16 +27,16 @@ Order: intake -> test cases + spec (can proceed once both exist) -> plan -> buil
 
 Loop:
 
-1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Pipeline.ps1 Next -Id <ID>`
+1. `.\tools\Pipeline.ps1 Next -Id <ID>`
 2. Do the work of that stage using the matching skill (intake, qa-testing, pega-research, dev-build, code-review, test-data).
 3. End the stage with exactly one last line: `RESULT: DONE` or `RESULT: ASK(<one clear question>, resume from: <step>)` or `RESULT: BLOCKED(<hard stop>)` or `RESULT: NEXT(<note>)`.
-4. `tools\Pipeline.ps1 Check -Id <ID> -Stage <stage>` when the gate should pass. Repeat until BLOCKED, a hard stop, or DONE.
+4. `.\tools\Pipeline.ps1 Check -Id <ID> -Stage <stage>` when the gate should pass. Repeat until BLOCKED, a hard stop, or DONE.
 
-If the item has no folder yet (`tools\Memory.ps1 List-Items`), set it up first with `tools\V1.ps1 To-WorkItem -Number <ID>` (only that ID) and follow the `intake` skill.
+If the item has no folder yet (`.\tools\Memory.ps1 List-Items`), set it up first with `.\tools\V1.ps1 To-WorkItem -Number <ID>` (only that ID) and follow the `intake` skill.
 
 Pega browser stages use the Playwright MCP tools (`pega-portal-browser`). If those tools are missing, ask the user to refresh the `playwright` server, then continue.
 
-"pause" -> `tools\Pipeline.ps1 Pause -Id <ID> -Note "<next step>"`. "override: skip <rule>" -> `tools\Pipeline.ps1 Override` (user only, with `-UserOk`). Merged and Deployed only with the user's explicit OK.
+"pause" -> `.\tools\Pipeline.ps1 Pause -Id <ID> -Note "<next step>"`. "override: skip <rule>" -> `.\tools\Pipeline.ps1 Override` (user only, with `-UserOk`). Merged and Deployed only with the user's explicit OK.
 
 Long work can stay in this conversation, or the user can start a new chat and `/resume-story <ID>` (files on disk are the source of truth; the new chat will not have this chat's messages).
 

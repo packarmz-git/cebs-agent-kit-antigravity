@@ -11,8 +11,8 @@
   routing, data pages, activities vs data transforms, check-in / out, guardrails and team practices, each with KB links; it is
   reference, kept apart from agent memory. Capped (app 8,000 chars, Pega 6,000) so chat start stays fast. Check understanding with /app-check.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-AppPrimer.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-AppPrimer.ps1 -Check
+  .\tools\Build-AppPrimer.ps1
+  .\tools\Build-AppPrimer.ps1 -Check
 #>
 param([switch]$Check, [int]$MaxChars = 8000, [Parameter(ValueFromRemainingArguments = $true)]$Rest)
 $ErrorActionPreference = 'Stop'

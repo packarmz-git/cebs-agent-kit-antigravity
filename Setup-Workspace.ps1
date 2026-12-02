@@ -3,7 +3,6 @@
   One-time (and re-runnable) setup of the CEBS Agent Kit workspace for Antigravity. No admin needed. Never deletes anything.
 .DESCRIPTION
   Run it once from the kit folder after you open the folder in Antigravity (or any time later; it is idempotent):
-    - unblocks the PowerShell scripts (downloaded zip)
     - creates config.json from config.example.json (if missing) and the runtime folders (local, memory, work)
     - builds the application primer and the kit index (docs\kit-index.md)
     - installs the pinned Oracle driver for tools\Db-Query.ps1 (skip with -NoDriver)
@@ -13,9 +12,9 @@
   -RegisterDailyUpdate   optional: register a per-user Windows scheduled task that runs tools\Update-Kit.ps1
                          once a day at 07:00 (this PC only; no admin needed). -UnregisterDailyUpdate removes it.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1 -NoDriver -NoApiPortal
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1 -RegisterDailyUpdate
+  .\Setup-Workspace.ps1
+  .\Setup-Workspace.ps1 -NoDriver -NoApiPortal
+  .\Setup-Workspace.ps1 -RegisterDailyUpdate
 #>
 param([switch]$NoDriver, [switch]$NoApiPortal, [switch]$RegisterDailyUpdate, [switch]$UnregisterDailyUpdate)
 $ErrorActionPreference = 'Stop'
@@ -25,8 +24,7 @@ function Register-DailyKitUpdate {
     if ($env:OS -ne 'Windows_NT') { Write-Host 'Daily update task: skipped (Windows only).'; return }
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path -LiteralPath $ps)) { $ps = 'powershell.exe' }
-    $script = Join-Path $kit 'tools\Update-Kit.ps1'
-    $tr = '"' + $ps + '" -NoProfile -ExecutionPolicy Bypass -File "' + $script + '"'
+    $tr = $ps + ' -Command "Set-Location -LiteralPath ''' + $kit + '''; .\tools\Update-Kit.ps1"'
     $arg = @('/Create', '/F', '/TN', $taskName, '/TR', $tr, '/SC', 'DAILY', '/ST', '07:00', '/RL', 'LIMITED')
     $o = & schtasks.exe @arg 2>&1
     if ($LASTEXITCODE -eq 0) { Write-Host "Registered daily kit update (07:00, this user): scheduled task '$taskName'." }
@@ -42,11 +40,10 @@ if ($UnregisterDailyUpdate -and -not $RegisterDailyUpdate) { Unregister-DailyKit
 function Step([string]$rel, [object[]]$argv, [string]$prefix = '') {
     $p = Join-Path $kit $rel; if (-not (Test-Path -LiteralPath $p)) { return }
     try {
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $p @argv 2>&1 | ForEach-Object { Write-Host ($prefix + $_) }
+        & $p @argv 2>&1 | ForEach-Object { Write-Host ($prefix + $_) }
     } catch { Write-Host "WARNING: step $rel skipped: $($_.Exception.Message)" }
     $global:LASTEXITCODE = 0
 }
-Get-ChildItem -LiteralPath $kit -Recurse -File | Where-Object { @('.ps1', '.psm1') -contains $_.Extension.ToLower() } | ForEach-Object { try { Unblock-File -LiteralPath $_.FullName } catch { } }
 $cfg = Join-Path $kit 'config.json'
 if (-not (Test-Path -LiteralPath $cfg)) {
     Copy-Item -LiteralPath (Join-Path $kit 'config.example.json') -Destination $cfg
@@ -57,6 +54,12 @@ $gex = Join-Path $kit 'GEMINI.example.md'
 if ((-not (Test-Path -LiteralPath $gem)) -and (Test-Path -LiteralPath $gex)) {
     Copy-Item -LiteralPath $gex -Destination $gem
     Write-Host 'Created GEMINI.md from GEMINI.example.md (your personal memory, auto-loaded into every chat; gitignored).'
+}
+$cred = Join-Path $kit 'credentials.json'
+$crex = Join-Path $kit 'credentials.example.json'
+if ((-not (Test-Path -LiteralPath $cred)) -and (Test-Path -LiteralPath $crex)) {
+    Copy-Item -LiteralPath $crex -Destination $cred
+    Write-Host 'Created credentials.json from credentials.example.json (gitignored). Fill in DB, Dynatrace and other tokens; save the Pega login with .\tools\Set-Credentials.ps1.'
 }
 foreach ($d in @('local', 'memory\shared', 'memory\archive', 'work', 'work\_shared')) {
     $p = Join-Path $kit $d; if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }

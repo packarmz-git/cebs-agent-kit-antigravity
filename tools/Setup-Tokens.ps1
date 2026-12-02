@@ -25,11 +25,11 @@
   -Console : hidden Read-Host prompt instead of the dialog (your own terminal; also used where WinForms is unavailable).
   -Remove  : delete the user variable (e.g. when the token is rotated).
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Setup-Tokens.ps1 -Name V1
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Setup-Tokens.ps1 -Name DT
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Setup-Tokens.ps1 -Name OCTANE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Setup-Tokens.ps1 -Name API -ApiEnv L3
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Setup-Tokens.ps1 -Check
+  .\tools\Setup-Tokens.ps1 -Name V1
+  .\tools\Setup-Tokens.ps1 -Name DT
+  .\tools\Setup-Tokens.ps1 -Name OCTANE
+  .\tools\Setup-Tokens.ps1 -Name API -ApiEnv L3
+  .\tools\Setup-Tokens.ps1 -Check
 #>
 param([ValidateSet('V1', 'DT', 'DTPLATFORM', 'DTOAUTH', 'OCTANE', 'API', 'All')][string]$Name = 'All', [ValidateSet('', 'L1', 'L3', 'L4', 'L6')][string]$ApiEnv = '', [switch]$Check, [switch]$Remove, [switch]$Console)
 . "$PSScriptRoot\_Common.ps1"
@@ -43,9 +43,7 @@ function Test-Octane {
 }
 
 function Get-Tok([string]$var) {
-    $t = [Environment]::GetEnvironmentVariable($var)
-    if (-not $t) { $t = [Environment]::GetEnvironmentVariable($var, 'User') }
-    return $t
+    return (Get-UserSecret $var)
 }
 function Test-DT {
     $cfg = Get-KitConfig

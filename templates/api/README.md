@@ -1,6 +1,6 @@
 # Known-good synthetic API request templates
 
-Used by `tools\New-ApiCase.ps1` for "create X case in Ln" without re-reading the OpenAPI spec.
+Used by `.\tools\New-ApiCase.ps1` for "create X case in Ln" without re-reading the OpenAPI spec.
 
 - File name = operationId + `.json` (e.g. `createServiceChangeCase.json`).
 - Synthetic only: `TEST-` ids, `@example.com` emails, phones = **exactly 10 digits** (no hyphens; API error 1004 otherwise).

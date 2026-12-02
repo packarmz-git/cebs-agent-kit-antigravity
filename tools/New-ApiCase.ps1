@@ -6,8 +6,8 @@
   dry-run then submit via Api-Case. On success, save the payload as the new known-good template.
   Never Prod. Phone fields in the seed template are exactly 10 digits.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\New-ApiCase.ps1 -Operation createServiceChangeCase -Env L3 -DryRun
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\New-ApiCase.ps1 -Operation createServiceChangeCase -Env L3
+  .\tools\New-ApiCase.ps1 -Operation createServiceChangeCase -Env L3 -DryRun
+  .\tools\New-ApiCase.ps1 -Operation createServiceChangeCase -Env L3
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Operation,
@@ -81,7 +81,7 @@ if ($TimeoutSec -gt 0) { $apiArgs += @('-TimeoutSec', "$TimeoutSec") }
 if ($DryRun) { $apiArgs += '-DryRun' }
 
 Write-Output "[New-ApiCase] invoking Api-Case $($apiArgs -join ' ')"
-$out = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Api-Case.ps1') @apiArgs 2>&1 | Out-String
+$out = & (Join-Path $PSScriptRoot 'Api-Case.ps1') @apiArgs 2>&1 | Out-String
 Write-Output $out
 $code = $LASTEXITCODE
 if ($code -ne 0) { exit $code }

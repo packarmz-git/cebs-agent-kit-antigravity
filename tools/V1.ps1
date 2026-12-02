@@ -1,28 +1,28 @@
 <#
 .SYNOPSIS
   Terminal wrapper around tools\V1.psm1 so agents can call VersionOne with the auto-approved
-  "powershell -ExecutionPolicy Bypass -File .\tools\*.ps1" pattern. Read-only unless the user OKs a write (-Confirm).
+  ".\tools\*.ps1" pattern. Read-only unless the user OKs a write (-Confirm).
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Test-Auth
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Get-Item -Number B-1234567 [-Json]
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Get-Item -Number B-1234567 -XmlFile work\B-1234567\ac\v1.xml   (browser fallback)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Get-Sprint [-Timebox "CEBS - CY26 - PI.05.01"] [-Team "..."]
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Find -Query "auto assign"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Get-Meta -Asset Story -Find Accept
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 To-WorkItem -Number B-1234567[,D-7654321,E-12345] [-NoSetCurrent]
+  .\tools\V1.ps1 Test-Auth
+  .\tools\V1.ps1 Get-Item -Number B-1234567 [-Json]
+  .\tools\V1.ps1 Get-Item -Number B-1234567 -XmlFile work\B-1234567\ac\v1.xml   (browser fallback)
+  .\tools\V1.ps1 Get-Sprint [-Timebox "CEBS - CY26 - PI.05.01"] [-Team "..."]
+  .\tools\V1.ps1 Find -Query "auto assign"
+  .\tools\V1.ps1 Get-Meta -Asset Story -Find Accept
+  .\tools\V1.ps1 To-WorkItem -Number B-1234567[,D-7654321,E-12345] [-NoSetCurrent]
         (ONLY for IDs the user named: work\<Team>\<PI>\Stories|Defects|Features\<ID>\. A story/defect with a parent feature also
          pulls the feature and EVERY child (all statuses): context-only sibling folders (own PI, no pipeline) and
          Features\E-x\feature-context.md; the named item is the active one. Re-run = refresh. -NoFeature skips the feature pull.
          Browser fallback: -XmlFile <item.xml> -FeatureXmlFile <feature.xml> -ChildXmlFile <children.xml>)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Sync-Sprint [-Timebox "..."]      (LIST only - same as Get-OpenWork; never creates folders)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Url -Number B-1234567             (print the REST URL Get-Item calls; E- = Epic)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Repair-Config                     (Setup-Workspace.ps1 runs it: fixes v1AcFields.Epic)
+  .\tools\V1.ps1 Sync-Sprint [-Timebox "..."]      (LIST only - same as Get-OpenWork; never creates folders)
+  .\tools\V1.ps1 Url -Number B-1234567             (print the REST URL Get-Item calls; E- = Epic)
+  .\tools\V1.ps1 Repair-Config                     (Setup-Workspace.ps1 runs it: fixes v1AcFields.Epic)
   Team scope (per person, local\user.json - never committed):
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Get-UserSettings
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 List-Teams [-Name pion]          (numbered list of active teams; Find-Team = same)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Set-Team -Pick 2 [-Name pion]    (the number the user picked; or -Oid Team:123456; validated in V1, creates work\<Team>\)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Get-CurrentIteration [-Team Team:123456]
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\V1.ps1 Get-OpenWork [-Type Story|Defect|Feature] [-AllOpen] [-Filter text] [-Max 25]
+  .\tools\V1.ps1 Get-UserSettings
+  .\tools\V1.ps1 List-Teams [-Name pion]          (numbered list of active teams; Find-Team = same)
+  .\tools\V1.ps1 Set-Team -Pick 2 [-Name pion]    (the number the user picked; or -Oid Team:123456; validated in V1, creates work\<Team>\)
+  .\tools\V1.ps1 Get-CurrentIteration [-Team Team:123456]
+  .\tools\V1.ps1 Get-OpenWork [-Type Story|Defect|Feature] [-AllOpen] [-Filter text] [-Max 25]
         (LIST only: numbered table #, ID, type, title, PI, status - first 25 + total count; the user replies with numbers/IDs -> To-WorkItem for those)
 #>
 param(

@@ -9,7 +9,7 @@
   Invoke-CebsDbQuery -Sql 'select 1 from dual' -Env L1
   Get-DtTestErrors -Env L3 -CaseId S-12345
 .NOTES
-  Fallback when the module is not loaded: powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\<Name>.ps1 ...
+  Fallback when the module is not loaded: .\tools\<Name>.ps1 ...
   Auto-approve rules cover the -File form; prefer the module in an already-open terminal.
 #>
 Set-StrictMode -Version 2

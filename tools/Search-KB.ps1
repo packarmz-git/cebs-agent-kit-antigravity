@@ -6,8 +6,8 @@
   Default: lines containing ALL query words rank first, then lines with most words. -Phrase = exact phrase, -Regex = .NET regex.
   Output is capped (-MaxKB, default 40) so it fits in a model context.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Search-KB.ps1 -Query "auto assign toggle" -Context 2
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Search-KB.ps1 -Query "ExportRuleXMLBatch" -Doc 05
+  .\tools\Search-KB.ps1 -Query "auto assign toggle" -Context 2
+  .\tools\Search-KB.ps1 -Query "ExportRuleXMLBatch" -Doc 05
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Query,

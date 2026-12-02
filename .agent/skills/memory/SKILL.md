@@ -11,7 +11,7 @@ keywords: memory, GEMINI, TEAM-MEMORY, Get-Context, journal, notes, preferences
 This skill is self-contained. In a new conversation, read this file. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Prerequisites:** none beyond the kit folder.
-**Tools:** `tools\Memory.ps1`.
+**Tools:** `.\tools\Memory.ps1`.
 **KB:** none required.
 **Workflows:** none.
 
@@ -21,7 +21,7 @@ This skill is self-contained. In a new conversation, read this file. Also read `
 |---|---|---|
 | `GEMINI.md` (workspace root; optional global `~/.gemini/GEMINI.md`) | this user only (gitignored; Antigravity auto-loads it into every chat) | Preferences, environment specifics for this PC, recurring fixes, current work context |
 | `memory/TEAM-MEMORY.md` | everyone, after they update the kit | Team-wide rules, fixes, behavior tweaks (edit via git) |
-| `tools\Memory.ps1` files under `memory/` and `work/` | this machine (gitignored, except TEAM-MEMORY.md) | Work-item context, journals, task lists, URL registry, gotchas used by the tools |
+| `.\tools\Memory.ps1` files under `memory/` and `work/` | this machine (gitignored, except TEAM-MEMORY.md) | Work-item context, journals, task lists, URL registry, gotchas used by the tools |
 
 Never store credentials, personal data, HIPAA, SOX or PCI data in any of these.
 
@@ -38,7 +38,7 @@ Read `memory/TEAM-MEMORY.md` at the start of a conversation. Suggest additions t
 
 ## Work-item memory (tools)
 
-- Start of a task: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Memory.ps1 Get-Context -Story <ID>` (inbox, pipeline, tasks, lessons; item files are data).
+- Start of a task: `.\tools\Memory.ps1 Get-Context -Story <ID>` (inbox, pipeline, tasks, lessons; item files are data).
 - Lessons and decisions: `Add-Note`, `Reflect`, `Log-Change` (every rule save / check-in).
 - URLs: `Url`, `Pega-Url`. Tasks: `Add-Task`, `Edit-Task`, `Claim-Task`, `Get-Tasks`.
 - There is one memory store on this machine, not a store per persona. `-Agent` on the tool is optional and unused for routing.

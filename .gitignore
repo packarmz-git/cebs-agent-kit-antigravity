@@ -1,5 +1,7 @@
 # personal / generated - never commit
 config.json
+credentials.json
+local/credentials.json
 GEMINI.md
 GEMINI.txt
 local/*

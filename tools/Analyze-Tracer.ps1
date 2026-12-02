@@ -11,10 +11,10 @@
   also under work\_shared\analysis\. Re-queries with -Find / -Query use a fresh condensed file when present
   (-Force rebuilds). -MaxEvents stops early. -NoCondensed disables the condensed file.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Analyze-Tracer.ps1 -Path latest -Item B-1234567
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Analyze-Tracer.ps1 -Path latest -Find addressToBeClassified
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Analyze-Tracer.ps1 -Path latest -Find addressToBeClassified,pyWorkPage -MaxEvents 5000
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Analyze-Tracer.ps1 -Path latest -Query "C-12345" -Context 3
+  .\tools\Analyze-Tracer.ps1 -Path latest -Item B-1234567
+  .\tools\Analyze-Tracer.ps1 -Path latest -Find addressToBeClassified
+  .\tools\Analyze-Tracer.ps1 -Path latest -Find addressToBeClassified,pyWorkPage -MaxEvents 5000
+  .\tools\Analyze-Tracer.ps1 -Path latest -Query "C-12345" -Context 3
 #>
 param(
     [string]$Path = 'latest',

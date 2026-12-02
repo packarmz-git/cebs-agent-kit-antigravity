@@ -8,13 +8,13 @@ description: "Pick the quickest real source for any fact: what is on disk, KB / 
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Use when:** A design question, rules inventory, or writing the architecture spec (read-only in Pega); A question the knowledge base or primers can answer.
-**Tools:** `tools\Api-Spec.ps1`, `tools\Build-AppPrimer.ps1`, `tools\Export-Rules.ps1`, `tools\Review-RuleExport.ps1`, `tools\Search-KB.ps1`
+**Tools:** `.\tools\Api-Spec.ps1`, `.\tools\Build-AppPrimer.ps1`, `.\tools\Export-Rules.ps1`, `.\tools\Review-RuleExport.ps1`, `.\tools\Search-KB.ps1`
 **KB:** KB-00, KB-01, KB-02, KB-06, KB-09, KB-19, KB-20, KB-25, KB-26, KB-29, KB-32
 **Workflows:** `/app-check`, `/kb-question`, `/rule-export`, `/write-spec`
 
 # Fastest source
 Goal: the answer, from a real source, in the fewest and cheapest calls. Think "what is the one call that settles this?" before
-any tool call. Commands: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\<Script>.ps1 ...`.
+any tool call. Commands: `.\tools\<Script>.ps1 ...`.
 
 ## Decision order (stop as soon as you have enough to answer)
 1. **Already known**: the chat, your memory brief, the app / Pega primers, a file you just read. Use it; no tool call.

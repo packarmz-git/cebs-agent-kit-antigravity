@@ -16,10 +16,8 @@ Add-Type -AssemblyName System.Web -ErrorAction SilentlyContinue
 $script:V1Types = @{ 'B' = 'Story'; 'S' = 'Story'; 'D' = 'Defect'; 'E' = 'Epic'; 'TK' = 'Task'; 'AT' = 'Test'; 'RT' = 'RegressionTest' }
 
 function Get-V1Token {
-    # Process scope first, then User scope (Antigravity started before Setup-Tokens ran). Never printed or written anywhere.
-    $t = [Environment]::GetEnvironmentVariable('V1_TOKEN')
-    if (-not $t) { try { $t = [Environment]::GetEnvironmentVariable('V1_TOKEN', 'User') } catch { } }
-    return $t
+    # Process / User env first, then credentials.json versionOne.token. Never printed or written anywhere.
+    return (Get-UserSecret 'V1_TOKEN')
 }
 
 function Get-V1Settings {

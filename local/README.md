@@ -5,13 +5,13 @@ Everything here is yours: the kit never overwrites it, and it is not meant to be
 | Put here | Picked up by |
 |---|---|
 | `local/config.json` | the kit tools (loaded after config.example.json and config.json) |
-| `local/instructions/*.instructions.md` | generated primers (`app-primer`, `pega-primer`) from `tools\Build-AppPrimer.ps1`; agents read them first (`/app-check`) |
-| `local/user.json` | `tools\V1.ps1 Set-Team` - your V1 team (validated in V1), team code (`-Code PP`) and optional scope; your work folders go under `work\<Team>` (written by the tool) |
-| `local/last-decisions.json` | `tools\Pipeline.ps1 Set` - the decisions you confirmed last (offered as defaults for the next item; written by the tool) |
+| `local/instructions/*.instructions.md` | generated primers (`app-primer`, `pega-primer`) from `.\tools\Build-AppPrimer.ps1`; agents read them first (`/app-check`) |
+| `local/user.json` | `.\tools\V1.ps1 Set-Team` - your V1 team (validated in V1), team code (`-Code PP`) and optional scope; your work folders go under `work\<Team>` (written by the tool) |
+| `local/last-decisions.json` | `.\tools\Pipeline.ps1 Set` - the decisions you confirmed last (offered as defaults for the next item; written by the tool) |
 | `local/display-names.json` | optional display names for roles on the dashboard |
-| `local/api-spec` | `tools\Sync-ApiPortal.ps1` - link (junction) to the API portal's `openapi\` folder so agents read the CEBS API spec in the workspace (the spec stays on your PC) |
-| `local/flow-overrides.log` | `tools\Pipeline.ps1 Override` - flow rules you overrode (written by the tool) |
+| `local/api-spec` | `.\tools\Sync-ApiPortal.ps1` - link (junction) to the API portal's `openapi\` folder so agents read the CEBS API spec in the workspace (the spec stays on your PC) |
+| `local/flow-overrides.log` | `.\tools\Pipeline.ps1 Override` - flow rules you overrode (written by the tool) |
 | `local/browser-flows/<name>.js` | the pega-portal-browser skill - saved see-and-click flows; agents save and re-learn them; they win over `tools/browser-flows/` |
-| `local/config.json` `pegaUrls` | per-environment Pega URLs, asked once by the agent (`tools\Memory.ps1 Pega-Url`) |
+| `local/config.json` `pegaUrls` | per-environment Pega URLs, asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
 
-A host an agent needs that is not on the allow list is added only after you confirm it (`tools\Memory.ps1 Url -AllowHost`).
+A host an agent needs that is not on the allow list is added only after you confirm it (`.\tools\Memory.ps1 Url -AllowHost`).

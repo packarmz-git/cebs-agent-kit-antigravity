@@ -15,12 +15,12 @@
   Production hosts (config.prodHostPatterns) and hosts outside the allowlist are refused in every mode.
   The kit never sees, asks for, or stores credentials.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Open-PegaSession.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Open-PegaSession.ps1 -Url portal
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Open-PegaSession.ps1 -Env L3   # that env's saved URL; asked once (popup) when new
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Open-PegaSession.ps1 -Agent pegadev -External
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Open-PegaSession.ps1 -Agent qa -External -InPrivate
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Open-PegaSession.ps1 -List
+  .\tools\Open-PegaSession.ps1
+  .\tools\Open-PegaSession.ps1 -Url portal
+  .\tools\Open-PegaSession.ps1 -Env L3   # that env's saved URL; asked once (popup) when new
+  .\tools\Open-PegaSession.ps1 -Agent pegadev -External
+  .\tools\Open-PegaSession.ps1 -Agent qa -External -InPrivate
+  .\tools\Open-PegaSession.ps1 -List
 #>
 param([string]$Agent = 'pegadev', [string]$Url = 'devstudio', [ValidateSet('', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6')][string]$Env = '', [switch]$InPrivate, [switch]$List, [switch]$PrintOnly, [switch]$External)
 . "$PSScriptRoot\_Common.ps1"

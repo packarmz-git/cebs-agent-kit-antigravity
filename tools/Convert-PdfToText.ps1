@@ -2,7 +2,7 @@
 .SYNOPSIS
   Extract text from a PDF with the kit's pure .NET extractor (no installs). Writes <out>.txt or prints to stdout.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Convert-PdfToText.ps1 -Path "C:\Users\me\Downloads\05-AutoAssign.pdf" -Out kb\05-AutoAssign.txt
+  .\tools\Convert-PdfToText.ps1 -Path "C:\Users\me\Downloads\05-AutoAssign.pdf" -Out kb\05-AutoAssign.txt
 #>
 param([Parameter(Mandatory = $true)][string]$Path, [string]$Out)
 . "$PSScriptRoot\_Common.ps1"

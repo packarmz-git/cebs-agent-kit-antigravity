@@ -15,8 +15,8 @@
     and any case ID found in the response. 1.1.21: marks the test window for tools\Dynatrace.ps1 Check (env, item, case ID). -DryRun (or kit dry run) prints the redacted request and calls nothing.
   Test data only: synthetic values, never real customer data.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Api-Case.ps1 -Env L3 -Operation createCase -BodyFile work\...\test-data\api\create-case.json -Item B-1234567 -DryRun
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Api-Case.ps1 -Env L1 -Path /cases -Method POST -BodyFile body.json -Item B-1234567
+  .\tools\Api-Case.ps1 -Env L3 -Operation createCase -BodyFile work\...\test-data\api\create-case.json -Item B-1234567 -DryRun
+  .\tools\Api-Case.ps1 -Env L1 -Path /cases -Method POST -BodyFile body.json -Item B-1234567
 #>
 param(
     [Parameter(Mandatory = $true)][ValidateSet('L1', 'L3', 'L4', 'L6')][string]$Env,
@@ -135,6 +135,8 @@ if (-not $Reset) {
     if (-not $csec) { $c0 = Get-Cred 'CEBS_API_CLIENT_SECRET'; if ($c0) { $csec = $c0; $mig.clientSecret = $c0.value } }
     if ($mig.Count) { try { Set-ApiCreds $Env $mig } catch { Write-Output $_.Exception.Message; exit 3 }; Write-Output "API credentials for $Env moved from environment variables into local\secrets\api.json (values not shown)." }
 }
+if (-not $cid) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_ID_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_ID' }; if ($v) { $cid = @{ name = "credentials.json ($Env)"; value = $v } } }
+if (-not $csec) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_SECRET_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_SECRET' }; if ($v) { $csec = @{ name = "credentials.json ($Env)"; value = $v } } }
 $miss = @(); if (-not $cid) { $miss += 'clientId' }; if (-not $csec) { $miss += 'clientSecret' }; if (-not $tokUrl) { $miss += 'tokenUrl' }
 if ($miss.Count) {
     Write-Output "Opening the secure popup for $Env ($($miss -join ', '))..."

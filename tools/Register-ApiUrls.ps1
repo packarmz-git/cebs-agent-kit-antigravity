@@ -6,8 +6,8 @@
   (e.g. custsvc.fedex.com without an L#). Writes Memory Url registry + AllowHost for test hosts only.
   Idempotent. Never asks. Does not touch credentials.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Register-ApiUrls.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Register-ApiUrls.ps1 -Probe
+  .\tools\Register-ApiUrls.ps1
+  .\tools\Register-ApiUrls.ps1 -Probe
 #>
 param([switch]$Probe)
 $ErrorActionPreference = 'Stop'

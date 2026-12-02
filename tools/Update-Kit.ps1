@@ -10,8 +10,8 @@
            local\instructions primers and docs\kit-index.md when the knowledge base, skills, tools or docs changed.
   After a successful run (including "already up to date") the stamp local\.last-kit-update is written.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Update-Kit.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Update-Kit.ps1 -Check
+  .\tools\Update-Kit.ps1
+  .\tools\Update-Kit.ps1 -Check
 #>
 param([switch]$Check)
 $ErrorActionPreference = 'Continue'
@@ -209,32 +209,14 @@ foreach ($line in $files) {
     }
 }
 
-Get-ChildItem -LiteralPath $kit -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { @('.ps1', '.psm1') -contains $_.Extension.ToLower() } |
-    ForEach-Object { try { Unblock-File -LiteralPath $_.FullName } catch { } }
-
 if ($needLight) {
     Write-Msg 'Rebuilding the application primer and docs\kit-index.md...'
-    $ps = $null
-    if ($env:SystemRoot) {
-        $candidate = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        if (Test-Path -LiteralPath $candidate) { $ps = $candidate }
-    }
-    if (-not $ps) {
-        $cmd = Get-Command powershell -ErrorAction SilentlyContinue
-        if (-not $cmd) { $cmd = Get-Command pwsh -ErrorAction SilentlyContinue }
-        if ($cmd) { $ps = $cmd.Source }
-    }
-    if (-not $ps) {
-        Write-Msg 'WARNING: powershell was not found; skipped primer / kit-index rebuild.'
-    }
     foreach ($rel in @('tools\Build-AppPrimer.ps1', 'tools\Build-KitIndex.ps1', 'tools\Audit-Skills.ps1')) {
-        if (-not $ps) { break }
         $p = Join-Path $kit $rel
         if (-not (Test-Path -LiteralPath $p)) { continue }
         try {
             $extra = @(); if ($rel -like '*Audit-Skills.ps1') { $extra = @('-Write') }
-            & $ps -NoProfile -ExecutionPolicy Bypass -File $p @extra 2>&1 | ForEach-Object { Write-Msg ("  " + $_) }
+            & $p @extra 2>&1 | ForEach-Object { Write-Msg ("  " + $_) }
         } catch {
             Write-Msg ("WARNING: $rel skipped: " + $_.Exception.Message)
         }

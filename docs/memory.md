@@ -2,13 +2,13 @@
 
 Per-user persistent memory is `GEMINI.md` at the workspace root (gitignored; Antigravity auto-loads it into every chat; optional global `~/.gemini/GEMINI.md`). The agent reads it, appends durable user-specific learnings, and prunes stale items. Team-wide rules belong in `memory/TEAM-MEMORY.md` (repo-managed).
 
-Work-item context, journals and task lists are still managed by `tools\Memory.ps1` on this machine (gitignored, except TEAM-MEMORY.md). There is one memory store, not a store per persona.
+Work-item context, journals and task lists are still managed by `.\tools\Memory.ps1` on this machine (gitignored, except TEAM-MEMORY.md). There is one memory store, not a store per persona.
 
 # Memory
 
 | Layer | Where | Written by |
 |---|---|---|
-| Working | `dashboard/SCOPE.md`, `<item>/` | `tools\Memory.ps1 New-WorkItem`, agents |
+| Working | `dashboard/SCOPE.md`, `<item>/` | `.\tools\Memory.ps1 New-WorkItem`, agents |
 | Episodic | agent + sprint journals | `Add-Note`, `Log-Change` |
 | Semantic | `memory.md` lessons, glossary, decisions | `Reflect`, `Add-Note -Kind decision` |
 

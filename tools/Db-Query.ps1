@@ -7,9 +7,9 @@
   - The session is opened read-only: SET TRANSACTION READ ONLY is the first statement; the session always ends with ROLLBACK.
     (EXPLAIN PLAN writes PLAN_TABLE, so it runs without READ ONLY and is rolled back.)
   - Row cap -MaxRows (default 200, max 5000) and -TimeoutSec (default 60, max 600) by default.
-  - Connection (connect string host:port/service or TNS descriptor, user, password) per env: asked once in the same secure
-    popup as the API credentials, saved protected (DPAPI, your Windows user) in local\secrets\db.json (git-ignored). Never
-    printed; agents never read it. -Reset -ConfirmReset (the USER only, in their own terminal)
+  - Connection (connect string host:port/service or TNS descriptor, user, password) per env: from credentials.json
+    (copy credentials.example.json and fill db.<env>), else the DPAPI store local\secrets\db.json (git-ignored; first-use
+    popup still works). Never printed; agents never read either file. -Reset -ConfirmReset (the USER only, in their own terminal)
     re-prompts; the old store is kept as local\secrets\db.json.bak1..bak3. 1.1.16: an unreadable store or a value that does not
     decrypt stops with CRED STORE UNREADABLE / DECRYPT FAILED (never treated as "not set", never overwritten).
     Connect string forms (1.1.16): host:port/service, //host:port/service, host:port:SID, jdbc:oracle:thin:@..., a TNS descriptor,
@@ -25,9 +25,9 @@
     target framework, the Zone.Identifier block and every LoaderException. -Check reports status.
   - Results print as a table (cells cut at 40 chars); -Tsv prints tab-separated full values (Export-Rules -Resolve uses it); -Csv saves them to <item>\test-data\db\. Test data only: never copy customer data into chats.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Db-Query.ps1 -Env L3 -Sql "select pzinskey, pxcreatedatetime from pc_work where rownum <= 5"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Db-Query.ps1 -Env L1 -Sql "describe pc_work"
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Db-Query.ps1 -Check
+  .\tools\Db-Query.ps1 -Env L3 -Sql "select pzinskey, pxcreatedatetime from pc_work where rownum <= 5"
+  .\tools\Db-Query.ps1 -Env L1 -Sql "describe pc_work"
+  .\tools\Db-Query.ps1 -Check
 #>
 param(
     [ValidateSet('', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6')][string]$Env = '',
@@ -101,7 +101,7 @@ if ($Diagnose) {
     $d = Find-OracleDriver
     if (-not $d) { Write-Output 'DIAG: driver NOT found - run tools\Db-Query.ps1 -InstallDriver.'; exit 3 }
     $i = Get-DriverInfo $d
-    Write-Output ("Driver: {0}`n  file version {1}, assembly version {2}, installed as: {3}, Zone.Identifier (downloaded-file block): {4}" -f (Get-RelKit $d), $i.file, $i.asm, $(if ($i.tfm) { $i.tfm } else { 'unknown (not installed by -InstallDriver)' }), $(if ($i.blocked) { 'YES - run -InstallDriver (unblocks) or Unblock-File' } else { 'no' }))
+    Write-Output ("Driver: {0}`n  file version {1}, assembly version {2}, installed as: {3}, Zone.Identifier (downloaded-file block): {4}" -f (Get-RelKit $d), $i.file, $i.asm, $(if ($i.tfm) { $i.tfm } else { 'unknown (not installed by -InstallDriver)' }), $(if ($i.blocked) { 'YES - run .\tools\Db-Query.ps1 -InstallDriver' } else { 'no' }))
     if ($PSVersionTable.PSEdition -eq 'Core') { Write-Output 'DIAG: this is PowerShell 7 (.NET Core); the kit runs Db-Query in Windows PowerShell 5.1 (powershell.exe).'; exit 3 }
     if ($env:CEBS_TEST_ROOT -and $env:CEBS_TEST_DB_MOCK) { Write-Output 'DIAG: mock (tests) - load skipped.'; exit 0 }
     try {
@@ -201,7 +201,7 @@ try {
     } else {
         $dll = Find-OracleDriver
         if (-not $dll) { Write-Output "BLOCKED: Oracle driver not found. Run tools\Db-Query.ps1 -InstallDriver once (or set config dbDriverPath). Stuck: $contact."; exit 3 }
-        if ($PSVersionTable.PSEdition -eq 'Core') { Write-Output "BLOCKED: Db-Query runs in Windows PowerShell 5.1 (powershell.exe), not PowerShell $($PSVersionTable.PSVersion) - the ODP.NET Managed (.NET Framework) driver does not load in .NET Core. Run it with powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Db-Query.ps1 ..."; exit 3 }
+        if ($PSVersionTable.PSEdition -eq 'Core') { Write-Output "BLOCKED: Db-Query runs in Windows PowerShell 5.1 (powershell.exe), not PowerShell $($PSVersionTable.PSVersion) - the ODP.NET Managed (.NET Framework) driver does not load in .NET Core. Run it with .\tools\Db-Query.ps1 ..."; exit 3 }
         try { Unblock-File -LiteralPath $dll -ErrorAction SilentlyContinue } catch { }
         Add-Type -Path $dll
         $b = New-Object Oracle.ManagedDataAccess.Client.OracleConnectionStringBuilder

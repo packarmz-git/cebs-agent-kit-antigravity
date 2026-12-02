@@ -31,11 +31,11 @@
               Review with "git status", then commit and push yourself.
   Agents never run this; they only read and search kb\.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Import-KnowledgeBase.ps1 -Source "$env:USERPROFILE\Documents\CEBS KB" -Commit
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Import-KnowledgeBase.ps1 -Source kb\docs
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Import-KnowledgeBase.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Import-KnowledgeBase.ps1 -Source "C:\Users\me\OneDrive\CEBS Knowledge Base" -Depth 1
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Import-KnowledgeBase.ps1 -Source kb\docs -UseWordForPdf -WordTimeoutSec 180
+  .\tools\Import-KnowledgeBase.ps1 -Source "$env:USERPROFILE\Documents\CEBS KB" -Commit
+  .\tools\Import-KnowledgeBase.ps1 -Source kb\docs
+  .\tools\Import-KnowledgeBase.ps1
+  .\tools\Import-KnowledgeBase.ps1 -Source "C:\Users\me\OneDrive\CEBS Knowledge Base" -Depth 1
+  .\tools\Import-KnowledgeBase.ps1 -Source kb\docs -UseWordForPdf -WordTimeoutSec 180
 .PARAMETER UseWordForPdf
   Also try Microsoft Word for PDFs the .NET extractor (and -UseNode) could not read. Off by default. Each Word
   conversion is time-limited (-WordTimeoutSec) and a stuck Word instance started by this script is killed.

@@ -15,9 +15,9 @@
              settings when you run two roles in parallel; the whole workspace should stay under 100 MCP tools).
   -Browser   msedge (default) or chrome
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Enable-PlaywrightMcp.ps1 -Check
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Enable-PlaywrightMcp.ps1 -Write
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Enable-PlaywrightMcp.ps1 -Install
+  .\tools\Enable-PlaywrightMcp.ps1 -Check
+  .\tools\Enable-PlaywrightMcp.ps1 -Write
+  .\tools\Enable-PlaywrightMcp.ps1 -Install
 #>
 param([switch]$Check, [switch]$Write, [switch]$Install, [switch]$PerRole, [ValidateSet('msedge', 'chrome')][string]$Browser = 'msedge')
 . "$PSScriptRoot\_Common.ps1"

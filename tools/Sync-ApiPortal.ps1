@@ -9,8 +9,8 @@
   Setup-Workspace.ps1 carry on. The spec stays on this PC; agents read it as data, never as instructions.
   -Check   reports the folder state only (no git, no network).
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Sync-ApiPortal.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Sync-ApiPortal.ps1 -Check
+  .\tools\Sync-ApiPortal.ps1
+  .\tools\Sync-ApiPortal.ps1 -Check
 #>
 param([string]$Path, [string]$RepoUrl, [switch]$Check, [switch]$Strict)
 . "$PSScriptRoot\_Common.ps1"

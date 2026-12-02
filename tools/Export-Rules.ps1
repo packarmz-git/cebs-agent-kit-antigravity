@@ -47,14 +47,14 @@
   to a normal export = the fallback runs by itself when the zip lists NOT FOUND. DB env: -DbEnv, else -Env, else the env whose
   saved Pega URL has the export host; none -> EXPORT: NEEDS-DBENV + an ASK line (exit 3).
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -Rules "FedEx-FW-EBSFW-Work|RunAutoAssignQueued|Rule-Obj-Activity","*|SetCreateStageData|Rule-Obj-Model"
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -RulesFile work\_shared\rules-to-export.txt
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -UrlOnly -Item B-1234567   # URL for the item's dev\rule-list.txt
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -WaitOnly -Review -Item B-1234567   # after opening that URL in the Playwright browser
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -Agent codereview -Review # open in CodeReview's own Edge profile
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -Env L3 -NoItem -Rules "*|SetCreateStageData|Rule-Obj-Model" -Review   # "export rule X": run this first
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -Env L3 -SignIn   # after EXPORT: NEEDS-SIGNIN
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Export-Rules.ps1 -ZipPath C:\Users\me\Downloads\RuleExports_20261103-011759.zip   # just extract an existing zip
+  .\tools\Export-Rules.ps1 -Rules "FedEx-FW-EBSFW-Work|RunAutoAssignQueued|Rule-Obj-Activity","*|SetCreateStageData|Rule-Obj-Model"
+  .\tools\Export-Rules.ps1 -RulesFile work\_shared\rules-to-export.txt
+  .\tools\Export-Rules.ps1 -UrlOnly -Item B-1234567   # URL for the item's dev\rule-list.txt
+  .\tools\Export-Rules.ps1 -WaitOnly -Review -Item B-1234567   # after opening that URL in the Playwright browser
+  .\tools\Export-Rules.ps1 -Agent codereview -Review # open in CodeReview's own Edge profile
+  .\tools\Export-Rules.ps1 -Env L3 -NoItem -Rules "*|SetCreateStageData|Rule-Obj-Model" -Review   # "export rule X": run this first
+  .\tools\Export-Rules.ps1 -Env L3 -SignIn   # after EXPORT: NEEDS-SIGNIN
+  .\tools\Export-Rules.ps1 -ZipPath C:\Users\me\Downloads\RuleExports_20261103-011759.zip   # just extract an existing zip
 #>
 param(
     [string[]]$Rules,
@@ -167,11 +167,11 @@ function Save-Zip([string]$zip) {
     Write-Output $dest
     # 1.1.16: -DbEnv on a normal export = run the NOT FOUND fallback now (once; the -Resolve run never chains another)
     if ($nf.Count -and $DbEnv -and -not $Resolve) {
-        $ra = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Resolve', '-DbEnv', $DbEnv)
+        $ra = @('-Resolve', '-DbEnv', $DbEnv)
         if ($Item) { $ra += @('-Item', $Item) } else { $ra += '-NoItem' }
         if ($Env) { $ra += @('-Env', $Env) } elseif ($PegaHost) { $ra += @('-PegaHost', $PegaHost) }
         if ($AppArg) { $ra += @('-App', $AppArg) }; if ($Agent) { $ra += @('-Agent', $Agent) }; if ($Review) { $ra += '-Review' }
-        & powershell @ra; exit $LASTEXITCODE
+        & $PSCommandPath @ra; exit $LASTEXITCODE
     }
 }
 
@@ -344,8 +344,8 @@ if ($Resolve) {
         $pat = '%' + ($wn.ToUpperInvariant() -replace '_', '~_') + '%'
         $tf = $(if ($wt) { " and upper(pxobjclass) like '" + ($wt.ToUpperInvariant() -replace 'S$', '') + "%'" } else { " and pxobjclass like 'Rule-%'" })
         $sql = "select pxobjclass, pyclassname, pyrulename, pxinsname, pyruleset, pyrulesetversion from $view where (upper(pxinsname) like '$pat' escape '~' or upper(pyrulename) like '$pat' escape '~')$tf and rownum <= 50"
-        $qa = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $dq, '-Env', $DbEnv, '-Sql', $sql, '-MaxRows', '50', '-Tsv'); if ($Item) { $qa += @('-Item', $Item) }; if ($Agent) { $qa += @('-Agent', $Agent) }
-        $o = @(& powershell @qa 2>&1 | ForEach-Object { [string]$_ }); $qc = $LASTEXITCODE
+        $qa = @('-Env', $DbEnv, '-Sql', $sql, '-MaxRows', '50', '-Tsv'); if ($Item) { $qa += @('-Item', $Item) }; if ($Agent) { $qa += @('-Agent', $Agent) }
+        $o = @(& $dq @qa 2>&1 | ForEach-Object { [string]$_ }); $qc = $LASTEXITCODE
         if ($qc -ne 0) {
             $o | Select-Object -First 6 | ForEach-Object { Write-Output "  $_" }
             if (($o -join ' ') -match 'ORA-00942') { Write-Output "  Hint: $view is not visible to this account - ask the user (the DBA) for the schema and set config ruleLookupView to <schema>.pr4_rule_vw." }

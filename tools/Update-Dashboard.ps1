@@ -15,7 +15,7 @@
   ... Update-Dashboard.ps1 -Action AddNote -Text "Tracer shows TeamStatus=FAILED for 142 events"
   ... Update-Dashboard.ps1 -Action SetStatus -State in-progress
   ... Update-Dashboard.ps1 -Action Render | Show
-  (... = powershell -NoProfile -ExecutionPolicy Bypass -File tools\)
+  (... = tools\)
 #>
 param(
     [ValidateSet('Render', 'Show', 'SetItem', 'SetStory', 'SetStatus', 'AddAC', 'SetAC', 'AddScope', 'AddRule', 'AddQuestion', 'ResolveQuestion', 'AddTestCases', 'SetTestStatus', 'AddLink', 'AddNote')]

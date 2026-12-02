@@ -24,9 +24,9 @@
   uses <env>.live.dynatrace.com; Managed https://<host>/e/<env-id> is classic only).
   Exit: 0 done / fallback printed, 2 refused (Prod), 3 setup missing, 4 credential rejected / missing scope, 5 HTTP error.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Dynatrace.ps1 Check -Env L3 -CaseId S-12345 -Item B-1234567
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Dynatrace.ps1 Summarize -InputFile work\...\dynatrace\rows.csv -Env L3 -CaseId S-12345 -Item B-1234567
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Dynatrace.ps1 Start -Env L3 -Item B-1234567 -CaseId S-12345
+  .\tools\Dynatrace.ps1 Check -Env L3 -CaseId S-12345 -Item B-1234567
+  .\tools\Dynatrace.ps1 Summarize -InputFile work\...\dynatrace\rows.csv -Env L3 -CaseId S-12345 -Item B-1234567
+  .\tools\Dynatrace.ps1 Start -Env L3 -Item B-1234567 -CaseId S-12345
 #>
 param(
     [Parameter(Position = 0)][ValidateSet('Check', 'Summarize', 'Start', 'Stop', 'Window')][string]$Action = 'Check',
@@ -57,8 +57,7 @@ function Test-DtProd([string]$s) {
 function Hide-Dt([string]$t) { if (-not $t) { return $t }; foreach ($s in $script:Secrets) { if ($s) { $t = $t.Replace($s, '[REDACTED]') } }; return $t }
 function Stop-Dt([int]$code, [string]$msg) { Write-Output (Hide-Secrets (Hide-Dt $msg)); exit $code }
 function Get-DtCred([string]$n) {
-    $v = [Environment]::GetEnvironmentVariable($n)
-    if (-not $v -and -not $env:CEBS_TEST_ROOT) { try { $v = [Environment]::GetEnvironmentVariable($n, 'User') } catch { } }
+    $v = Get-UserSecret $n
     if ($v) { $script:Secrets.Add($v) }
     return $v
 }
@@ -224,6 +223,7 @@ $winText = ("{0} -> {1} ({2})" -f $from.ToLocalTime().ToString('yyyy-MM-dd HH:mm
 # ---- base URLs (never Prod): apps (Grail / UI) and live (classic API v2)
 $base = ''
 foreach ($n in @("Dynatrace $Env", 'Dynatrace')) { $f = Find-RegistryUrl $n; if ($f -and $f.entry.url) { $base = [string]$f.entry.url; break } }
+if (-not $base) { try { $dtf = Get-CredFileDynatrace; if ($dtf -and $dtf.tenantUrl) { $base = [string]$dtf.tenantUrl } } catch { } }
 if (-not $base) { $base = [string]$cfg.dtBaseUrl }
 $base = $base.Trim()
 if (-not $base) {
@@ -239,6 +239,9 @@ if ($base -match '(?i)^https://([a-z0-9-]+)\.(apps|live)\.dynatrace\.com$') { $a
 # ---- target host(s)
 $hostNames = @()
 if ($HostName) { $hostNames = @($HostName.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+if (-not $hostNames.Count) {
+    try { $dtf = Get-CredFileDynatrace; if ($dtf -and $dtf.hosts.Contains($Env) -and $dtf.hosts[$Env]) { $hostNames = @($dtf.hosts[$Env].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) } } catch { }
+}
 if (-not $hostNames.Count -and $cfg.Contains('dtHosts') -and $cfg.dtHosts -and $cfg.dtHosts.PSObject.Properties[$Env]) { $hostNames = @($cfg.dtHosts.$Env | ForEach-Object { [string]$_ } | Where-Object { $_ }) }
 $hostSrc = 'given'
 if (-not $hostNames.Count) { $pu = Get-PegaEnvUrl $Env; if ($pu) { $hostNames = @(Get-UrlHost $pu); $hostSrc = "Pega URL of $Env" } }
@@ -248,8 +251,17 @@ foreach ($h in $hostNames) { if (Test-DtProd $h) { Stop-Dt 2 "REFUSED: host '$h'
 function Esc([string]$s) { return ($s -replace '\\', '\\' -replace '"', '\"') }
 $hostShort = @($hostNames | ForEach-Object { $_.Split('.')[0] } | Where-Object { $_ } | Select-Object -Unique)
 $hf = ''; if ($hostShort.Count) { $hf = "`n| filter " + ((@($hostShort | ForEach-Object { 'contains(host.name, "' + (Esc $_) + '", caseSensitive:false)' })) -join ' or ') }
+$sf = ''
+try {
+    $dtf = Get-CredFileDynatrace
+    if ($dtf -and $dtf.segmentVariable -and $dtf.segmentValue) {
+        $sf = "`n| filter " + $dtf.segmentVariable + ' == "' + (Esc $dtf.segmentValue) + '"'
+    } elseif ($dtf -and $dtf.segmentId) {
+        $sf = "`n// segment id: " + (Esc $dtf.segmentId)
+    }
+} catch { }
 $cf = ''; if ($corr.Count) { $cf = "`n// | filter " + ((@($corr | ForEach-Object { 'contains(content, "' + (Esc $_) + '", caseSensitive:false)' })) -join ' or ') + '   // uncomment: only this test' }
-$dqlLogs = "fetch logs, from:`"$fromIso`", to:`"$toIso`"`n| filter in(loglevel, {`"ERROR`", `"WARN`", `"SEVERE`"}) or in(status, {`"ERROR`", `"WARN`"})$hf$cf`n| fields timestamp, loglevel, status, host.name, content`n| sort timestamp desc`n| limit $MaxItems"
+$dqlLogs = "fetch logs, from:`"$fromIso`", to:`"$toIso`"`n| filter in(loglevel, {`"ERROR`", `"WARN`", `"SEVERE`"}) or in(status, {`"ERROR`", `"WARN`"})$hf$sf$cf`n| fields timestamp, loglevel, status, host.name, content`n| sort timestamp desc`n| limit $MaxItems"
 $dqlProb = "fetch dt.davis.problems, from:`"$fromIso`", to:`"$toIso`"`n| fields timestamp, display_id, event.status, event.category, event.name, event.start, event.end`n| sort timestamp desc`n| limit 50"
 
 # ---- credentials (first present wins; never printed)
@@ -297,7 +309,7 @@ if ($mode -eq 'platform' -or $mode -eq 'oauth') {
         $sso = [string]$cfg['dtSsoUrl']; if (-not $sso) { $sso = 'https://sso.dynatrace.com/sso/oauth2/token' }
         $scope = 'storage:logs:read storage:events:read storage:buckets:read storage:entities:read'
         $body = 'grant_type=client_credentials&client_id=' + [Uri]::EscapeDataString($cid) + '&client_secret=' + [Uri]::EscapeDataString($csec) + '&scope=' + [Uri]::EscapeDataString($scope)
-        $acc = [string]$cfg['dtAccountUuid']; if ($acc) { $body += '&resource=' + [Uri]::EscapeDataString('urn:dtaccount:' + $acc) }
+        $acc = [string]$cfg['dtAccountUuid']; try { $dtf = Get-CredFileDynatrace; if ($dtf -and $dtf.accountUuid) { $acc = [string]$dtf.accountUuid } } catch { }; if ($acc) { $body += '&resource=' + [Uri]::EscapeDataString('urn:dtaccount:' + $acc) }
         try { $tr = Invoke-RestMethod -Uri $sso -Method Post -ContentType 'application/x-www-form-urlencoded' -Body $body -TimeoutSec $TimeoutSec -UseBasicParsing; $bearer = [string](Get-F $tr 'access_token') }
         catch { $he = Get-HttpErr $_; Stop-Dt 4 "OAuth token request to $sso failed (HTTP $($he.status)): $($he.err). Check DT_CLIENT_ID / DT_CLIENT_SECRET, the client's scopes ($scope) and config dtAccountUuid." }
         $body = $null

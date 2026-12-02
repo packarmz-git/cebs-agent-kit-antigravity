@@ -11,5 +11,5 @@ Rules:
 - Quote cells that contain commas. Plain ASCII only.
 - Cite KB docs as [KB-NN] in Preconditions when they define the behavior.
 Save to memory/stories/<storyId>/test-cases/TestCases_<storyId>.csv, then run:
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Update-Dashboard.ps1 -Action AddTestCases -File <that csv>
+  tools\Update-Dashboard.ps1 -Action AddTestCases -File <that csv>
 Label the chat answer "AI-assisted - review before use".

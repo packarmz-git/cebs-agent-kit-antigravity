@@ -59,10 +59,10 @@ cd cebs-agent-kit-antigravity
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1
+.\Setup-Workspace.ps1
 ```
 
-Setup-Workspace unblocks the scripts, creates `config.json` and the runtime folders, repairs the V1 settings, builds the
+Setup-Workspace creates `config.json` and the runtime folders, repairs the V1 settings, builds the
 application and Pega primers (`local/instructions/`) and `docs/kit-index.md`, installs the free Oracle driver for `Db-Query`
 (skip with `-NoDriver`), clones the CEBS API portal next to the kit (skip with `-NoApiPortal`), and checks Node.js. Every
 step only warns on failure, and it can be run again at any time. Then continue with the Playwright browser (section 4),
@@ -77,7 +77,7 @@ there yourself** (the agents never type credentials) and the agent waits.
 Check what is ready:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Enable-PlaywrightMcp.ps1 -Check
+.\tools\Enable-PlaywrightMcp.ps1 -Check
 ```
 
 Add the server (pick one):
@@ -85,7 +85,7 @@ Add the server (pick one):
 - **Already there:** the workspace carries `.agent/mcp_config.json`. In Antigravity open the Agent panel > `...` > **MCP Servers** >
   **Manage MCP Servers** and check that `playwright` is listed and enabled; refresh it if not.
 - **Paste:** MCP Servers > Manage MCP Servers > **View raw config**, merge in the content of `playwright/mcp_config.json`, save, refresh.
-- **Script:** `tools\Enable-PlaywrightMcp.ps1 -Install` merges the entry into the Antigravity MCP config that exists (a `.bak-<stamp>`
+- **Script:** `.\tools\Enable-PlaywrightMcp.ps1 -Install` merges the entry into the Antigravity MCP config that exists (a `.bak-<stamp>`
   backup is written first, other servers are kept). `-Write` only writes `playwright\mcp_config.local.json` with absolute profile
   and download folders for you to paste. `-Browser chrome` switches the browser.
 - **Two roles in parallel:** `-Install -PerRole` (or `-Write -PerRole`) adds disabled `playwright-<role>` servers, each with its own
@@ -98,21 +98,23 @@ Rule exports land in Downloads, `.playwright-mcp\` or the temp folder; `Export-R
 
 ## 5. Credentials and tokens (same as the kit)
 
-Nothing secret is in this package, and none of it is ever written into the workspace files.
+Nothing secret is in this package. Your filled `credentials.json` and Pega login stay on your machine (gitignored).
+
+Copy `credentials.example.json` to `credentials.json` (Setup-Workspace does this if the file is missing) and fill in the empty fields by hand. The tools read that file. Do not put the Pega password there.
 
 | What | Where it lives | Set with |
 |---|---|---|
-| V1 token (`V1_TOKEN`) | your Windows user environment variables | `tools\Setup-Tokens.ps1 -Name V1` (masked popup), or ask the Business Lead / `/setup-tokens` |
-| Dynatrace (`DT_TOKEN`, `DT_PLATFORM_TOKEN` or `DT_CLIENT_ID` + `DT_CLIENT_SECRET`) | user environment variables | `-Name DT`, `DTPLATFORM`, `DTOAUTH` (none = browser fallback) |
-| Octane (`OCTANE_CLIENT_ID` / `_SECRET`) | user environment variables | `-Name OCTANE` (optional) |
-| CEBS API client (`CEBS_API_CLIENT_ID` / `_SECRET`, optional `_L1/_L3/_L4/_L6`) | user environment variables | `-Name API -ApiEnv L3` (optional) |
-| Oracle test DB connection | `local/secrets/db.json`, encrypted for your Windows user (DPAPI) | secure popup the first time `tools\Db-Query.ps1` runs; `-Check` shows status |
-| Your V1 team and team code | `local/user.json` | Business Lead: `tools\V1.ps1 List-Teams` then `Set-Team` |
-| Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`tools\Memory.ps1 Pega-Url`) |
-| Pega / SSO sign-in | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
+| Oracle test DB (host, port, service or SID, user, password, driver path) | `credentials.json` (`db`). Fallback: `local/secrets/db.json` (DPAPI) | fill `credentials.json` by hand; `.\tools\Db-Query.ps1 -Check` shows status |
+| Dynatrace (NPE tenant `https://luh09093.apps.dynatrace.com`, platform token, optional segment id / variable / value, classic token or OAuth client) | `credentials.json` (`dynatrace`), or user environment variables | fill `credentials.json`, or `.\tools\Setup-Tokens.ps1 -Name DTPLATFORM` (none = browser fallback) |
+| V1 token | `credentials.json` (`versionOne.token`), or user environment variables | fill `credentials.json`, or `.\tools\Setup-Tokens.ps1 -Name V1` / `/setup-tokens` |
+| Octane client id / secret | `credentials.json` (`octane`), or user environment variables | fill `credentials.json`, or `-Name OCTANE` (optional) |
+| CEBS API client (optional per-env L1 / L3 / L4 / L6) | `credentials.json` (`cebsApi`), or user environment variables / `local/secrets/api.json` | fill `credentials.json`, or `-Name API -ApiEnv L3` (optional) |
+| Pega login (username + password) | `local/secrets/pega.json`, encrypted for your Windows user (DPAPI) | `.\tools\Set-Credentials.ps1` in your terminal (`-List` / `-Test`). Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
+| Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
+| Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
+| Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
 
-`tools\Setup-Tokens.ps1 -Check` lists what is set (last four characters only). Restart Antigravity after setting a token so its
-terminal sees it. Never paste a token into a conversation.
+`.\tools\Set-Credentials.ps1 -List` shows the saved Pega login (masked). `.\tools\Setup-Tokens.ps1 -Check` still lists tokens from the environment or from `credentials.json`. Never paste a token or password into a conversation.
 
 ## 6. Starting a role and using the kit
 
@@ -121,7 +123,7 @@ There are no `@role-*` files. The always-on orientation rule, [docs/CONTEXT-MAP.
 
 `GEMINI.md` lives at the workspace root (gitignored). A global file may also exist at `~/.gemini/GEMINI.md` (Windows: `%USERPROFILE%\.gemini\GEMINI.md`); the workspace file wins on a conflict. `Setup-Workspace.ps1` creates the workspace file from `GEMINI.example.md` if it is missing. The agent appends durable user-specific notes there (preferences, environment specifics, recurring fixes, current work) and prunes stale items. Team-wide rules go in `memory/TEAM-MEMORY.md`.
 
-The skill catalog is [docs/SKILLS-INDEX.md](docs/SKILLS-INDEX.md) (regenerated by `tools\Audit-Skills.ps1`).
+The skill catalog is [docs/SKILLS-INDEX.md](docs/SKILLS-INDEX.md) (regenerated by `.\tools\Audit-Skills.ps1`).
 
 **Workflows** (type `/` in the chat):
 
@@ -151,20 +153,20 @@ The skill catalog is [docs/SKILLS-INDEX.md](docs/SKILLS-INDEX.md) (regenerated b
 
 **Skills** (`.agent/skills/`, loaded by the agent when they fit): `cebs-api-cases`, `code-review`, `db-query`, `defect-triage`, `dev-build`, `dev-tasks`, `dynatrace-test-check`, `export-branch-rules`, `fastest-source`, `intake`, `kb-search`, `kit-feedback`, `memory`, `pega-portal-browser`, `pega-research`, `qa-testing`, `rule-export`, `story-flow`, `test-data`, `tracer-analysis`, `versionone`, `work-item`.
 
-**A story end to end:** `/run-story B-1234567`. The `story-flow` skill loops `tools\Pipeline.ps1 Next` -> the matching skill
+**A story end to end:** `/run-story B-1234567`. The `story-flow` skill loops `.\tools\Pipeline.ps1 Next` -> the matching skill
 for that stage -> a one-line result, through intake, test cases, spec, plan, build, review, test data, sign-off and
 QA execution, and stops only for what needs you (a sign-in, an approval, a missing URL, delete / merge steps). `/resume-story <ID>`
 continues one (including from a new chat; files on disk are the source of truth). Details: `docs/pipeline.md`.
 
 **Fast questions** need no pipeline: just ask; the `fastest-source` skill picks the quickest real source (files, KB, one scripted
-call, browser last). **Knowledge base:** `kb/` (and `tools\Search-KB.ps1 -Query "..."` with page references).
+call, browser last). **Knowledge base:** `kb/` (and `.\tools\Search-KB.ps1 -Query "..."` with page references).
 
 ## 7. Tools
 
 Every script is a normal PowerShell 5.1 script in `tools/`; run them in the terminal from the kit folder:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\<Name>.ps1 <args>
+.\tools\<Name>.ps1 <args>
 ```
 
 `tools/README.md` lists them all: `V1` (VersionOne), `Memory` (work items, notes, task board), `Pipeline` (stages and gates),
@@ -192,8 +194,8 @@ Because this is a git clone, updates are a fast-forward pull. User-specific file
 and does not stash anything.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Update-Kit.ps1 -Check
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Update-Kit.ps1
+.\tools\Update-Kit.ps1 -Check
+.\tools\Update-Kit.ps1
 ```
 
 Or in a conversation: `/update-kit`. The script reports the commits and files that changed, then rebuilds the primers and
@@ -203,8 +205,8 @@ Or in a conversation: `/update-kit`. The script reports the commits and files th
 Optional, this PC only: register a daily scheduled task (07:00, your Windows user, no admin) that runs the same script:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1 -RegisterDailyUpdate
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1 -UnregisterDailyUpdate
+.\Setup-Workspace.ps1 -RegisterDailyUpdate
+.\Setup-Workspace.ps1 -UnregisterDailyUpdate
 ```
 
 Agents will suggest an update when `Update-Kit.ps1 -Check` says the last successful pull was more than a day ago, or the clone is behind.
@@ -212,18 +214,17 @@ Agents will suggest an update when `Update-Kit.ps1 -Check` says the last success
 ## 10. Settings and troubleshooting
 
 - `config.json` (created from `config.example.json`; yours, never shared) holds Pega URLs, allowed hosts, pipeline limits and V1 fields.
-- Update the KB from a folder of source documents: `tools\Import-KnowledgeBase.ps1 -Source "C:\path\to\CEBS KB"` (then commit the KB if it should be shared).
+- Update the KB from a folder of source documents: `.\tools\Import-KnowledgeBase.ps1 -Source "C:\path\to\CEBS KB"` (then commit the KB if it should be shared).
 - Pause every agent: create an empty file named `STOP` in the kit folder; delete it to continue.
-- Dashboard: `tools\Update-Dashboard.ps1 -Action Render` writes `dashboard/index.html`.
-- `tools\Kit-Health.ps1` is a quick self-check. `tools\Audit-Skills.ps1` refreshes `docs/SKILLS-INDEX.md` and `docs/CONTEXT-MAP.md`.
+- Dashboard: `.\tools\Update-Dashboard.ps1 -Action Render` writes `dashboard/index.html`.
+- `.\tools\Kit-Health.ps1` is a quick self-check. `.\tools\Audit-Skills.ps1` refreshes `docs/SKILLS-INDEX.md` and `docs/CONTEXT-MAP.md`.
 - If your Antigravity build does not list the rules / workflows / skills, rename the `.agent` folder to `.agents` (both spellings exist
   across versions); the tools do not depend on the name.
 - Antigravity reads up to 24 KB per rule file; every rule here is far below that (largest about 6 KB).
-- Scripts blocked after a zip extract: run `Setup-Workspace.ps1` again (it unblocks them).
 - Kit problems or ideas: `/report-issue` drafts a sanitized issue; nothing is posted without your confirmation.
 
 ## 11. Not in the repo (on purpose)
 
-`GEMINI.md`, `config.json`, anything under `local/` (tokens, DB connection, URLs, last-update stamp), work items, per-user memory,
+`GEMINI.md`, `config.json`, `credentials.json`, anything under `local/` (tokens, DB connection, Pega login, URLs, last-update stamp), work items, per-user memory,
 dashboard output, feedback outbox, Pega exports, tracers and sign-in sessions. These stay on your machine. The only memory file
 in the repo is `memory/TEAM-MEMORY.md`.

@@ -10,9 +10,9 @@
   Until it has been verified against live Octane, the release table's Octane column takes the ID the user gives
   (tools\Pipeline.ps1 Set -Id <ID> -Octane <id>).
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Octane.ps1 Test-Auth
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Octane.ps1 Get-Item -Id 1234567
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Octane.ps1 Find-ByV1 -BacklogId B-1234567
+  .\tools\Octane.ps1 Test-Auth
+  .\tools\Octane.ps1 Get-Item -Id 1234567
+  .\tools\Octane.ps1 Find-ByV1 -BacklogId B-1234567
 #>
 param(
     [Parameter(Position = 0)][ValidateSet('Test-Auth', 'Get-Item', 'Find-ByV1', 'Config')][string]$Command = 'Config',
@@ -26,7 +26,11 @@ function Get-OctaneSettings {
     $cfg = Get-KitConfig
     $o = @{ baseUrl = ''; sharedSpaceId = ''; workspaceId = '' }
     if ($cfg.Contains('octane') -and $cfg.octane) { foreach ($k in @('baseUrl', 'sharedSpaceId', 'workspaceId')) { if ($cfg.octane.PSObject.Properties[$k]) { $o[$k] = ([string]$cfg.octane.$k).Trim() } } }
-    if (-not $o.baseUrl -or -not $o.sharedSpaceId -or -not $o.workspaceId) { throw 'config.json octane.baseUrl / sharedSpaceId / workspaceId are not set.' }
+    try {
+        $cf = Read-KitCredentials
+        if ($cf -and $cf.octane) { foreach ($k in @('baseUrl', 'sharedSpaceId', 'workspaceId')) { $v = Get-CredProp $cf.octane $k; if ($v) { $o[$k] = $v } } }
+    } catch { }
+    if (-not $o.baseUrl -or -not $o.sharedSpaceId -or -not $o.workspaceId) { throw 'config.json octane.baseUrl / sharedSpaceId / workspaceId are not set (and not in credentials.json).' }
     if ($o.baseUrl -notmatch '^https://') { throw 'octane.baseUrl must be https://' }
     if (-not (Test-AllowedHost $o.baseUrl -Web)) { throw "Octane host $(Get-UrlHost $o.baseUrl) is not on the allowlist (config webAllowedHosts)." }
     $o.baseUrl = $o.baseUrl.TrimEnd('/')
@@ -37,9 +41,9 @@ function Connect-Octane {
     # UNTESTED: API-key sign-in -> cookie session kept in $script:OctSession.
     if ($script:OctSession) { return $script:OctSession }
     $s = Get-OctaneSettings
-    $cid = [Environment]::GetEnvironmentVariable('OCTANE_CLIENT_ID'); if (-not $cid) { $cid = [Environment]::GetEnvironmentVariable('OCTANE_CLIENT_ID', 'User') }
-    $sec = [Environment]::GetEnvironmentVariable('OCTANE_CLIENT_SECRET'); if (-not $sec) { $sec = [Environment]::GetEnvironmentVariable('OCTANE_CLIENT_SECRET', 'User') }
-    if (-not $cid -or -not $sec) { throw 'Octane API key not set: run tools\Setup-Tokens.ps1 -Name OCTANE (secure popup; never paste it into chat).' }
+    $cid = Get-UserSecret 'OCTANE_CLIENT_ID'
+    $sec = Get-UserSecret 'OCTANE_CLIENT_SECRET'
+    if (-not $cid -or -not $sec) { throw 'Octane API key not set: put clientId and clientSecret in credentials.json (see credentials.example.json), or run .\tools\Setup-Tokens.ps1 -Name OCTANE (secure popup; never paste it into chat).' }
     $body = (@{ client_id = $cid; client_secret = $sec } | ConvertTo-Json -Compress)
     $cid = $null; $sec = $null
     $ws = New-Object Microsoft.PowerShell.Commands.WebRequestSession

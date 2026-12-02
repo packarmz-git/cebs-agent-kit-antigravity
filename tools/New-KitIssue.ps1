@@ -8,11 +8,11 @@
   only after the user typed an explicit yes to that exact draft.
   -DraftOnly prints the sanitized issue as JSON (for the GitHub MCP issue tool). Never put tokens in an issue.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\New-KitIssue.ps1 -Type bug -Agent qa -Title "Pipeline Check ignores X" -Summary "..." -Steps "..." -Expected "..." -ErrorText "..."
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\New-KitIssue.ps1 -Type feature -Agent architect -Title "..." -Need "..." -Benefit "..."
+  .\tools\New-KitIssue.ps1 -Type bug -Agent qa -Title "Pipeline Check ignores X" -Summary "..." -Steps "..." -Expected "..." -ErrorText "..."
+  .\tools\New-KitIssue.ps1 -Type feature -Agent architect -Title "..." -Need "..." -Benefit "..."
   ... same command + -Confirm  (after the user said yes)
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\New-KitIssue.ps1 -Flush -Confirm
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\New-KitIssue.ps1 -SanitizeOnly -Text "..."
+  .\tools\New-KitIssue.ps1 -Flush -Confirm
+  .\tools\New-KitIssue.ps1 -SanitizeOnly -Text "..."
 #>
 param(
     [ValidateSet('bug', 'feature')][string]$Type = 'bug',

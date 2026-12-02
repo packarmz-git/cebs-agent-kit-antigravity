@@ -2,7 +2,7 @@
 
 This is the one shared, repo-managed memory file for every user of this kit.
 Add team-wide rules, fixes, and behavior tweaks here (commit and push to this repo).
-Everyone else picks them up the next time they run `tools\Update-Kit.ps1` (or `/update-kit`).
+Everyone else picks them up the next time they run `.\tools\Update-Kit.ps1` (or `/update-kit`).
 
 Do not put credentials, tokens, personal data, or machine-specific paths here.
 Per-user notes belong in `GEMINI.md` (gitignored; copy `GEMINI.example.md`).

@@ -6,8 +6,8 @@
   .zip files are opened; if an entry is a tracer XML it is extracted to work\_shared\analysis\tracer-unzipped\<zip name>\ and that path is returned.
   -List shows the newest candidates instead.
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-LatestTracer.ps1
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Get-LatestTracer.ps1 -List
+  .\tools\Get-LatestTracer.ps1
+  .\tools\Get-LatestTracer.ps1 -List
 #>
 param(
     [string]$Dir,

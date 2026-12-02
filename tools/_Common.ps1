@@ -412,7 +412,26 @@ function Get-SecretValues {
             $v = $null; try { $v = [Environment]::GetEnvironmentVariable($n, $sc) } catch { }
             if ($v -and $v.Length -ge 8 -and -not $o.Contains($v)) { $o.Add($v) }
         }
+        try { $v = Get-UserSecretFromFile $n; if ($v -and $v.Length -ge 6 -and -not $o.Contains($v)) { $o.Add($v) } } catch { }
     }
+    try {
+        $cf = Read-KitCredentials
+        if ($cf -and $cf.PSObject.Properties['db'] -and $cf.db) {
+            foreach ($e in @('L1', 'L2', 'L3', 'L4', 'L5', 'L6')) {
+                if (-not $cf.db.PSObject.Properties[$e]) { continue }
+                foreach ($f in @('password', 'user', 'connect')) {
+                    $v = Get-CredProp $cf.db.$e $f
+                    if ($v -and $v.Length -ge 4 -and -not $o.Contains($v)) { $o.Add($v) }
+                }
+            }
+        }
+    } catch { }
+    try {
+        foreach ($e in @('', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6')) {
+            $c = Get-PegaCreds $e -Exact:([bool]$e)
+            if ($c.password -and $c.password.Length -ge 4 -and -not $o.Contains($c.password)) { $o.Add($c.password) }
+        }
+    } catch { }
     return ,$o
 }
 function Hide-Secrets([string]$text) {
@@ -2162,13 +2181,181 @@ function Update-AgentBrief {
 
 # ---- 1.1.13: read-only Oracle SQL (tools\Db-Query.ps1) ------------------------------------------------------------------
 # Credentials per env in local\secrets\db.json (git-ignored; DPAPI on Windows; only Db-Query loads them).
+# ---- credentials.json (copy of credentials.example.json, gitignored) + Pega login store
+function Get-KitCredentialFile {
+    foreach ($rel in @('credentials.json', 'local\credentials.json')) {
+        $p = Join-Kit $rel
+        if (Test-Path -LiteralPath $p) { return $p }
+    }
+    return ''
+}
+function Test-CredPlaceholder([string]$v) {
+    if ($null -eq $v) { return $true }
+    $s = ([string]$v).Trim()
+    if ($s -eq '') { return $true }
+    if ($s -match '(?i)^(your[_-]|changeme|todo\b|tbd\b|placeholder|<[^>]*>|x{3,}|PASTE )') { return $true }
+    return $false
+}
+function Read-KitCredentials {
+    $p = Get-KitCredentialFile
+    if (-not $p) { return $null }
+    if ($script:KitCredPath -eq $p -and $null -ne $script:KitCredCache) { return $script:KitCredCache }
+    $rel = Get-RelKit $p; $t = ''
+    try { $t = [System.IO.File]::ReadAllText($p) } catch { throw "CRED STORE UNREADABLE: $rel could not be read ($($_.Exception.Message -replace '\s+', ' ')). Nothing was changed." }
+    $o = $null; try { $o = $t | ConvertFrom-Json } catch { throw "CRED STORE UNREADABLE: $rel is not valid JSON. Fix the file (a trailing comma is a common cause)." }
+    $script:KitCredPath = $p; $script:KitCredCache = $o
+    return $o
+}
+function Get-CredProp($obj, [string]$name) {
+    if ($null -eq $obj) { return '' }
+    $pp = $obj.PSObject.Properties[$name]
+    if (-not $pp -or $null -eq $pp.Value) { return '' }
+    $v = [string]$pp.Value
+    if (Test-CredPlaceholder $v) { return '' }
+    return $v.Trim()
+}
+function Get-UserSecretFromFile([string]$n) {
+    $cf = $null; try { $cf = Read-KitCredentials } catch { return '' }
+    if ($null -eq $cf) { return '' }
+    switch -Regex ($n) {
+        '^V1_TOKEN$' { return (Get-CredProp $cf.versionOne 'token') }
+        '^DT_TOKEN$' { return (Get-CredProp $cf.dynatrace 'classicToken') }
+        '^DT_PLATFORM_TOKEN$' { return (Get-CredProp $cf.dynatrace 'platformToken') }
+        '^DT_CLIENT_ID$' { return (Get-CredProp $cf.dynatrace 'oauthClientId') }
+        '^DT_CLIENT_SECRET$' { return (Get-CredProp $cf.dynatrace 'oauthClientSecret') }
+        '^OCTANE_CLIENT_ID$' { return (Get-CredProp $cf.octane 'clientId') }
+        '^OCTANE_CLIENT_SECRET$' { return (Get-CredProp $cf.octane 'clientSecret') }
+        '^CEBS_API_CLIENT_ID_([A-Z0-9]+)$' {
+            $e = $Matches[1]; $sec = $null
+            if ($cf.cebsApi -and $cf.cebsApi.PSObject.Properties[$e]) { $sec = $cf.cebsApi.$e }
+            return (Get-CredProp $sec 'clientId')
+        }
+        '^CEBS_API_CLIENT_SECRET_([A-Z0-9]+)$' {
+            $e = $Matches[1]; $sec = $null
+            if ($cf.cebsApi -and $cf.cebsApi.PSObject.Properties[$e]) { $sec = $cf.cebsApi.$e }
+            return (Get-CredProp $sec 'clientSecret')
+        }
+        '^CEBS_API_CLIENT_ID$' { return (Get-CredProp $cf.cebsApi 'clientId') }
+        '^CEBS_API_CLIENT_SECRET$' { return (Get-CredProp $cf.cebsApi 'clientSecret') }
+    }
+    return ''
+}
+function Get-UserSecret([string]$n) {
+    foreach ($sc in @('Process', 'User')) {
+        $v = $null; try { $v = [Environment]::GetEnvironmentVariable($n, $sc) } catch { }
+        if ($v) { return $v }
+    }
+    try { return (Get-UserSecretFromFile $n) } catch { return '' }
+}
+function Get-CredFileDb([string]$envName) {
+    $cf = $null; try { $cf = Read-KitCredentials } catch { return $null }
+    if ($null -eq $cf -or -not $cf.PSObject.Properties['db'] -or $null -eq $cf.db) { return $null }
+    $db = $cf.db
+    $r = @{ dbConnect = ''; dbUser = ''; dbPassword = ''; driverPath = (Get-CredProp $db 'driverPath'); driverVersion = (Get-CredProp $db 'driverVersion') }
+    $e = $null; if ($envName -and $db.PSObject.Properties[$envName]) { $e = $db.$envName }
+    if ($null -eq $e) { return $r }
+    $r.dbUser = Get-CredProp $e 'user'
+    $r.dbPassword = Get-CredProp $e 'password'
+    $cs = Get-CredProp $e 'connect'
+    if (-not $cs) {
+        $h = Get-CredProp $e 'host'
+        $port = Get-CredProp $e 'port'; if (-not $port) { $port = '1521' }
+        $sid = Get-CredProp $e 'sid'
+        $svc = Get-CredProp $e 'service'
+        if ($h -and $sid) { $cs = ($h + ':' + $port + ':' + $sid) }
+        elseif ($h -and $svc) { $cs = ($h + ':' + $port + '/' + $svc) }
+    }
+    $r.dbConnect = $cs
+    return $r
+}
+function Get-CredFileDynatrace {
+    $cf = $null; try { $cf = Read-KitCredentials } catch { return $null }
+    if ($null -eq $cf -or -not $cf.PSObject.Properties['dynatrace']) { return $null }
+    $d = $cf.dynatrace
+    if ($null -eq $d) { return $null }
+    $hosts = @{}
+    if ($d.PSObject.Properties['hosts'] -and $d.hosts) {
+        foreach ($pp in $d.hosts.PSObject.Properties) { $v = Get-CredProp $d.hosts $pp.Name; if ($v) { $hosts[$pp.Name] = $v } }
+    }
+    return @{
+        tenantUrl = (Get-CredProp $d 'tenantUrl')
+        environmentName = (Get-CredProp $d 'environmentName')
+        accountUuid = (Get-CredProp $d 'accountUuid')
+        segmentId = (Get-CredProp $d 'segmentId')
+        segmentVariable = (Get-CredProp $d 'segmentVariable')
+        segmentValue = (Get-CredProp $d 'segmentValue')
+        hosts = $hosts
+    }
+}
+function Get-PegaCredFile { return (Join-Kit 'local\secrets\pega.json') }
+function Read-PegaCredStore { return (Read-SecretStore (Get-PegaCredFile)) }
+function Get-PegaCreds {
+    param([string]$envName = '', [switch]$Exact)
+    $r = @{ user = ''; password = ''; _failed = @() }
+    $st = $null
+    try { $st = Read-PegaCredStore } catch { throw }
+    function Unlock-Pega($src, $into) {
+        if ($null -eq $src) { return }
+        foreach ($k in @('user', 'password')) {
+            $raw = ''
+            if ($src -is [hashtable] -and $src.Contains($k)) { $raw = [string]$src[$k] }
+            elseif ($src.PSObject.Properties[$k]) { $raw = [string]$src.$k }
+            if ($raw) {
+                $u = Unprotect-CredValueEx $raw
+                $into[$k] = $u.value
+                if (-not $u.ok) { $into._failed += $k }
+            }
+        }
+    }
+    if ($envName -and $st.Contains($envName)) { Unlock-Pega $st[$envName] $r; return $r }
+    if ($Exact) { return $r }
+    Unlock-Pega $st $r
+    return $r
+}
+function Set-PegaCreds([string]$envName, [hashtable]$vals, [switch]$Reset) {
+    $st = Read-PegaCredStore
+    if ($envName) {
+        $e = [ordered]@{}
+        if (-not $Reset -and $st.Contains($envName) -and $null -ne $st[$envName]) {
+            foreach ($pp in $st[$envName].PSObject.Properties) { $e[$pp.Name] = $pp.Value }
+        }
+        foreach ($k in @('user', 'password')) { if ($vals.ContainsKey($k) -and $vals[$k]) { $e[$k] = Protect-CredValue $vals[$k] } }
+        $st[$envName] = [pscustomobject]$e
+    } else {
+        foreach ($k in @('user', 'password')) { if ($vals.ContainsKey($k) -and $vals[$k]) { $st[$k] = Protect-CredValue $vals[$k] } }
+    }
+    Write-SecretStore (Get-PegaCredFile) $st
+}
+function Clear-PegaCreds([string]$envName) {
+    $st = Read-PegaCredStore
+    if ($envName) { if ($st.Contains($envName)) { $st.Remove($envName) } }
+    else { foreach ($k in @('user', 'password')) { if ($st.Contains($k)) { $st.Remove($k) } } }
+    Write-SecretStore (Get-PegaCredFile) $st -AllowEmpty
+}
+
 $script:DbEnvNames = @('L1', 'L2', 'L3', 'L4', 'L5', 'L6')
 function Get-DbCredFile { return (Join-Kit 'local\secrets\db.json') }
 function Read-DbCredStore { return (Read-SecretStore (Get-DbCredFile)) }
 function Get-DbCreds([string]$envName) {
-    $st = Read-DbCredStore; $e = $null; if ($st.Contains($envName)) { $e = $st[$envName] }
-    $r = @{ _failed = @() }
-    foreach ($k in @('dbConnect', 'dbUser', 'dbPassword')) { $v = ''; if ($null -ne $e -and $e.PSObject.Properties[$k]) { $u = Unprotect-CredValueEx ([string]$e.$k); $v = $u.value; if (-not $u.ok) { $r._failed += $k } }; $r[$k] = $v }
+    $r = @{ dbConnect = ''; dbUser = ''; dbPassword = ''; _failed = @() }
+    $storeErr = $null
+    try {
+        $st = Read-DbCredStore; $e = $null; if ($st.Contains($envName)) { $e = $st[$envName] }
+        foreach ($k in @('dbConnect', 'dbUser', 'dbPassword')) {
+            $v = ''
+            if ($null -ne $e -and $e.PSObject.Properties[$k]) { $u = Unprotect-CredValueEx ([string]$e.$k); $v = $u.value; if (-not $u.ok) { $r._failed += $k } }
+            $r[$k] = $v
+        }
+    } catch { $storeErr = $_.Exception.Message }
+    try {
+        $f = Get-CredFileDb $envName
+        if ($f) {
+            foreach ($k in @('dbConnect', 'dbUser', 'dbPassword')) {
+                if ($f[$k]) { $r[$k] = $f[$k]; $r._failed = @($r._failed | Where-Object { $_ -ne $k }) }
+            }
+        }
+    } catch { }
+    if ($storeErr -and -not ($r.dbConnect -and $r.dbUser -and $r.dbPassword)) { throw $storeErr }
     return $r
 }
 function Set-DbCreds([string]$envName, [hashtable]$vals, [switch]$Reset) {
@@ -2292,8 +2479,9 @@ function Get-LoaderErrors($ex) {
 }
 
 function Find-OracleDriver {
-    # Oracle.ManagedDataAccess.dll (ODP.NET Managed: free, no Oracle client install): config dbDriverPath, else local\drivers\.
+    # Oracle.ManagedDataAccess.dll (ODP.NET Managed: free, no Oracle client install): credentials.json db.driverPath, then config dbDriverPath, else local\drivers\.
     $cfg = Get-KitConfig; $c = @()
+    try { $f = Get-CredFileDb ''; if ($f -and $f.driverPath) { $c += [Environment]::ExpandEnvironmentVariables([string]$f.driverPath) } } catch { }
     if ($cfg.Contains('dbDriverPath') -and $cfg.dbDriverPath) { $c += [Environment]::ExpandEnvironmentVariables([string]$cfg.dbDriverPath) }
     $c += (Join-Kit 'local\drivers\Oracle.ManagedDataAccess.dll')
     foreach ($p in $c) { if ($p -and (Test-Path -LiteralPath $p)) { return (Resolve-Path -LiteralPath $p).Path } }

@@ -6,7 +6,7 @@ Antigravity auto-loads `GEMINI.md` into every conversation. That file is your pe
 
 Do not put tokens, passwords, connection strings, or other secrets here.
 
-Team-wide rules, fixes and behavior tweaks go in `memory/TEAM-MEMORY.md` (repo-managed, shared after teammates run `tools\Update-Kit.ps1`), not here.
+Team-wide rules, fixes and behavior tweaks go in `memory/TEAM-MEMORY.md` (repo-managed, shared after teammates run `.\tools\Update-Kit.ps1`), not here.
 
 ## Instructions for the agent
 

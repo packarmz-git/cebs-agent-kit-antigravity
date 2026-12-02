@@ -1,5 +1,5 @@
 # Plan - <ID>
-Planning is finished here, before the Dev stage. `tools\Pipeline.ps1 Check -Stage plan` and `Start -Stage build` refuse the
+Planning is finished here, before the Dev stage. `.\tools\Pipeline.ps1 Check -Stage plan` and `Start -Stage build` refuse the
 Dev stage until every section below has real content (no <placeholders>, TODO or TBD) - flow rule `dev-ready`.
 
 ## Scope
