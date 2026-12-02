@@ -135,8 +135,8 @@ if (-not $Reset) {
     if (-not $csec) { $c0 = Get-Cred 'CEBS_API_CLIENT_SECRET'; if ($c0) { $csec = $c0; $mig.clientSecret = $c0.value } }
     if ($mig.Count) { try { Set-ApiCreds $Env $mig } catch { Write-Output $_.Exception.Message; exit 3 }; Write-Output "API credentials for $Env moved from environment variables into local\secrets\api.json (values not shown)." }
 }
-if (-not $cid) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_ID_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_ID' }; if ($v) { $cid = @{ name = "credentials.json ($Env)"; value = $v } } }
-if (-not $csec) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_SECRET_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_SECRET' }; if ($v) { $csec = @{ name = "credentials.json ($Env)"; value = $v } } }
+if (-not $cid) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_ID_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_ID' }; if ($v) { $cid = @{ name = "config.json ($Env)"; value = $v } } }
+if (-not $csec) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_SECRET_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_SECRET' }; if ($v) { $csec = @{ name = "config.json ($Env)"; value = $v } } }
 $miss = @(); if (-not $cid) { $miss += 'clientId' }; if (-not $csec) { $miss += 'clientSecret' }; if (-not $tokUrl) { $miss += 'tokenUrl' }
 if ($miss.Count) {
     Write-Output "Opening the secure popup for $Env ($($miss -join ', '))..."

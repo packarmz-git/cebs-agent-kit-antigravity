@@ -96,25 +96,25 @@ Test it with `/browser-check` (read-only): the agent opens the saved Pega URL, l
 The first time an agent needs an environment it asks for that env's Pega URL once and saves it in `local/config.json`.
 Rule exports land in Downloads, `.playwright-mcp\` or the temp folder; `Export-Rules.ps1` finds them.
 
-## 5. Credentials and tokens (same as the kit)
+## 5. Local config and tokens
 
-Nothing secret is in this package. Your filled `credentials.json` and Pega login stay on your machine (gitignored).
+Nothing secret is in this package. Your local `config.json` (Pega URLs, DB, tokens, Pega login) stays on your machine (gitignored; not repo content).
 
-Copy `credentials.example.json` to `credentials.json` (Setup-Workspace does this if the file is missing). Oracle connect strings and the read-only user for L1/L3/L4/L6, and the Dynatrace tenant and segment, are already filled as kit defaults: fill only the empty secrets (Oracle passwords and Dynatrace tokens). The tools read that file. Do not put the Pega password or the VersionOne token there; run `.\tools\Set-Credentials.ps1` instead.
+Copy `config.example.json` to `config.json` (Setup-Workspace does this if the file is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Fill only the empty secrets (Pega login, Oracle passwords, Dynatrace tokens). Run `.\tools\Set-Credentials.ps1` for the VersionOne token (DPAPI); `config.json` `versionOne.token` is also accepted.
 
 | What | Where it lives | Set with |
 |---|---|---|
-| Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `credentials.json` (`db.<env>.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `credentials.json`; `.\tools\Db-Query.ps1 -Check` shows status |
-| Dynatrace (NPE tenant and `pcf-fedex-eai` segment are kit defaults; fill platform token) | `credentials.json` (`dynatrace.platformToken`), or user environment variables | fill `credentials.json`, or `.\tools\Setup-Tokens.ps1 -Name DTPLATFORM` (none = browser fallback). Queries send `filterSegments` on `query:execute`. |
-| V1 personal access token | `local/secrets/v1.json`, encrypted for your Windows user (DPAPI). Optional fallback: `credentials.json` (`versionOne.token`) or user environment variables | `.\tools\Set-Credentials.ps1` in your terminal |
-| Octane client id / secret | `credentials.json` (`octane`), or user environment variables | fill `credentials.json`, or `-Name OCTANE` (optional) |
-| CEBS API client (optional per-env L1 / L3 / L4 / L6) | `credentials.json` (`cebsApi`), or user environment variables / `local/secrets/api.json` | fill `credentials.json`, or `-Name API -ApiEnv L3` (optional) |
-| Pega login (username + password) | `local/secrets/pega.json`, encrypted for your Windows user (DPAPI) | `.\tools\Set-Credentials.ps1` in your terminal (prompts for Pega and the V1 token; `-List` / `-Test`). Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
+| Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `config.json` (`environments.<env>.db.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `config.json`; `.\tools\Db-Query.ps1 -Check` shows status |
+| Dynatrace (NPE tenant and `pcf-fedex-eai` segment are kit defaults; fill platform token) | `config.json` (`dynatrace.platformToken`), or user environment variables | fill `config.json`, or `.\tools\Setup-Tokens.ps1 -Name DTPLATFORM` (none = browser fallback). Queries send `filterSegments` on `query:execute`. |
+| V1 personal access token | `local/secrets/v1.json`, encrypted for your Windows user (DPAPI). Optional fallback: `config.json` (`versionOne.token`) or user environment variables | `.\tools\Set-Credentials.ps1` in your terminal |
+| Octane client id / secret | `config.json` (`octane`), or user environment variables | fill `config.json`, or `-Name OCTANE` (optional) |
+| CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or user environment variables / `local/secrets/api.json` | fill `config.json`, or `-Name API -ApiEnv L3` (optional) |
+| Pega login (username + password) | `config.json` `pegaLogin` (primary). Optional encrypted copy: `local/secrets/pega.json` (DPAPI) | fill `config.json`, or `.\tools\Set-Credentials.ps1` in your terminal (`-List` / `-Test`). Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
 | Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
 
-`.\tools\Set-Credentials.ps1 -List` shows the saved Pega login and VersionOne token (masked). `.\tools\Kit-Health.ps1 -Config` reports what is still missing (no secret values). `.\tools\Setup-Tokens.ps1 -Check` still lists tokens from the environment or from `credentials.json`. Never paste a token or password into a conversation.
+`.\tools\Set-Credentials.ps1 -List` shows the saved Pega login and VersionOne token (masked). `.\tools\Kit-Health.ps1 -Config` reports what is still missing (no secret values). `.\tools\Setup-Tokens.ps1 -Check` still lists tokens from the environment or from `config.json`. Never paste a token or password into a conversation.
 
 ## 6. Starting a role and using the kit
 
@@ -225,6 +225,6 @@ Agents will suggest an update when `Update-Kit.ps1 -Check` says the last success
 
 ## 11. Not in the repo (on purpose)
 
-`GEMINI.md`, `config.json`, `credentials.json`, anything under `local/` (tokens, DB connection, Pega login, URLs, last-update stamp), work items, per-user memory,
+`GEMINI.md`, `config.json`, anything under `local/` (tokens, DB connection, Pega login, URLs, last-update stamp), work items, per-user memory,
 dashboard output, feedback outbox, Pega exports, tracers and sign-in sessions. These stay on your machine. The only memory file
 in the repo is `memory/TEAM-MEMORY.md`.

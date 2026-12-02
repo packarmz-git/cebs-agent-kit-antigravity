@@ -56,7 +56,7 @@ function Show-Health {
     $dv = Join-Kit 'local\drivers\Oracle.ManagedDataAccess.version.txt'
     $dp = [string]$cfg.dbDriverPath
     $fdb = $null; try { $fdb = Get-CredFileDb '' } catch { }
-    if ($fdb -and $fdb.driverPath) { $hi.Add("Oracle driver: credentials.json db.driverPath $($fdb.driverPath)") }
+    if ($fdb -and $fdb.driverPath) { $hi.Add("Oracle driver: config.json db.driverPath $($fdb.driverPath)") }
     elseif ($dp) { $hi.Add("Oracle driver: config dbDriverPath $dp") }
     elseif ((Test-Path -LiteralPath $dv) -and ((([System.IO.File]::ReadAllText($dv)).Trim() -split '\s+')[0] -eq $pin)) { $hi.Add("Oracle driver: $pin ok") }
     elseif (Test-Path -LiteralPath (Join-Kit 'local\drivers\Oracle.ManagedDataAccess.dll')) { $hp.Add("Oracle driver is not the pinned $pin build (type-load errors in PowerShell 5.1) - fix: .\tools\Db-Query.ps1 -InstallDriver, then -Diagnose") }
@@ -87,16 +87,18 @@ function Show-Config {
         catch { Add-Missing 'config.json is not valid JSON - fix it, or re-run .\Setup-Workspace.ps1 (it will not overwrite a present file; move the broken one aside first)' }
     }
 
-    $credPath = Get-KitCredentialFile
-    if (-not $credPath) {
-        Add-Missing 'credentials.json is missing - run .\Setup-Workspace.ps1 (copies credentials.example.json) or: copy credentials.example.json credentials.json, then fill the empty Oracle passwords and Dynatrace tokens'
-    } else {
+    $userCfg = Get-KitUserConfigFile
+    $legacy = Get-LegacyCredentialFile
+    if ($userCfg) {
         try {
             $null = Read-KitCredentials
-            Add-Ok ("credentials file present (" + (Get-RelKit $credPath) + ")")
+            Add-Ok ("config.json present (" + (Get-RelKit $userCfg) + ")")
         } catch {
-            Add-Missing ("credentials file is not valid JSON (" + (Get-RelKit $credPath) + ") - fix the file (a trailing comma is a common cause). Do not paste the contents into chat.")
+            Add-Missing ("config.json is not valid JSON (" + (Get-RelKit $userCfg) + ") - fix the file (a trailing comma is a common cause). Do not paste the contents into chat.")
         }
+    }
+    if ($legacy) {
+        Add-Opt ("leftover credentials.json is still present (" + (Get-RelKit $legacy) + ") - tools read it as a fallback; prefer moving those values into config.json")
     }
 
     $pegaOk = $false
@@ -108,7 +110,7 @@ function Show-Config {
             Add-Ok 'Pega login saved (DPAPI, this Windows user)'
             $pegaOk = $true
         } else {
-            Add-Missing 'Pega login is not saved - run .\tools\Set-Credentials.ps1 in your terminal (username + password). Never type the password into chat'
+            Add-Missing 'Pega login is not set - fill config.json pegaLogin (username + password), or run .\tools\Set-Credentials.ps1 in your terminal to store it encrypted. Never type the password into chat'
         }
     } catch {
         Add-Missing 'Pega login store could not be read - run .\tools\Set-Credentials.ps1 in your terminal'
@@ -127,12 +129,12 @@ function Show-Config {
     }
     if ($withPwd.Count) {
         Add-Ok ("Oracle password filled for " + ($withPwd -join ', ') + " (connect/user are kit defaults; .\tools\Db-Query.ps1)")
-        if ($noPwd.Count) { Add-Opt ("Oracle password not set for " + ($noPwd -join ', ') + " - fill credentials.json db.<env>.password if you use that env") }
-        if ($failed.Count) { Add-Opt ("Oracle saved password not readable for " + ($failed -join ', ') + " - re-enter credentials.json db.<env>.password") }
+        if ($noPwd.Count) { Add-Opt ("Oracle password not set for " + ($noPwd -join ', ') + " - fill config.json environments.<env>.db.password if you use that env") }
+        if ($failed.Count) { Add-Opt ("Oracle saved password not readable for " + ($failed -join ', ') + " - re-enter config.json environments.<env>.db.password") }
     } else {
         $extra = ''
         if ($failed.Count) { $extra = ' Saved password not readable for ' + ($failed -join ', ') + '.' }
-        Add-Missing ("Oracle password is not set for L1/L3/L4/L6 - fill credentials.json db.<env>.password (connect strings and user CASEEBS_DEV_RO_APP are already defaulted).$extra")
+        Add-Missing ("Oracle password is not set for L1/L3/L4/L6 - fill config.json environments.<env>.db.password (connect strings and user CASEEBS_DEV_RO_APP are already defaulted).$extra")
     }
 
     $dtTok = $false
@@ -141,7 +143,7 @@ function Show-Config {
         if ($v) { $dtTok = $true; break }
     }
     if ($dtTok) { Add-Ok 'Dynatrace token present (file or environment; value not shown)' }
-    else { Add-Missing 'Dynatrace token is not set - fill credentials.json dynatrace.platformToken (preferred) or classicToken, or run .\tools\Setup-Tokens.ps1 -Name DTPLATFORM' }
+    else { Add-Missing 'Dynatrace token is not set - fill config.json dynatrace.platformToken (preferred) or classicToken, or run .\tools\Setup-Tokens.ps1 -Name DTPLATFORM' }
     try {
         $seg = Get-CredFileDynatrace
         if ($seg -and $seg.segmentId) { Add-Ok ("Dynatrace segment default in use: " + $(if ($seg.segmentName) { $seg.segmentName + ' ' } else { '' }) + $seg.segmentId) }
@@ -160,14 +162,14 @@ function Show-Config {
     } catch { }
     if (-not $v1ok) {
         $v1 = $null; try { $v1 = Get-UserSecret 'V1_TOKEN' } catch { }
-        if ($v1) { Add-Ok 'VersionOne token present (credentials.json fallback or environment; value not shown)' }
-        else { Add-Missing 'VersionOne token is not set - run .\tools\Set-Credentials.ps1 in your terminal (personal access token, V1 > avatar > Applications). Never type the token into chat' }
+        if ($v1) { Add-Ok 'VersionOne token present (config.json versionOne.token fallback or environment; value not shown)' }
+        else { Add-Missing 'VersionOne token is not set - run .\tools\Set-Credentials.ps1 in your terminal (personal access token, V1 > avatar > Applications). config.json versionOne.token is also accepted. Never type the token into chat' }
     }
 
     $oc1 = $null; $oc2 = $null
     try { $oc1 = Get-UserSecret 'OCTANE_CLIENT_ID'; $oc2 = Get-UserSecret 'OCTANE_CLIENT_SECRET' } catch { }
     if ($oc1 -and $oc2) { Add-Ok 'Octane API key present (optional)' }
-    else { Add-Opt 'Octane API key not set (optional) - fill credentials.json octane.clientId / clientSecret, or .\tools\Setup-Tokens.ps1 -Name OCTANE' }
+    else { Add-Opt 'Octane API key not set (optional) - fill config.json octane.clientId / clientSecret, or .\tools\Setup-Tokens.ps1 -Name OCTANE' }
 
     $api = $false
     foreach ($n in @('CEBS_API_CLIENT_ID', 'CEBS_API_CLIENT_ID_L1', 'CEBS_API_CLIENT_ID_L3', 'CEBS_API_CLIENT_ID_L4', 'CEBS_API_CLIENT_ID_L6')) {
@@ -175,7 +177,7 @@ function Show-Config {
         if ($v) { $api = $true; break }
     }
     if ($api) { Add-Ok 'CEBS API client present (optional)' }
-    else { Add-Opt 'CEBS API client not set (optional) - fill credentials.json cebsApi.clientId / clientSecret, or .\tools\Setup-Tokens.ps1 -Name API' }
+    else { Add-Opt 'CEBS API client not set (optional) - fill config.json cebsApi.clientId / clientSecret, or .\tools\Setup-Tokens.ps1 -Name API' }
 
     $pw = Test-PlaywrightInstalled
     if ($pw.ok) { Add-Ok ("Playwright MCP: " + $pw.why) }
@@ -187,7 +189,7 @@ function Show-Config {
     foreach ($l in $miss) { Write-Output ("  MISSING: $l") }
     if ($miss.Count) {
         Write-Output 'SETUP: INCOMPLETE'
-        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: .\Setup-Workspace.ps1, fill credentials.json, .\tools\Set-Credentials.ps1, .\tools\Enable-PlaywrightMcp.ps1 -Install. Never invent, guess, or type credentials, and never read credentials.json or local\secrets\ into the chat.'
+        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: .\Setup-Workspace.ps1, fill config.json (passwords and tokens as named), .\tools\Set-Credentials.ps1 (VersionOne token), .\tools\Enable-PlaywrightMcp.ps1 -Install. Never invent, guess, or type credentials, and never read config.json or local\secrets\ into the chat.'
     } else {
         Write-Output 'SETUP: OK'
     }

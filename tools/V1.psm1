@@ -16,7 +16,7 @@ Add-Type -AssemblyName System.Web -ErrorAction SilentlyContinue
 $script:V1Types = @{ 'B' = 'Story'; 'S' = 'Story'; 'D' = 'Defect'; 'E' = 'Epic'; 'TK' = 'Task'; 'AT' = 'Test'; 'RT' = 'RegressionTest' }
 
 function Get-V1Token {
-    # Process / User env first, then DPAPI local/secrets/v1.json (Set-Credentials.ps1), then credentials.json versionOne.token. Never printed or written anywhere.
+    # Process / User env first, then DPAPI local/secrets/v1.json (Set-Credentials.ps1), then config.json versionOne.token. Never printed or written anywhere.
     return (Get-UserSecret 'V1_TOKEN')
 }
 

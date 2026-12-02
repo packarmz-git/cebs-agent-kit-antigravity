@@ -33,12 +33,12 @@ AC fields: Story/Defect `Custom_AcceptanceCriteriaBacklogItem`; Epic/portfolio `
 Module use: `Import-Module .\tools\V1.psm1` -> Get-V1Item, Get-V1Sprint, Find-V1Items, Get-V1Meta, Export-V1ToWorkItem, Test-V1Auth, Get-V1UserSettings, Find-V1Team, Set-V1UserTeam, Get-V1CurrentIteration, Get-V1OpenWork, Get-V1FeatureChildren.
 
 ## 2. Auth order
-1. `V1_TOKEN` from `.\tools\Set-Credentials.ps1` (DPAPI, `local/secrets/v1.json`), then optional `credentials.json` (`versionOne.token`) or a user environment variable - bearer header. Never printed or logged.
+1. `V1_TOKEN` from `.\tools\Set-Credentials.ps1` (DPAPI, `local/secrets/v1.json`), then optional `config.json` (`versionOne.token`) or a user environment variable - bearer header. Never printed or logged.
 2. Browser fallback: open the `Url` output with `browser_navigate` in your own playwright window (never the built-in browser tools) - the V1 login lives in the browser; save the XML text to `work/_shared/v1/<ID>.xml` and run `.\tools\V1.ps1 Get-Item|To-WorkItem -Number <ID> -XmlFile work/_shared/v1/<ID>.xml` (the parent feature and its children: save `Data/Epic?where=Number='E-..'` and the Story/Defect query for `Super.Number='E-..'`, then add `-FeatureXmlFile <file> -ChildXmlFile <file>`).
 3. Windows SSO (`-UseDefaultCredentials`) is tried automatically last.
 
 ## 3. Token onboarding (personal token - never shared, never in chat)
-If there's no token, ask the user to run `.\tools\Set-Credentials.ps1` in their own terminal (it prompts for the personal access token with `-AsSecureString`, stored DPAPI where the V1 tools read it). The user creates the token in V1 -> avatar -> **Applications** -> Personal Access Token. Never ask for a token in chat, and never type it. `credentials.json` `versionOne.token` is only an optional fallback.
+If there's no token, ask the user to run `.\tools\Set-Credentials.ps1` in their own terminal (it prompts for the personal access token with `-AsSecureString`, stored DPAPI where the V1 tools read it). The user creates the token in V1 -> avatar -> **Applications** -> Personal Access Token. Never ask for a token in chat, and never type it. `config.json` `versionOne.token` is only an optional fallback.
 
 ## 3b. Team scope (per person, `local\user.json`)
 - `.\tools\V1.ps1 Get-UserSettings` - saved team / scope (or "not set").

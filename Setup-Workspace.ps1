@@ -47,7 +47,7 @@ function Step([string]$rel, [object[]]$argv, [string]$prefix = '') {
 $cfg = Join-Path $kit 'config.json'
 if (-not (Test-Path -LiteralPath $cfg)) {
     Copy-Item -LiteralPath (Join-Path $kit 'config.example.json') -Destination $cfg
-    Write-Host 'Created config.json from config.example.json (your Pega URLs are asked once per environment by the agent).'
+    Write-Host 'Created config.json from config.example.json (gitignored; not repo content). Fill passwords and tokens in that file; run .\tools\Set-Credentials.ps1 for the VersionOne token (and optionally an encrypted Pega login). Then .\tools\Kit-Health.ps1 -Config.'
 }
 $gem = Join-Path $kit 'GEMINI.md'
 $gex = Join-Path $kit 'GEMINI.example.md'
@@ -55,11 +55,8 @@ if ((-not (Test-Path -LiteralPath $gem)) -and (Test-Path -LiteralPath $gex)) {
     Copy-Item -LiteralPath $gex -Destination $gem
     Write-Host 'Created GEMINI.md from GEMINI.example.md (your personal memory, auto-loaded into every chat; gitignored).'
 }
-$cred = Join-Path $kit 'credentials.json'
-$crex = Join-Path $kit 'credentials.example.json'
-if ((-not (Test-Path -LiteralPath $cred)) -and (Test-Path -LiteralPath $crex)) {
-    Copy-Item -LiteralPath $crex -Destination $cred
-    Write-Host 'Created credentials.json from credentials.example.json (gitignored). Fill in DB, Dynatrace and other tokens; save the Pega login with .\tools\Set-Credentials.ps1.'
+if (Test-Path -LiteralPath (Join-Path $kit 'credentials.json')) {
+    Write-Host 'Note: a leftover credentials.json is still present. Tools read it as a fallback; prefer moving those values into config.json.'
 }
 foreach ($d in @('local', 'memory\shared', 'memory\archive', 'work', 'work\_shared')) {
     $p = Join-Path $kit $d; if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }
@@ -78,7 +75,7 @@ Step 'tools\Enable-PlaywrightMcp.ps1' @('-Check') '  '
 Write-Host ''
 Write-Host 'Next steps (see README.md):'
 Write-Host '  1. Add the playwright server in Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config (paste playwright\mcp_config.json).'
-Write-Host '  2. Your personal tokens: ask the agent "check my tokens" (workflow /setup-tokens) - a secure window opens for each; nothing is stored in files.'
+Write-Host '  2. Open config.json and fill passwords and tokens. Run .\tools\Set-Credentials.ps1 for the VersionOne token (and optionally an encrypted Pega login). Check with .\tools\Kit-Health.ps1 -Config.'
 Write-Host '  3. In Antigravity, File > Open Folder on this directory; start a new conversation and describe the task (type / for workflows).'
 Step 'tools\Kit-Health.ps1' @()
 Write-Host ''

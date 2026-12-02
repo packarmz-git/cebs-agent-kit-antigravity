@@ -68,21 +68,24 @@ Optional: also register a daily update task (07:00, this Windows user, no admin)
 
 Then open `config.json` (created from `config.example.json` if it did not already exist) and fill in any settings you already know, such as host or URL fields. Leave a value blank if you are unsure; the agent will ask for Pega URLs the first time they are needed. **Never put tokens, passwords, or other secrets in `config.json`.**
 
-## 4. Credentials file, Pega login, and VersionOne token
+## 4. Local config (`config.json`)
 
-`Setup-Workspace.ps1` copies `credentials.example.json` to `credentials.json` if that file was missing. `credentials.json` is gitignored. Oracle connect strings and the read-only user `CASEEBS_DEV_RO_APP` for L1, L3, L4 and L6 are already filled as kit defaults (tools use them even if those fields are left blank). Open `credentials.json` and fill only the empty secrets:
+`config.json` is not repo content. Each user keeps their own (gitignored). `Setup-Workspace.ps1` copies `config.example.json` to `config.json` if that file was missing. The tracked example already has the known non-secret defaults (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Open `config.json` and fill only the empty secrets:
 
-- Oracle password for each env you use (`db.L1.password`, `db.L3.password`, `db.L4.password`, `db.L6.password`). Override `connect` or `user` only if yours differ. L2 and L5 are not in the default file.
-- Dynatrace platform token (`dynatrace.platformToken`). The NPE tenant URL and the `pcf-fedex-eai` segment are already defaulted.
-- Optional: Octane and CEBS API fields if you use those tools
+- Pega login: `pegaLogin.username` and `pegaLogin.password` (this is the primary place). You can also run `.\tools\Set-Credentials.ps1` to store an encrypted copy (DPAPI).
+- Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Override `connect` or `user` only if yours differ. Add a Pega URL under `environments.<env>.pegaUrl` when you have one (L2-L6 are not in the kit defaults).
+- Dynatrace platform token (`dynatrace.platformToken`)
+- Optional: Octane and CEBS API client fields if you use those tools
 
-Do not put the Pega password or the VersionOne token in `credentials.json` (the VersionOne `token` field is only an optional fallback). If the copy did not run, do it yourself:
+The VersionOne personal access token is usually entered with `.\tools\Set-Credentials.ps1` (V1 > avatar > Applications; stored DPAPI in `local\secrets\v1.json`). `config.json` `versionOne.token` is also accepted as a fallback.
+
+If the copy did not run, do it yourself:
 
 ```powershell
-copy credentials.example.json credentials.json
+copy config.example.json config.json
 ```
 
-Then save your Pega login (username and password) and your VersionOne personal access token (V1 > avatar > Applications). Run this in your own terminal. Values are stored encrypted (DPAPI, this Windows user) in `local\secrets\pega.json` and `local\secrets\v1.json`, which is where the V1 tools read the token. Sign-in / SSO / 2FA in the Playwright Edge window stay yours.
+Then (recommended for the VersionOne token, optional for an encrypted Pega login):
 
 ```powershell
 .\tools\Set-Credentials.ps1
@@ -98,13 +101,13 @@ To confirm what is still missing (no secret values are printed):
 .\tools\Kit-Health.ps1 -Config
 ```
 
-`SETUP: INCOMPLETE` names the exact gaps. To list or test a database or Dynatrace value after you have filled the file:
+`SETUP: INCOMPLETE` names the exact gaps. To list or test a database connection after you have filled the file:
 
 ```powershell
 .\tools\Db-Query.ps1 -Check
 ```
 
-Tokens can still be stored as Windows user environment variables with `.\tools\Setup-Tokens.ps1` (or `/setup-tokens`) if you prefer that over the file. Prefer `.\tools\Set-Credentials.ps1` for the VersionOne token.
+A leftover `credentials.json` from an earlier kit is still read as a fallback; move those values into `config.json` when you can. Tokens can also be stored as Windows user environment variables with `.\tools\Setup-Tokens.ps1` (or `/setup-tokens`).
 
 ## 5. Playwright browser
 
@@ -175,6 +178,6 @@ In a conversation you can also run `/update-kit`.
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
 - **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
-- **Tokens or VersionOne / API access.** For VersionOne, run `.\tools\Set-Credentials.ps1` in your terminal. For Dynatrace, Octane or the CEBS API, fill `credentials.json` (from `credentials.example.json`). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
-- **Database connection not set.** Fill `credentials.json` `db.<env>.password` for L1, L3, L4 or L6 (connect strings and user are already defaulted). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
+- **Tokens or VersionOne / API access.** For VersionOne, run `.\tools\Set-Credentials.ps1` in your terminal (or set `config.json` `versionOne.token`). For Dynatrace, Octane or the CEBS API, fill `config.json`. Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
+- **Database connection not set.** Fill `config.json` `environments.<env>.db.password` for L1, L3, L4 or L6 (connect strings and user are already defaulted). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
 - **Agents suddenly stop and mention PAUSED.** An empty file named `STOP` in the kit folder pauses every agent. Delete that file to continue.

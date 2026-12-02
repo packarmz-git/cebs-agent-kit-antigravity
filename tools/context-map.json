@@ -22,7 +22,7 @@
       ]
     },
     {
-      "task": "Fill kit credentials, save a Pega login or VersionOne token, or check setup",
+      "task": "Fill local config.json, save a Pega login or VersionOne token, or check setup",
       "skills": [
         "db-query",
         "dynatrace-test-check",
@@ -327,7 +327,7 @@
       ]
     },
     {
-      "task": "Personal credentials (credentials.json, Pega login, VersionOne token via Set-Credentials, or Dynatrace / Octane / CEBS API tokens)",
+      "task": "Personal config (config.json: env URLs, Pega login, VersionOne token via Set-Credentials or config, Dynatrace / Octane / CEBS API tokens)",
       "skills": [
         "versionone"
       ],

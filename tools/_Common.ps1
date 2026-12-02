@@ -125,10 +125,51 @@ function Get-KitConfig {
             }
         }
     }
-    # 1.1.14: no Pega host is hardcoded. Each env's Pega URL is asked once (Memory.ps1 Pega-Url: secure popup or chat) and
-    # saved in local\config.json pegaUrls (git-ignored); those hosts are allowed, and the default env (pegaEnv) fills
-    # pegaHost / devStudioUrl. The retired 1.1.13 example host (matched by hash, so it is not written here) is dropped
-    # from older config.json copies.
+    # Fold environments / versionOne / dynatrace sections into the older flat keys when those keys are empty.
+    if ($cfg.Contains('environments') -and $null -ne $cfg.environments) {
+        $mu = [ordered]@{}
+        if ($cfg.pegaUrls) { foreach ($q in $cfg.pegaUrls.PSObject.Properties) { if ([string]$q.Value) { $mu[$q.Name] = [string]$q.Value } } }
+        $ae = $null
+        if ($cfg.Contains('apiEnvs') -and $null -ne $cfg.apiEnvs) { $ae = $cfg.apiEnvs }
+        foreach ($en in @('L1', 'L2', 'L3', 'L4', 'L5', 'L6')) {
+            if (-not $cfg.environments.PSObject.Properties[$en] -or $null -eq $cfg.environments.$en) { continue }
+            $ev = $cfg.environments.$en
+            $pu = Get-CredProp $ev 'pegaUrl'
+            if ($pu) { $mu[$en] = $pu }
+            if ($ev.PSObject.Properties['api'] -and $null -ne $ev.api) {
+                $cur = $null
+                if ($null -ne $ae -and $ae.PSObject.Properties[$en]) { $cur = $ae.$en }
+                $h = [ordered]@{}
+                if ($null -ne $cur) { foreach ($q in $cur.PSObject.Properties) { $h[$q.Name] = $q.Value } }
+                foreach ($ak in @('baseUrl', 'tokenUrl', 'apim', 'tokenRequest', 'tokenScope')) {
+                    $v = Get-CredProp $ev.api $ak
+                    if ($ak -eq 'apim') {
+                        if ($ev.api.PSObject.Properties['apim'] -and $null -ne $ev.api.apim) { $h['apim'] = [bool]$ev.api.apim }
+                    } elseif ($v) { $h[$ak] = $v }
+                }
+                if ($h.Contains('baseUrl') -and $h['baseUrl'] -and -not $h['suggestBaseUrl']) { $h['suggestBaseUrl'] = $h['baseUrl'] }
+                if ($h.Count) {
+                    if ($null -eq $ae) { $ae = [pscustomobject]@{} }
+                    $ae | Add-Member -NotePropertyName $en -NotePropertyValue ([pscustomobject]$h) -Force
+                }
+            }
+        }
+        if ($mu.Count) { $cfg['pegaUrls'] = [pscustomobject]$mu }
+        if ($null -ne $ae) { $cfg['apiEnvs'] = $ae }
+    }
+    if ($cfg.Contains('versionOne') -and $null -ne $cfg.versionOne) {
+        $vb = Get-CredProp $cfg.versionOne 'baseUrl'
+        if ($vb -and -not [string]$cfg['v1BaseUrl']) { $cfg['v1BaseUrl'] = $vb }
+    }
+    if ($cfg.Contains('dynatrace') -and $null -ne $cfg.dynatrace) {
+        $map = @{ tenantUrl = 'dtBaseUrl'; environmentName = 'dtEnvironmentName'; accountUuid = 'dtAccountUuid'; segmentName = 'dtSegmentName'; segmentId = 'dtSegmentId'; segmentVariable = 'dtSegmentVariable'; segmentValue = 'dtSegmentValue' }
+        foreach ($k in $map.Keys) {
+            $v = Get-CredProp $cfg.dynatrace $k
+            if ($v -and -not [string]$cfg[$map[$k]]) { $cfg[$map[$k]] = $v }
+        }
+    }
+    # Older copied config.json may still have a retired placeholder in pegaHost / devStudioUrl; drop those.
+    # An explicit environments.*.pegaUrl / pegaUrls entry is kept (including the real L1 host from KB-01).
     foreach ($n in @('pegaHost', 'devStudioUrl', 'pegaPortalUrl')) { if ([string]$cfg[$n] -and (Test-RetiredPegaHost (Get-UrlHost ([string]$cfg[$n])))) { $cfg[$n] = '' } }
     $ah = @(@($cfg.allowedHosts) | Where-Object { $_ -and -not (Test-RetiredPegaHost ([string]$_)) })
     if ($cfg.pegaUrls) {
@@ -429,6 +470,16 @@ function Get-SecretValues {
                     if ($v -and $v.Length -ge 4 -and -not $o.Contains($v)) { $o.Add($v) }
                 }
             }
+        }
+        if ($cf -and $cf.PSObject.Properties['pegaLogin'] -and $cf.pegaLogin) {
+            foreach ($f in @('password', 'username', 'user')) {
+                $v = Get-CredProp $cf.pegaLogin $f
+                if ($v -and $v.Length -ge 4 -and -not $o.Contains($v)) { $o.Add($v) }
+            }
+        }
+        if ($cf -and $cf.PSObject.Properties['versionOne'] -and $cf.versionOne) {
+            $v = Get-CredProp $cf.versionOne 'token'
+            if ($v -and $v.Length -ge 6 -and -not $o.Contains($v)) { $o.Add($v) }
         }
     } catch { }
     try {
@@ -2190,13 +2241,26 @@ function Update-AgentBrief {
 
 # ---- 1.1.13: read-only Oracle SQL (tools\Db-Query.ps1) ------------------------------------------------------------------
 # Credentials per env in local\secrets\db.json (git-ignored; DPAPI on Windows; only Db-Query loads them).
-# ---- credentials.json (copy of credentials.example.json, gitignored) + Pega login store
-function Get-KitCredentialFile {
+# ---- local config.json (copy of config.example.json, gitignored) + optional leftover credentials.json + Pega login store
+function Get-KitUserConfigFile {
+    foreach ($rel in @('config.json', 'local\config.json')) {
+        $p = Join-Kit $rel
+        if (Test-Path -LiteralPath $p) { return $p }
+    }
+    return ''
+}
+function Get-LegacyCredentialFile {
     foreach ($rel in @('credentials.json', 'local\credentials.json')) {
         $p = Join-Kit $rel
         if (Test-Path -LiteralPath $p) { return $p }
     }
     return ''
+}
+function Get-KitCredentialFile {
+    # Backward-compatible name: the user's local config, else a leftover credentials.json.
+    $p = Get-KitUserConfigFile
+    if ($p) { return $p }
+    return (Get-LegacyCredentialFile)
 }
 function Test-CredPlaceholder([string]$v) {
     if ($null -eq $v) { return $true }
@@ -2205,14 +2269,57 @@ function Test-CredPlaceholder([string]$v) {
     if ($s -match '(?i)^(your[_-]|changeme|todo\b|tbd\b|placeholder|<[^>]*>|x{3,}|PASTE )') { return $true }
     return $false
 }
-function Read-KitCredentials {
-    $p = Get-KitCredentialFile
-    if (-not $p) { return $null }
-    if ($script:KitCredPath -eq $p -and $null -ne $script:KitCredCache) { return $script:KitCredCache }
+function Read-JsonObjectFile([string]$p) {
+    if (-not $p -or -not (Test-Path -LiteralPath $p)) { return $null }
     $rel = Get-RelKit $p; $t = ''
-    try { $t = [System.IO.File]::ReadAllText($p) } catch { throw "CRED STORE UNREADABLE: $rel could not be read ($($_.Exception.Message -replace '\s+', ' ')). Nothing was changed." }
-    $o = $null; try { $o = $t | ConvertFrom-Json } catch { throw "CRED STORE UNREADABLE: $rel is not valid JSON. Fix the file (a trailing comma is a common cause)." }
-    $script:KitCredPath = $p; $script:KitCredCache = $o
+    try { $t = [System.IO.File]::ReadAllText($p) } catch { throw "CONFIG UNREADABLE: $rel could not be read ($($_.Exception.Message -replace '\s+', ' ')). Nothing was changed." }
+    $o = $null; try { $o = $t | ConvertFrom-Json } catch { throw "CONFIG UNREADABLE: $rel is not valid JSON. Fix the file (a trailing comma is a common cause)." }
+    return $o
+}
+function Add-ObjectProp($o, [string]$name, $val) {
+    if ($null -eq $o) { $o = [pscustomobject]@{} }
+    $o | Add-Member -NotePropertyName $name -NotePropertyValue $val -Force
+    return $o
+}
+function Read-KitCredentials {
+    # Unified view of secret-bearing sections from merged kit config, with leftover credentials.json as fallback.
+    $cfg = $null; try { $cfg = Get-KitConfig } catch { $cfg = $null }
+    $legacyPath = Get-LegacyCredentialFile
+    $legacy = $null
+    if ($legacyPath) { $legacy = Read-JsonObjectFile $legacyPath }
+    $key = ''
+    $cfPath = Get-KitUserConfigFile
+    if ($cfPath) { $key += $cfPath + ':' + (Get-Item -LiteralPath $cfPath).LastWriteTimeUtc.Ticks }
+    if ($legacyPath) { $key += '|' + $legacyPath + ':' + (Get-Item -LiteralPath $legacyPath).LastWriteTimeUtc.Ticks }
+    if ($key -and $script:KitCredPath -eq $key -and $null -ne $script:KitCredCache) { return $script:KitCredCache }
+    $o = [pscustomobject]@{}
+    foreach ($sec in @('environments', 'pegaLogin', 'dynatrace', 'versionOne', 'octane', 'cebsApi', 'db')) {
+        $val = $null
+        if ($null -ne $cfg -and $cfg.Contains($sec) -and $null -ne $cfg[$sec]) { $val = $cfg[$sec] }
+        elseif ($null -ne $legacy -and $legacy.PSObject.Properties[$sec]) { $val = $legacy.$sec }
+        if ($null -ne $val) { $o = Add-ObjectProp $o $sec $val }
+    }
+    # If environments exist, prefer them; still keep a synthesized db object for older readers.
+    if ($o.PSObject.Properties['environments'] -and $null -ne $o.environments) {
+        $db = $null
+        if ($o.PSObject.Properties['db'] -and $null -ne $o.db) { $db = $o.db }
+        else { $db = [pscustomobject]@{} }
+        foreach ($en in @('L1', 'L2', 'L3', 'L4', 'L5', 'L6')) {
+            if (-not $o.environments.PSObject.Properties[$en] -or $null -eq $o.environments.$en) { continue }
+            $ev = $o.environments.$en
+            if ($ev.PSObject.Properties['db'] -and $null -ne $ev.db) { $db = Add-ObjectProp $db $en $ev.db }
+        }
+        $o = Add-ObjectProp $o 'db' $db
+    }
+    # Overlay leftover credentials.json values only when the config field is empty (cheap backward compat).
+    if ($null -ne $legacy) {
+        foreach ($sec in @('dynatrace', 'versionOne', 'octane', 'cebsApi', 'pegaLogin', 'db')) {
+            if (-not $legacy.PSObject.Properties[$sec] -or $null -eq $legacy.$sec) { continue }
+            if (-not $o.PSObject.Properties[$sec] -or $null -eq $o.$sec) { $o = Add-ObjectProp $o $sec $legacy.$sec; continue }
+        }
+    }
+    $script:KitCredPath = $key
+    $script:KitCredCache = $o
     return $o
 }
 function Get-CredProp($obj, [string]$name) {
@@ -2305,13 +2412,23 @@ function Get-DbEnvDefaults {
         }
     }
     $cfg = $null; try { $cfg = Get-KitConfig } catch { return $r }
-    if ($null -eq $cfg -or -not $cfg.Contains('dbDefaults') -or $null -eq $cfg.dbDefaults) { return $r }
-    $d = $cfg.dbDefaults
-    $u = Get-CredProp $d 'user'; if ($u) { $r.user = $u }
-    foreach ($e in @('L1', 'L3', 'L4', 'L6')) {
-        if ($d.PSObject.Properties[$e] -and $d.$e) {
-            $c = Get-CredProp $d.$e 'connect'
-            if ($c) { $r.connect[$e] = $c }
+    if ($null -ne $cfg -and $cfg.Contains('dbDefaults') -and $null -ne $cfg.dbDefaults) {
+        $d = $cfg.dbDefaults
+        $u = Get-CredProp $d 'user'; if ($u) { $r.user = $u }
+        foreach ($e in @('L1', 'L3', 'L4', 'L6')) {
+            if ($d.PSObject.Properties[$e] -and $d.$e) {
+                $c = Get-CredProp $d.$e 'connect'
+                if ($c) { $r.connect[$e] = $c }
+            }
+        }
+    }
+    if ($null -ne $cfg -and $cfg.Contains('environments') -and $null -ne $cfg.environments) {
+        foreach ($e in @('L1', 'L2', 'L3', 'L4', 'L5', 'L6')) {
+            if (-not $cfg.environments.PSObject.Properties[$e] -or $null -eq $cfg.environments.$e) { continue }
+            $ev = $cfg.environments.$e
+            if (-not $ev.PSObject.Properties['db'] -or $null -eq $ev.db) { continue }
+            $u = Get-CredProp $ev.db 'user'; if ($u) { $r.user = $u }
+            $c = Get-CredProp $ev.db 'connect'; if ($c) { $r.connect[$e] = $c }
         }
     }
     return $r
@@ -2343,7 +2460,7 @@ function Get-CredFileDb([string]$envName) {
     return $r
 }
 function Get-DtSegmentDefaults {
-    # Non-secret NPE pcf-fedex-eai segment. Used when credentials.json leaves the fields blank.
+    # Non-secret NPE pcf-fedex-eai segment. Used when config.json leaves the fields blank.
     $cfg = Get-KitConfig
     function Pick([string]$cfgName, [string]$fallback) {
         if ($cfg.Contains($cfgName) -and [string]$cfg[$cfgName]) { return [string]$cfg[$cfgName] }
@@ -2401,11 +2518,23 @@ function Add-JsonProperty([string]$json, [string]$name, [string]$valueJson) {
 }
 function Get-PegaCredFile { return (Join-Kit 'local\secrets\pega.json') }
 function Read-PegaCredStore { return (Read-SecretStore (Get-PegaCredFile)) }
+function Get-PegaLoginFromConfig {
+    $r = @{ user = ''; password = '' }
+    $cf = $null; try { $cf = Read-KitCredentials } catch { return $r }
+    if ($null -eq $cf) { return $r }
+    $sec = $null
+    if ($cf.PSObject.Properties['pegaLogin'] -and $null -ne $cf.pegaLogin) { $sec = $cf.pegaLogin }
+    if ($null -eq $sec) { return $r }
+    $u = Get-CredProp $sec 'username'; if (-not $u) { $u = Get-CredProp $sec 'user' }
+    $r.user = $u
+    $r.password = Get-CredProp $sec 'password'
+    return $r
+}
 function Get-PegaCreds {
     param([string]$envName = '', [switch]$Exact)
     $r = @{ user = ''; password = ''; _failed = @() }
     $st = $null
-    try { $st = Read-PegaCredStore } catch { throw }
+    try { $st = Read-PegaCredStore } catch { $st = $null }
     function Unlock-Pega($src, $into) {
         if ($null -eq $src) { return }
         foreach ($k in @('user', 'password')) {
@@ -2419,9 +2548,18 @@ function Get-PegaCreds {
             }
         }
     }
-    if ($envName -and $st.Contains($envName)) { Unlock-Pega $st[$envName] $r; return $r }
-    if ($Exact) { return $r }
-    Unlock-Pega $st $r
+    if ($null -ne $st) {
+        if ($envName -and $st.Contains($envName)) { Unlock-Pega $st[$envName] $r }
+        elseif (-not $Exact) { Unlock-Pega $st $r }
+    }
+    # config.json pegaLogin is the primary place; it wins when set. DPAPI fills gaps.
+    if (-not $Exact) {
+        try {
+            $f = Get-PegaLoginFromConfig
+            if ($f.user) { $r.user = $f.user; $r._failed = @($r._failed | Where-Object { $_ -ne 'user' }) }
+            if ($f.password) { $r.password = $f.password; $r._failed = @($r._failed | Where-Object { $_ -ne 'password' }) }
+        } catch { }
+    }
     return $r
 }
 function Set-PegaCreds([string]$envName, [hashtable]$vals, [switch]$Reset) {
@@ -2591,7 +2729,7 @@ function Get-LoaderErrors($ex) {
 }
 
 function Find-OracleDriver {
-    # Oracle.ManagedDataAccess.dll (ODP.NET Managed: free, no Oracle client install): credentials.json db.driverPath, then config dbDriverPath, else local\drivers\.
+    # Oracle.ManagedDataAccess.dll (ODP.NET Managed: free, no Oracle client install): config.json db.driverPath, then dbDriverPath, else local\drivers\.
     $cfg = Get-KitConfig; $c = @()
     try { $f = Get-CredFileDb ''; if ($f -and $f.driverPath) { $c += [Environment]::ExpandEnvironmentVariables([string]$f.driverPath) } } catch { }
     if ($cfg.Contains('dbDriverPath') -and $cfg.dbDriverPath) { $c += [Environment]::ExpandEnvironmentVariables([string]$cfg.dbDriverPath) }

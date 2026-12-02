@@ -2,17 +2,22 @@
 .SYNOPSIS
   Save your Pega login and VersionOne personal access token for this Windows user.
 .DESCRIPTION
+  The primary place for Pega login, Oracle, Dynatrace and other values is your local config.json
+  (gitignored; copy config.example.json via Setup-Workspace if it is missing). This script is optional
+  for Pega (it can still write an encrypted copy) and is the usual way to save the VersionOne token.
+
   Prompts for:
     - Pega username (Read-Host, current value as the default) and password (Read-Host -AsSecureString;
-      Enter keeps a password that is already saved). Stored in local\secrets\pega.json, DPAPI, this
-      Windows user.
+      Enter keeps a password that is already saved in the DPAPI store or in config.json pegaLogin).
+      Optional encrypted store: local\secrets\pega.json, DPAPI, this Windows user. config.json
+      pegaLogin is the primary place and is read first by the tools.
     - VersionOne personal access token (Read-Host -AsSecureString; Enter keeps a token that is already
       saved). Stored in local\secrets\v1.json, DPAPI, this Windows user - the same store the V1 tools
-      read (Get-UserSecret / V1.ps1). credentials.json versionOne.token is only an optional fallback.
+      read first. config.json versionOne.token is an optional fallback.
 
   Database and Dynatrace values are not entered here. Oracle connect strings and the read-only user
-  for L1/L3/L4/L6 are kit defaults; fill only the passwords in credentials.json (copy
-  credentials.example.json). Dynatrace tokens also go in that file.
+  for L1/L3/L4/L6 are kit defaults; fill only the passwords in config.json environments.<env>.db.password.
+  Dynatrace tokens also go in that file (dynatrace.platformToken).
 
   Run this in your own terminal. Agents may run -List or -Test; they must not collect or type a
   password or token (sign-in / SSO / 2FA in the Playwright Edge window stay yours).
@@ -87,7 +92,7 @@ function Show-List {
         } else {
             $fb = ''
             try { $fb = Get-UserSecretFromFile 'V1_TOKEN' } catch { }
-            if ($fb) { Write-Output 'VersionOne token: set in credentials.json versionOne.token (optional fallback); prefer .\tools\Set-Credentials.ps1' }
+            if ($fb) { Write-Output 'VersionOne token: set in config.json versionOne.token (optional fallback); prefer .\tools\Set-Credentials.ps1' }
             elseif (Get-UserSecret 'V1_TOKEN') { Write-Output 'VersionOne token: set in the Windows user environment' }
             else { Write-Output 'VersionOne token: not set' }
         }
@@ -146,7 +151,7 @@ if ($List -and -not $Test) { exit (Show-List) }
 if ($Test) { exit (Test-Store) }
 
 Write-Output 'CEBS Agent Kit - Pega login and VersionOne token (this Windows user only).'
-Write-Output 'Oracle passwords and Dynatrace tokens belong in credentials.json (copy credentials.example.json; connect strings and the read-only DB user are already defaulted).'
+Write-Output 'Oracle passwords and Dynatrace tokens belong in config.json (copy config.example.json if needed; connect strings and the read-only DB user are already defaulted). Pega login can also live in config.json pegaLogin (primary) or in this encrypted store.'
 Write-Output 'Values are not printed. Sign-in / SSO / 2FA in the Playwright Edge window stay yours.'
 
 $label = $(if ($Environment) { "Pega username ($Environment)" } else { 'Pega username (default for every env)' })
@@ -197,7 +202,9 @@ if ($v1tok) {
 } elseif ($v1cur.token) {
     Write-Output 'Kept the saved VersionOne token.'
 } else {
-    Write-Output 'Not saved: a VersionOne personal access token is required (V1 > avatar > Applications).'
-    exit 2
+    $fb = ''
+    try { $fb = Get-UserSecret 'V1_TOKEN' } catch { }
+    if ($fb) { Write-Output 'No new token entered; a VersionOne token is already set in config.json or the environment.' }
+    else { Write-Output 'Not saved: a VersionOne personal access token is required (run this script, or set config.json versionOne.token).'; exit 2 }
 }
 exit 0
