@@ -1,5 +1,7 @@
 # CEBS Agent Kit - Antigravity edition (1.1.23)
 
+**New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
+
 Eight AI working roles for the FedEx CEBS Pega application, packaged as an **Antigravity project**: open the folder and go.
 It carries the roles, step-by-step skills, the CEBS / Pega knowledge base, templates, and every helper tool the kit has
 (VersionOne, Pega rule export and review, Oracle read-only queries, API case creation, Dynatrace and tracer analysis, the
@@ -24,7 +26,7 @@ config.example.json            default settings (copied to config.json by the se
 kb/                            knowledge base (application, Pega, CEBS reference; kb/docs = source PDFs)
 templates/                     spec, plan, test-case and API case templates
 tools/                         PowerShell 5.1 helper scripts (plus tools/README.md)
-docs/                          pipeline, memory, API gotchas, generated kit-index.md
+docs/                          SETUP.md (copy-paste first-run guide), pipeline, memory, API gotchas, kit-index.md
 playwright/                    ready-made Playwright MCP configs
 memory/TEAM-MEMORY.md          the one repo-managed team memory file (rules, fixes, tweaks)
 memory/  work/  local/  dashboard/  feedback/   other runtime folders are yours and gitignored
@@ -34,41 +36,38 @@ memory/  work/  local/  dashboard/  feedback/   other runtime folders are yours 
 
 - Antigravity, signed in.
 - Windows PowerShell 5.1 (built in; no admin needed).
+- Git for Windows (clone and updates).
 - Node.js 18+ (`node`, `npx`) and Microsoft Edge for the Playwright browser.
 - Network access to what you use: VersionOne, the Pega test environments (L1-L6), Oracle test databases, Dynatrace.
-- Optional: `git` (API portal clone), `gh` (kit issues).
+- Optional: `gh` (kit issues).
 
-## 3. Clone (preferred) and first run
+## 3. Clone and first run
 
-The kit lives in a private GitHub repo, so you can pull updates and so team rules can be edited in one place.
-You need access (ask the repo owner to add you).
+The copy-paste walkthrough (one command per block) is **[docs/SETUP.md](docs/SETUP.md)**. The repo is public; no GitHub
+sign-in is required to clone. If a login window appears from a cached work account, cancel it (see SETUP.md step 2).
 
-1. Clone into a simple work folder (not a OneDrive-synced folder), then open it:
+Summary: clone into a simple folder (not OneDrive-synced), run `Setup-Workspace.ps1`, install the Playwright MCP server,
+then in Antigravity use **File > Open Folder** on that clone. It is a plain workspace: nothing else to import.
+The always-on rule `00-cebs-orientation` and the eight role rules show up in the workspace rules; the workflows and skills
+are picked up from `.agent/`.
 
-   ```powershell
-   git clone https://github.com/packarmz-git/cebs-agent-kit-antigravity.git
-   cd cebs-agent-kit-antigravity
-   ```
+```powershell
+git clone https://github.com/packarmz-git/cebs-agent-kit-antigravity.git
+```
 
-   In Antigravity: **File > Open Folder** and choose that folder. It is a plain workspace: nothing else to import.
-   The always-on rule `00-cebs-orientation` and the eight role rules show up in the workspace rules; the workflows and skills
-   are picked up from `.agent/`.
+```powershell
+cd cebs-agent-kit-antigravity
+```
 
-   A zip of the same tree is also published if you cannot clone; Open Folder on the unzipped directory works, but you will
-   not receive `git pull` updates until you clone (or add this repo as the remotes' origin).
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1
+```
 
-2. In a terminal in that folder (Antigravity's terminal is fine) run the setup once:
-
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1
-   ```
-
-   It unblocks the scripts, creates `config.json` and the runtime folders, repairs the V1 settings, builds the application and
-   Pega primers (`local/instructions/`) and `docs/kit-index.md`, installs the free Oracle driver for `Db-Query` (skip with `-NoDriver`),
-   clones the CEBS API portal next to the kit (skip with `-NoApiPortal`), checks Node.js and prints what is left. Every step
-   only warns on failure, and it can be run again at any time.
-3. Set up the Playwright browser (section 4) and your personal tokens (section 5).
-4. Start a role (section 6). Optional personal notes: copy `GEMINI.example.md` to `GEMINI.md` and edit that copy.
+Setup-Workspace unblocks the scripts, creates `config.json` and the runtime folders, repairs the V1 settings, builds the
+application and Pega primers (`local/instructions/`) and `docs/kit-index.md`, installs the free Oracle driver for `Db-Query`
+(skip with `-NoDriver`), clones the CEBS API portal next to the kit (skip with `-NoApiPortal`), and checks Node.js. Every
+step only warns on failure, and it can be run again at any time. Then continue with the Playwright browser (section 4),
+personal tokens (section 5), and a role (section 6). Optional personal notes: copy `GEMINI.example.md` to `GEMINI.md`.
 
 ## 4. Playwright MCP server
 
