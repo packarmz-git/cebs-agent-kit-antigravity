@@ -1,0 +1,293 @@
+=== Page 1 ===
+02 - Case Type Catalog, Classes,
+Rulesets and Sub-Categories
+Environment: L1 DEV, as of 2026-10-09.
+How to find every case type (important)
+Not all case types are added to the application's case-type list (the Case Types rail in Dev
+Studio). The real catalog is the combination of:
+1. Case type RULES: Records > Process > Case Type (all with purpose pyDefault). 79
+FedEx case type rules exist.
+2. Data type FedEx-EBS-Data-CaseTypeSubCategory (Local data storage): every case
+type / sub-category / issue type combination that operators can create, with bulk-create
+templates.
+Case types rail in Dev Studio (application list)
+Billing, Claim, Clearance, Collect On Delivery, Customer Location Classification Dispute, Direct
+Distribution, Dispatch, Expedite Alert, Ground SmartPost Package Research, Information
+Request, Package Research, Recipient Information Needed, Service Change (listed twice),
+Supplies. "Service Change" appears twice: one is the Ground class
+(FedEx-EBS-Work-Ground-ServiceChange, SLA = Never), the other the Shipment class (see
+SLA doc 04).
+Case type rules (Records > Process > Case Type)
+Format: class (short name under FedEx-EBS-Work-) - ruleset:version.
+Current / most recent versions
+Class (under FedEx-EBS-Work) Ruleset:version (older versions)   CustLocClassificationDispute EBS_CustLocClassificationDispute_Branch_PP_B3104702:01-01-01 (branch ruleset, newly built case type) Billing EBS_Billing:03-52-99 Shipment-PackageResearch EBS_PackageResearch:03-18-99 (also 03-12-02, 03-01-01) CreateNotificationTemplate EBS:03-21-17 (also 03-21-16, 03-21-11, 03-21-06) Fulfillment-Supplies EBS_Supplies:03-22-01 (also 03-01-01) Shipment-ServiceChange EBS_ServiceChange:03-12-01 (also 03-01-01) Shipment-Clearance EBS_Clearance:03-16-99 (also 03-01-01)
+
+=== Page 2 ===
+Class (under FedEx-EBS-Work) Ruleset:version (older versions)   Claim EBS_Claim:03-11-01 (also 03-01-01) Freight-Complaint EBS_Freight_Complaint:03-08-99 Ground-ServiceChange EBS_Ground_ServiceChange:03-01-01
+03-01-01 baseline case type rules
+Fulfillment-Supplies, Shipment (EBS_Shipment), Shipment-ServiceChange, Shipment-RPI
+(EBS_RPI), Shipment-RIN (EBS_RIN), Shipment-PackageResearch, Office-Compliment,
+Office-Complaint, Shipment-InformationRequest (EBS_InformationRequest),
+Ground-SmartPost-PackageResearch / -Compliment / -Complaint, Ground-ServiceChange /
+-PackageResearch / -InformationRequest / -Dispatch / -Compliment / -Complaint,
+General-Compliment / -Complaint, Freight-ServiceChange / -PackageResearch / -Compliment /
+-Complaint, Shipment-ExpediteAlert / -Dispatch / -DirectDistribution / -Compliment / -Complaint /
+-COD / -Clearance, Claim, Billing, BGProcess (EBS:03-01-01).
+03-01-02 versions
+Freight-Compliment/Complaint, Ground-SmartPost-Complaint/Compliment, Ground-Complaint,
+Shipment-Compliment/Complaint, General-Complaint/Compliment,
+Office-Complaint/Compliment.
+Test and legacy
+● EBS_AutoUnitTesting:03-01-01: Survey, SatisfactionSurvey, Feedback, Claims,
+Clearance (test copies).
+● Legacy: FedEx-EBS-Work-DemoCase (EBS_Production_Ruleset:02-48-99);
+FedEx-EBS-Work-Ground-ServiceChange-FXGServiceChange
+(EBS_Production_Ruleset:02-35-01).
+● Pega OOTB/sample case types (Work-Cover-SimpleCase, PegaSample-,
+Pega-Agile-Work-): ignore.
+Class pattern:
+FedEx-EBS-Work-{Shipment|Ground|Ground-SmartPost|Freight|Office|General|Fulfillment}-{Ca
+seType}. "Shipment" = Express (FXE) case types. Framework base class
+FedEx-FW-EBSFW-Work holds shared logic (routing, SLA, reopen).
+Package Research case type rule (the busiest case
+type in L1)
+Class FedEx-EBS-Work-Shipment-PackageResearch, pyDefault,
+EBS_PackageResearch:03-18-99.
+● Work parties rule pyCaseManagementDefault (participants Subject, Owner, Interested);
+starting process pyStartCase; no child case types; no case-wide supporting processes.
+● Initial urgency 10; license category Work Execution; case ID prefix "C-"; "Skip 'Create'
+view" checked.
+● SLA: case-wide "Custom SLA" (advanced) from case start. Details in doc 04.
+
+=== Page 3 ===
+● Primary stages: 1. Create - process "Create": Has Case Notes?, Post to pulse, Is
+Confidential case?, Publish on create. 2. Research - process "Research": Is confidential
+case?, Routing, Create Secondary?, Secondary (subprocess), Primary (subprocess),
+Publish on Pending Research. Primary step = flow Primary_Flow ("Research-Primary",
+EBS_PackageResearch:03-01-01). 3. Resolve - process "Resolve": CR Flow
+(subprocess).
+● Alternate stages: Claim (PublishOnPendingClaim, Is ECD Claim?, Delete Case Open
+Assignments, Pending Claim Filed, Submit Claim, Post to pulse, publish-on-resolved
+utility) and Revenue (Revenue Review, Post to pulse, Is Confidential Case?,
+publish-on-resolved utility).
+● Pattern: every stage has "Publish on" steps (outbound case publication; ties to
+PublishCaseInfo / PublishToGBRS / PublishToECDC queue processors and
+PublishCaseDetailsJMS) and "Post to pulse".
+● Case-wide actions (each gated by a When rule): UpdateBillToAccountNumber
+(CanUpdateBillToAccountNumber), pyTransferAssignment (Always), DispatchComments
+(SendToDispatch), pyCreateAdHocTasks (EnableTaskCreation), UpdatePreferredChannel
+(IsPrimaryOwner), RequestSolicitInformation (SendEmailText).
+● CanUpdateBillToAccountNumber (FedEx-FW-EBSFW-Work, EBSFW:03-01-01) is true
+when (.TrackInfo.BillToAccountNumber is empty or .MBGWaiver is empty) and the
+assignment's Ownership is "Primary".
+● Case match rule: pyDefaultCaseMatch. Locking: allow multiple users. ● No Service Level rule exists on this class, Shipment or FedEx-EBS-Work, so the
+case-wide SLA inherits the framework pyCaseTypeDefault (FedEx-FW-EBSFW-Work),
+which has no breach actions (doc 04).
+● Ground Package Research (FedEx-EBS-Work-Ground-PackageResearch) uses its own
+Research flow Research_Flow_2 (EBS_Ground_PackageResearch 03-01-01). See doc
+05.
+Service Change case type rules
+● Ground: FedEx-EBS-Work-Ground-ServiceChange, pyDefault
+(EBS_Ground_ServiceChange:03-01-01); stages Create / Research / Resolve; Goal &
+deadline = "Use SLA: Never".
+● Shipment (Express): FedEx-EBS-Work-Shipment-ServiceChange, pyDefault
+(EBS_ServiceChange:03-12-01); primary stages Create / Research / Resolve (CR Flow);
+alternate stages Claim (ECD claim steps, Pending Claim Filed, Submit Claim) and
+Revenue (Revenue Review, Is Confidential Case?).
+● Ground Service Change case-wide actions: see doc 07.
+Clearance case type rule
+FedEx-EBS-Work-Shipment-Clearance (EBS_Clearance:03-16-99; SLA rule
+pyCaseTypeDefault in EBS_Clearance:03-01-01). Goal & deadline = Custom SLA with
+notification actions. See doc 04.
+Case type rules by class (Process > Case Type,
+
+=== Page 4 ===
+purpose pyDefault)
+Case type rule class Ruleset:version   FedEx-EBS-Work-Ground-ServiceChange EBS_Ground_ServiceChange:03-01-01 FedEx-EBS-Work-Shipment-ServiceChange EBS_ServiceChange:03-12-01 (2025-05-02) and 03-01-01 (2024-10-28) FedEx-EBS-Work-Freight-ServiceChange EBS_Freight_ServiceChange:03-01-01 FedEx-EBS-Work-Shipment-Clearance EBS_Clearance:03-16-99 FedEx-EBS-Work-Claim EBS_Claim:03-11-01 FedEx-EBS-Work-Billing EBS_Billing:03-52-99 FedEx-EBS-Work-Ground-InformationRequest EBS_Ground_InformationRequest:03-01-01 FedEx-EBS-Work-Shipment-InformationRequest EBS_InformationRequest:03-01-01 FedEx-EBS-Work-Ground-Complaint EBS_Ground_Complaint:03-01-01 Other Complaint case types: FedEx-EBS-Work-Office-Complaint, FedEx-EBS-Work-General-Complaint and FedEx-EBS-Work-Ground-SmartPost-Complaint. Package Research for Ground, Express and SmartPost is described above.
+Ground Complaint case type rule
+FedEx-EBS-Work-Ground-Complaint, pyDefault (EBS_Ground_Complaint:03-01-01). ● Starting process pyStartCase; work parties rule pyCaseManagementDefault. ● Primary stages: Create, Research, Resolve. Alternate stages: Claim and Revenue. ● The Create stage auto-launches the flow Create_Flow_1 (start process Always, start
+upon stage entry, run on re-entry checked); it has no optional processes or actions.
+Flows on FedEx-EBS-Work-Shipment and the
+Resolve_CR flow
+● Flows on FedEx-EBS-Work-Shipment (EBS_Shipment:03-01-01): Primary_Flow,
+Secondary_Flow, Resolve_CR, Resolve_Flow_1, Research_Flow_1, Create_Flow_1 and
+pyStartCase.
+● Resolve_Flow_1 also exists on FedEx-EBS-Work-Shipment-ServiceChange
+(EBS_ServiceChange:03-01-01), FedEx-EBS-Work-Shipment-Clearance
+(EBS_Clearance:03-01-04) and FedEx-EBS-Work-Claim (EBS_Claim:03-08-05).
+● Revenue_Flow is on FedEx-EBS-Work (EBS:03-08-98).
+Flow Resolve (Resolve_CR, shown as "CR Flow"),
+FedEx-EBS-Work-Shipment, EBS_Shipment:03-01-01
+1. Start > assignment Resolve. 2. Decision Move To Another Stage?: one branch runs the utility Move To Stage; the other
+
+=== Page 5 ===
+goes to the decision Intercept or Revenue ?. 3. From Intercept or Revenue ?: utility Intercept Credit, utility Email to Revenue, or directly
+to the decision IsAutoResolved. Intercept Credit and Email to Revenue both continue to
+IsAutoResolved.
+4. Decision IsAutoResolved: the "AutoResolve" connector leads to the
+publish-on-pending-auto-resolve utility > assignment Auto Resolve > connector
+"Auto-Resolve" back to the Resolve assignment; otherwise the publish-on-resolved utility
+> End.
+5. Both assignments (Resolve and Auto Resolve) carry an SLA.
+Case type life cycles (stages and steps, top to bottom)
+Each case type's life cycle is a list of stages; each stage has one process named after the
+stage. Step types are decision, utility, assignment, Post to pulse, subprocess, Change stage,
+approval and email. Publish steps are named by what they publish for (create, pending
+research, pending resolve, pending auto resolve, pending claim, resolved). Package Research
+is described above (Create / Research / Resolve plus alternate stages Claim and Revenue).
+Service Change (two case types share this name)
+First variant ● Create: Has Case Notes? (decision) > Post to pulse > Publish on create (utility) >
+GroundSCQCheckSubCat (decision) > Queue to Auto Resolve (automation step) >
+Change stage.
+● Research: publish-on-pending-research utility > Routing (utility) > Create Secondary?
+(decision) > Secondary (subprocess) > Primary (subprocess).
+● Resolve: GroundSCQCheckSubCat (decision) > Routing (utility) >
+publish-on-pending-auto-resolve utility > Pending Auto Resolve (assignment) >
+publish-on-resolved utility > publish-on-pending-resolve utility > Resolve (assignment) >
+IsSecondaryTaskExists (decision) > Change stage > IsAutoResolved (decision) >
+publish-on-pending-auto-resolve utility > Auto Resolve (assignment) > Cancel Auto
+Resolve (decision) > Pending Secondary Tasks (assignment).
+● Alternate stage Claim: publish-on-pending-claim utility > Is ECD Claim? (decision) >
+delete-case-open-assignments utility > Pending Claim Filed (assignment) > Submit Claim
+(assignment) > Is ECD Claim? (decision) > delete-case-open-assignments utility > Post to
+pulse > publish-on-resolved utility > delete-case-open-assignments utility.
+● Alternate stage Revenue: Revenue Review (assignment) > Post to pulse > Is
+Confidential Case? (decision) > publish-on-resolved utility.
+Second variant ● Create: Has Case Notes? > Post to pulse > Publish on create. ● Research: same as the first variant. ● Resolve: CR Flow (subprocess) only. ● Alternate stages Claim and Revenue: same as the first variant.
+Clearance
+● Create: Has Case Notes? > Post to pulse > complaint-case callback decision > Publish
+
+=== Page 6 ===
+on create > Post to pulse. ● Research: publish-on-pending-research > Routing > Create Secondary? > Secondary
+(subprocess) > Primary (subprocess).
+● Resolve: publish-on-pending-resolve utility > Is Owner Present (decision) > Resolve
+(assignment) > Back to Previous Stage (decision) > Change stage > IsAutoResolved
+(decision) > publish-on-pending-auto-resolve > Auto Resolve (assignment) > Cancel Auto
+Resolve (decision) > IsPrimaryWBUSClearance (decision) > Post to pulse >
+publish-on-resolved > Resolve (assignment).
+● No alternate stages. ● Case-wide optional actions: Edit details, Change stage, Create tasks, Update Shipment
+Profile, Update Cage Information, Update Requestor Details, Transfer, Update Preferred
+Channel, Send Email/Text.
+Information Request
+● Create: Has Case Notes? > Post to pulse > complaint-case callback decision > Publish
+on create > Post to pulse.
+● Research: as Clearance. ● Resolve: publish-on-pending-resolve > Resolve (assignment) > IsSecondaryTaskExists
+(decision) > Change stage > IsAutoResolved (decision) >
+publish-on-pending-auto-resolve > Auto Resolve (assignment) > publish-on-resolved >
+Resolve Secondary Assignments (utility) > Pending Secondary Tasks (assignment).
+● No alternate stages.
+Claim
+● Create: Has Case Notes? > Post to pulse > Publish on create > Is Claim in ECD
+(decision) > CreateClaim ECD (utility) > Routing (utility).
+● Research: publish-on-pending-research > Primary (subprocess). ● Resolve: publish-on-pending-resolve > Is Claim in ECD (decision) > Resolve
+(assignment) > Damage Claim? (decision) > AssignToWorkListCheck (decision) >
+Resolve (assignment) > CanSubmitClaim? (decision) > Claim Submitted or Resolved
+(decision) > utility > Secondary Tasks? (decision) > Resolve Secondary Tasks (utility) >
+publish-on-resolved > Intercept or Revenue? (decision) > Email to Revenue (utility) >
+Intercept Credit (automation step) > Primary (assignment).
+● No alternate stages.
+Billing
+● Create: Has Case Notes? > Post to pulse > Publish on create > Routing. ● Approval: Move To Resolve? (decision) > Placeholder (assignment) > Approval (approval
+step) > Case Expired? (decision) > Route To Owner? (decision) > GetApproverDetails
+(utility) > Comment Available? (decision) > Send Returned Email (email, two variants).
+● Research: publish-on-pending-research > Create Secondary? > Secondary (subprocess)
+> Primary (subprocess).
+● Resolve: CR Flow (subprocess). ● Alternate stage Resolve-Rejected has no process.
+
+=== Page 7 ===
+FedEx-EBS-Data-CaseTypeSubCategory (all records)
+Columns: ItemID | opcoCode | Product | CaseType | SubCategory | IssueType | CaseTypeDisp |
+SubCategoryDisp | IssueTypeDisp | BulkCreateTemplate | CallerType | HasMIOption |
+MIBulkCreateTemplate. Abbreviations: SCQ = Service Change; PR = Package Research; IR =
+Information Request; COD = Collect on Delivery; FXG = Ground, FXE = Express, FXF = Freight,
+FXO = Office, FXA = General; MI = multi-item; "Both" = CallerType both.
+Rows (ItemID: case type / sub-category / issue; bulk template): ● 1 Clearance / CPW / Customer Requested (display "Customs Paperwork - CPW"),
+Clearance_CPW
+● 2 Clearance / CAG / Customer Requested ("Customs Delay - CAG"), Clearance_CAG ● 3 PR / Delivery Issue, PackageResearch_DI; 4 PR / Disputes Delivery,
+PackageResearch_DD; 5 PR / ETA; 6 PR / Missing Contents (Both); 7 PR / Package
+Received in Error (Both); 9 PR / Shipment Not Delivered, PackageResearch_SND (+MI)
+● 10 SCQ / Stop (STP/RTS) / Clearance Retrieval, Stop_ClearanceRetrieval (Both, MI); 11
+SCQ / Change Delivery Address / Shipper, ServiceChange_CDA_Shipper (Both, MI); 12
+SCQ / Change of Service, ServiceChange_FXE_COS; 13 SCQ / Hold to Deliver,
+ServiceChange_FXE_HoldToDeliver (Both, MI); 14 SCQ / Reattempt,
+ServiceChange_FXE_Reattempt (Both, MI); 15 SCQ / Controlled Release (Both); 16 SCQ
+/ Redirect to Hold (RTH), ServiceChange_FXE_RTH (Both, MI); 17 SCQ / COD / Return
+check not received, ServiceChange_COD; 18 SCQ / Reschedule Delivery
+● 19 IR / Delivery Instructions; 20 IR / Property Damage Under $500; 21 IR / Release
+Authorization; 22 IR / Supplies, InformationRequest_Supplies
+● 26 Recipient Information Needed, RecipientInformationNeeded; 27 Dispatch / Inquiry; 28
+Dispatch / Reported Missed Pick Up; 29 Claim / COD
+● 30-33 SCQ / Stop (STP/RTS): Dispose/Destroy (ServiceChange_SD, Both, MI), Return to
+Shipper (ServiceChange_SRTS), Stop Transit (ServiceChange_SST), Suspected Fraud
+(Both)
+● 34 Remote Pickup Inquiry, RPI; 35 PR / SRT (display "Shipment Recovery Case"),
+PackageResearch_SRT; 36 Supplies; 37 Clearance / Duties and Taxes Confirmation,
+Clearance_DutiesandTaxes; 38 Claim / Damage, Claim_FXE_Damage; 39 Claim / Loss,
+Claim_FXE_Loss; 40 Billing / Money Back Requests, Billing_MBR
+● 41 Billing / Rebill / Shipping Charges, Billing_RSC; 42 Billing / Rebill / Duties and Taxes,
+Billing_RDT; 43 Direct Distribution; 44 PR / Customer Support / Origin Issue; 45 PR /
+Customer Support / Proactive, PackageResearch_CS (Both); 46 PR / Customer Support /
+Document Request (Both); 47 Billing / Disputes / Shipping Charges, Billing_DSC; 48
+Billing / Disputes / Duties and Taxes, Billing_DDT
+● 49-50 FXG SmartPost PR / Delivery Issue, Disputes Delivery; 52 Collect On Delivery /
+Exception; 54 Expedite Alert; 55-57 FXG Claim / Damage, COD, Loss; 58 FXG SCQ /
+Stop / RTS, ServiceChange_FXG_SRTS; 59 FXG SCQ / RTH,
+ServiceChange_FXG_RTH
+● 60 FXG PR / Customer Support / Proactive; 61-66 FXG IR (Delivery Instructions, Next
+Day Reattempt; Ground, Economy, Home Delivery variants); 67-71 FXG SCQ / COD (Add
+COD Tag ACT, Change collected amount CCA, COD to non-COD CCN, Change fund
+type CF, amount + fund type CAF); 72 FXG SCQ / Change Delivery Address,
+ServiceChange_FXG_CDA
+
+=== Page 8 ===
+● 73 SCQ / Recovery for Faster Delivery, ServiceChange_FXE_RFFD (MI only); 74 SCQ /
+Upgrade at Customer Request, ServiceChange_FXE_USDMFC (MI only); 75 SCQ / Cold
+Chain, ServiceChange_FXE_ColdChain (MI only); 76-77 FXF Claim Damage / Loss
+● 101-102 SCQ / Change Delivery Address Recipient / Other (+MI); 103-105 FXG PR /
+Delivery Issue, Disputes Delivery, Package Received in Error; 107 FXG Complaint; 108
+FXG SmartPost Complaint; 109 FXG Compliment; 111 FXG SmartPost PR / PRE; 112
+FXG SmartPost Compliment; 113 Clearance / Prevent, Clearance_Prevent; 114 FXG
+Dispatch / Reported Missed Pick Up; 115 FXG PR / International Held; 116 RPI tracking;
+117 Compliment; 118 Complaint; 119 RPI without tracking
+● 130-131 FXF PR / Disputes Delivery, PRE; 132 FXF SCQ / Reconsignment / RTS;
+133-140 SCQ / COD issues (incorrect amount, incorrect check type, failed to pick up
+return check, payable to FedEx, change amount, COD to non-COD, check type change,
+when ready), template ServiceChange_COD; 141 FXF SCQ / Special Handling / Custom
+Delivery Window
+● 151-156 FXF PR / Distressed Shipment (Cross Pros, Lost, Misloaded, Misrouted, Other);
+152 Shortage in Transit; 157-158 FXO Complaint / Compliment; 159-160 FXF Complaint /
+Compliment; 161-162 FXA Complaint / Compliment; 163-165 FXF SCQ / Reconsignment
+(Change of Consignee, Dock Pickup, Relinquishment); 170-174 FXF SCQ / Special
+Handling (Guaranteed Delivery, Inside Delivery, Lift Gate, Notify Prior to Delivery, Other)
+● 177-190 Billing family: Query (APAC Billing_APAC, Invoice Adjustment Billing_CA, Duties
+and Taxes Billing_QDT, Cash Apps Billing_CA_CAPP), Request, Disputes Revenue
+Adjustment; FXG Billing mirrors (185-190); 191 FXE PR / Customer Support,
+SPSPackageResearch_CS; 192-196 Billing / Query issue types: Collections, Credit,
+Gateway, Invoicing, MCA Approval
+The doc-derived knowledge pack (CEBS_Application_Summary_for_Agent.txt) cites a CSV
+export of this table with 139 rows (2026-10-08).
+Planned and in-flight changes (VersionOne)
+Source: feature E-610660 (CEBS - Customer Location Classification Dispute Case type, status
+Build). Full story wording and acceptance criteria: doc 33.
+Current state: the case type Customer Location Classification Dispute is already in the Case
+Types rail of the application (list above) and its rules sit in branch
+EBS_CustLocClassificationDispute_Branch_PP_B3104702 (doc 11); the example cases are in
+doc 03.
+Story Status What it defines for the case type   B-3107474 Case Type Framework & Class Structure Done (implemented) Case type named Customer Location Classification Dispute within the base CEBS Pega architecture framework. Intake accepts FedEx Express and FedEx Ground shipments. The default and valid requestor type is Other-FedEx Ops Personnel. Mandatory intake fields:
+
+=== Page 9 ===
+Story Status What it defines for the case type   Tracking Number, Share ID, Current Classification (for example Residential or Commercial) and the recipient / delivery address (street lines, city, state or province, postal code, country); shipment data (ship date, service type) is not in scope. Missing or badly formatted mandatory fields stop case creation and return UI error indicators or API 400 Bad Request validation payloads. Base status transitions (New, Pending-Investigation, Resolved-Completed) and base audit trail logging on creation are initialized. B-3104702 Manual Case Creation - Customer Location Classification Dispute case - UI - Phase 1 Done (implemented) The case type is offered on manual case creation. Express and Ground, all countries, with a tracking number only (no creation without tracking number); Share ID is mandatory. The create screen shows requestor First Name, Last Name and Email (mandatory) and Phone No., and the recipient address (Address 1, 2 and 3, City, Country, Location ID). The user picks the address type to classify from a dropdown (Shipper Address, Recipient Address) and it is stored with the address submitted. Mandatory: Tracking Number, Share ID, Customer Classification, requestor details and address details. B-3108578 Share ID, Address Information and Classification Retrieval Ready for Build (planned) After the tracking number is entered, requester information is pre-filled from the logged-in user, and Share ID, Current
+
+=== Page 10 ===
+Story Status What it defines for the case type   Classification (read-only, side by side) and the address ("Address to be Classified", read-only) are retrieved from J-Track; when J-Track has no value the field stays editable. An Assign to Me button is in the footer. B-3106015 Resolve Case (Review with PMT) Funnel (planned) Resolution screen before finalizing, with mandatory Final Disposition (dropdown), Final Reclassification (dropdown) and Reason for Change (text or dropdown), saved to the case; resolution requires a valid reason and comments, and sets the status to Resolved with the resolution date. B-3107521 Case Routing Funnel (planned) Work queues Location Classification Dispute Level 1, 2 and 3; default routing to Level 1 (doc 06). B-3106013 Data Validation & Duplicate Case Check Logic Funnel (planned) Duplicate check on Share ID before creation (docs 08 and 12). B-3106017 Create Case API (DX API) Funnel (planned) Case creation through the DX API (doc 08). B-3106014 Downstream CED Integration (Callback API) Funnel (planned) Final disposition sent to CED on resolve (docs 19 and 09). B-3106020 CE Data Lake Publication Funnel (planned) Case events published to the CE Data Lake (docs 28 and 19). Data elements introduced for the case type (Share ID, Current Classification, address type,
+Final Disposition, Final Reclassification, Reason for Change): doc 26.
+Related reading
+● Business families behind the case types and the legacy volume baseline: doc 17. ● Work class catalog (78 FedEx-EBS-Work classes by operating company) and class
+inheritance: doc 25.
+● Status vocabulary (Pending- and Resolved-), case data structure and locking: doc 26. ● Catalog statistics (rows by case type, OpCo and product; bulk templates): doc 30. Bulk
+create process: doc 27.
+● Rulesets by operating company and case family: doc 29.
+
+=== Page 11 ===
+● Scope of work in flight for the Customer Location Classification Dispute case type (feature
+E-610660) and its stories: doc 33.

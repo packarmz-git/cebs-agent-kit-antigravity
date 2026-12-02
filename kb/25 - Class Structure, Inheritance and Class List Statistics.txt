@@ -1,0 +1,55 @@
+=== Page 1 ===
+25 - Class Structure, Inheritance and
+Class List Statistics
+How the application's classes are organized, how inheritance works, and what the class list
+holds (9,709 class names in the L1 DEV class list export).
+1. Inheritance rules
+● No Pega organization layer. The pattern is FedEx -> division -> unit. ● Pattern inheritance is the default. Directed inheritance is used only where FedEx classes
+connect to Pega platform classes.
+● Work (case) classes live under FedEx-EBS-Work (implementation) which specializes the
+framework class FedEx-FW-EBSFW-Work; reference data lives under
+FedEx-FW-EBSFW-Data or FedEx-EBS-Data; external contracts live under FedEx-Int-
+and FedEx-EBS-Int- (doc 29 has the matching ruleset placement).
+● Class group: FedEx-EBS-Work (work table EBS_Work). There is one class group for all
+work objects, not one per line of business, so every case type's work objects share one
+table.
+● Dynamic class referencing placeholder: FedEx-FW-EBSFW-Data-.
+2. Core class chain
+Class Inherits from Role   FedEx @baseclass Enterprise root FedEx-Data Data- Enterprise data classes FedEx-Int Int- Enterprise integration classes FedEx-FW FedEx Framework root FedEx-FW-EBSFW FedEx-FW EBS framework (common behavior) FedEx-FW-EBSFW-Work Work-Cover- Framework case class (GetRoutingInfo, ReopenDefaults, SLA expressions) FedEx-FW-EBSFW-Data Data- Framework data classes FedEx-FW-EBSFW-Int Int- Framework integration classes History-FedEx-FW-EBSFW-Work History-Work-Cover- Case history FedEx-EBS-Work FedEx-FW-EBSFW-Work Implementation case class (work pool) FedEx-EBS-Work-Shipment FedEx-EBS-Work Express (FXE) case family FedEx-EBS-Work-Shipment-Clearance FedEx-EBS-Work-Shipment Clearance
+
+=== Page 2 ===
+Class Inherits from Role   FedEx-EBS-Int Int- Implementation integration classes
+3. Work classes (FedEx-EBS-Work, 78 classes in the
+class list)
+Family Classes   Shipment (Express) Shipment, Shipment-Clearance, -COD, -Complaint, -Compliment, -Delivery, -DirectDistribution, -Dispatch, -ExpediteAlert, -InformationRequest, -PackageResearch (and PackageResearch-Ground), -RIN, -RPI, -ServiceChange, -UTL Ground Ground, Ground-Complaint, -Compliment, -Dispatch, -InformationRequest, -PackageResearch, -ServiceChange (and ServiceChange-FXGServiceChange), Ground-SmartPost, -SmartPost-Complaint, -SmartPost-Compliment, -SmartPost-PackageResearch; GroundPackageResearch Freight Freight, -Complaint, -Compliment, -PackageResearch, -ServiceChange General General, -Complaint, -Compliment Office Office, -Complaint, -Compliment Fulfillment Fulfillment, Fulfillment-Supplies Cross-family case types Billing, Claim, Claims, Clearance, InformationRequest, PackageResearch, CustLocClassificationDispute Work-adjacent classes BGProcess, Create, CreateNotificationTemplate, NotificationTemplates, Feedback, Survey, SatisfactionSurvey, ILM, and an Int family of 17 classes that model pickup and address request payloads (Address, ClientDetail, Dimensions, PickupAvailabilityRequest, TransactionDetail, UserDetail, Weight and others) Some of these classes (DemoCase, Test, SP_16_08_97) are leftovers from experiments. "Shipment" means Express in class names (doc 00).
+4. Data classes
+
+=== Page 3 ===
+● FedEx-EBS-Data (46 class names): Shipment (12), Ground (10), Freight (2) plus
+ActionToBeTakenNew, ApprovedNotificationTemplate(s), AssignmentDropdownValue,
+CaseNotesTranslation, CaseTypeSubCategory, CaseTypesList, Complaint, Country,
+CountryLanguageEnabler, DCC, DeliveryInstruction, Fraud, FraudRoutingList,
+InformationRequest, RPICountryFilter, RPIEligibilityCountries, ReasonCodeList, SLA,
+TNTCaseType.
+● FedEx-FW-EBSFW-Data (196 class names, the largest application data cluster):
+framework data such as CustomerInfo (caller, shipper, recipient), TrackInfo, CaseNotes,
+SingleScan, Country, Commodities, PriorityCases, Users, SLA21, RoutingLogic,
+SkilledRouting, SpecializedRouting, RoutingDepartments, notifications, bulk filters, scan
+auto-create, teams and worklists, recovery tasks.
+● FedEx-Data (310 class names): GetTrackData (113), Loc (28), Rsv (26), TNTDTracking
+(26), TNT (16), GenAICore (13), CNTY (11), LSSI (10), PackageType (9), Contracts (8),
+ServiceType (8), Currency (5) and singletons such as APILogger, AuthenticateAPPtoAPI,
+BIX, CountryBasedPrivileges, DefaultRoutingExceptions, GroundLocData,
+LogInterfaceDetails, OperatorAssignmentBucket, RoutingLocType, StationWorkQueues,
+TeamFilter.
+● Embedded data on a case: caller and alternate contact (CustomerInfo), TrackInfo
+(shipper, recipient, weight, values) and address pages (PegaData-Address); notes are a
+separate table loaded on demand (doc 26).
+5. Integration classes
+FedEx-Int- (1,690 class names) and FedEx-EBS-Int- (134) hold external contracts; the
+per-system breakdown is in doc 19 section 5.
+6. Class list statistics
+Top-level prefix Class names   FedEx 2,584 Embed 1,913 Data 1,505 History 1,343 Pega 983 Rule 282 CMIS 153 System 142 PegaAccel 125 Log 118 Code 70 Index 62 PegaSample 48 Work 44 PegaGadget 41 FedEx classes split into FedEx-Int 1,690,
+
+=== Page 4 ===
+Top-level prefix Class names   FedEx-Data 310, FedEx-FW 309 (of which FedEx-FW-EBSFW 307), FedEx-EBS 260 (Work 78, Int 134, Data 46) and a small number of utility and team sandbox classes.

@@ -1,0 +1,71 @@
+=== Page 1 ===
+19 - Integrations and External Systems
+Catalog
+Every external system CEBS publishes to, calls or is called by, with protocol, purpose and
+whether request/response payloads are written to the application logs. REST with Okta client
+credentials is the current standard for new work; JMS is being retired but still carries a large live
+catalog, so do not assume an existing JMS topic is gone and do not add new JMS. SOAP, EJB,
+FTP and plain HTTP(S) connections remain for specific systems.
+Rules and connectors inside the application are described in docs 06, 08, 09 and 10. API
+exposure is in doc 20. Authentication is in doc 21.
+1. CEBS publishes or sends to
+System Protocol What is sent Logged in application logs   ECDC (customer contact and interaction service) JMS All case updates to a JMS topic; also SOAP retrieve/create of contacts and interactions Yes EDW (enterprise data warehouse) JMS All case updates to a JMS topic (reporting feed) Yes NOI (Notification of Interest) JMS Case updates so scans stay in step in NOI Yes GBRS JMS Ground case updates Yes ENS (email notification) JMS Email requests to a JMS topic Yes ESS JMS Case data Yes DWS JMS Case data  iMADE JMS Case updates (the same system also calls the REST create-case API) Yes EDM (Enterprise Document Management) SOAP Upload of case attachments and correspondence No ECD (claims system) SOAP Create a claim case (doc 15, queue processor CreateClaimInECD) No C3 REST and SOAP Create or update a REST yes, SOAP no
+
+=== Page 2 ===
+System Protocol What is sent Logged in application logs   case in C3 CMCS, CMFC REST Case data  CMOD Data Archive Other Archiving of CEBS case data (doc 31) No DataLake Other Case data No FAAMIS, FAR FTP Reporting files (doc 31) No ROBOCALLS REST Case details for outbound calls
+2. CEBS calls for data or services
+System Protocol Purpose Logged   LSSI (location information) HTTP Location and admin-location lookups; FedEx-Data-LSSI ProcessLSSIServiceCall (doc 06, doc 10) Yes LIFE (facility view, search by ZIP code) REST, Okta_LIFE authentication profile, 30 s timeout Facility and ZIP lookups for routing (doc 10) Yes (LogAPIResponse) JTRAK (tracking) EJB Tracking number details; validates the tracking number No MBG SOAP Money-back guarantee waiver lookup (data page D_MBGWaiver, doc 14) No EDM REST Query case attachments Yes Okta Other Authentication tokens for service calls No LDAP Other Authorization and personnel lookup No FDSD EJB Dispatch information No ACTC (FARMS) REST Account information Yes Locs REST Location lookups  Product service REST Service type and package type lists  CNTY REST State and city from country and ZIP  Currency REST Currency list  TNT consignment REST Consignment details
+
+=== Page 3 ===
+System Protocol Purpose Logged   services (12-digit consignment number) and multi-consignment details FINDER HTTP(S) Transport van location  CMCC, ECSP REST Supporting lookups
+3. Systems that call CEBS (inbound)
+Caller Protocol Operation   iMADE, IFSS, ACM, DOSSIER, Supplies, IVR-US, Nuance virtual assistant, IVRC, Bridge, APIF-DSS Global, Robotics, FDMI, DPT, PCCTracking, CSO, VISA, CSVS-CEBS REST Create case WebSupport, AutoPay, AES Automation, eSIMS, iCage REST Get case details bre REST Update case Automation Anywhere REST Add notes to existing cases PCClient REST Add notes and tasks to existing cases EOPS HTTP(S) View an Express case from a tracking-number link Ftrack HTTP(S) View a Ground case from a tracking-number link These map to the CaseEBSAPI v1 endpoints in doc 08 and doc 20.
+4. Original service catalog (adoption roadmap
+systems)
+System Protocol at design time Used for Case types that use it   LDAP directory LDAP Personnel lookup Compliment / Complaint WSSO Single sign-on User authentication (doc 21) All ECDC contact and interaction services SOAP, token authentication Retrieve and create contacts and interactions All Tracking service (JTrack) EJB Retrieve tracking Address issue / correction
+
+=== Page 4 ===
+System Protocol at design time Used for Case types that use it   IFSS SOAP (FAST web service: validateRedirectToHold, createRTHCase) Shipment validation Address issue / correction EPP SOAP (accountPrivilegeInquiry, accountPreferenceInquiry), token authentication Account restrictions Address issue / correction AccountContact EJB (retrieveBusOrgInformation, SearchForSites, commodity / SIM codes) Shipper and recipient caller details; commodity category and code; business-org, alcohol, reroute, dry ice, SQE and ORM-D flags Address issue / correction, Shipment dialog CI (customer identification) Enterprise foundational service Customer identification  SIMS Web service Notify security (origins CERPS, GRD, DELIVERY, PublishToCASE) Delivery CNTY EJB (getCountryProfile, getAvailablePostals) Country list and postal validation Address issue, Compliment / Complaint, Shipment details dialog EDW JMS Post case information  LOCS EJB (lookupLocation) Location lookup Compliment / Complaint, Shipment details dialog PLEFS (product, service and location services) Enterprise foundational service Static product and location data; service and package list Shipment details dialog VACS Legacy Service and packaging  EDM SOAP, token authentication Document storage  NOI JMS Proactive case management  SHARE Token authentication Address validation, misdelivered-to; cage reason codes; customs currency New case, customs cases (customs paperwork, customs delay, duties and taxes) GRCC Web service Approval limit for a user Billing
+
+=== Page 5 ===
+System Protocol at design time Used for Case types that use it   PEARS Web service Processing and denial of invoice adjustments Billing RDT Web service Called when an invoice adjustment case is closed Billing Most of these started as EJB, SOAP or JMS and several have moved to REST; the protocol columns in sections 1-3 are the current view.
+5. Integration classes in the class list
+Class families that hold integration contracts (counts are class names in the class list export,
+doc 25): | Class family | Classes | Purpose | |---|---|---| | FedEx-Int-C3 | 304 | C3 account and
+contact services | | FedEx-Int-EDM | 178 | EDM SOAP, batch document ingestion | |
+FedEx-Int-FDSD | 111 | FDSD dispatch | | FedEx-Int-JTrack | 78 | Tracking | | FedEx-Int-CLMS |
+71 | CLMS | | FedEx-Int-Loc | 63 | Location search | | FedEx-Int-CMCS | 62 | CMCS | |
+FedEx-Int-ConnIFSS, FedEx-Int-Ifss | 61, 59 | IFSS | | FedEx-Int-LkpEntpCust | 56 | Enterprise
+customer lookup | | FedEx-Int-ACTC | 53 | ACTC account information | | FedEx-Int-TNT,
+FedEx-Int-TNTDomestic | 47, 31 | TNT | | FedEx-Int-ERA, FedEx-Int-Pears | 38, 33 | Invoice
+adjustment services | | FedEx-Int-TBT, FedEx-Int-GenAICore, FedEx-Int-ENS, FedEx-Int-CDAS,
+FedEx-Int-EPP, FedEx-Int-CNTY, FedEx-Int-IDEA | 26, 25, 23, 21, 21, 19, 18 | TBT, generative
+AI core services, ENS, CDAS, EPP, CNTY, IDEA | | FedEx-Int-OktaEPPToken,
+FedEx-Int-OktaFraudToken | 6, 6 | Okta token holders for EPP and Fraud (IDEA has its own
+Okta token class) | | FedEx-EBS-Int-IFSS, -Rsv, -FDSDHist, -FDSDSum, -DCCInteg, -EGPS,
+-Delegation, -ECCP | 30, 30, 16, 14, 8, 7, 6, 6 | Implementation-level interfaces | |
+FedEx-FW-EBSFW-Int | 99 | Framework integration pages (LIFE and others) | Also named:
+OracleAR (AR invoice), RoboCalls, Fraud, EDU, EDD, ACCOPS, Address, Currency,
+PackageType, ServiceType, GetLocID.
+6. Planned or future integrations
+TBT (Intercept) and QA-Dock; a shipment domain service for proactive scan subscriptions (doc
+28).
+7. Planned and in-flight changes (VersionOne)
+Sources: feature E-610660 (Customer Location Classification Dispute case type). Full story
+wording and acceptance criteria: doc 33. | System | Direction | Story and status | What is
+planned | |---|---|---|---| | J-Track (tracking service, JTrack in section 4) | CEBS reads |
+B-3108578, Ready for Build | Share ID, Current Classification and the address to be classified
+are retrieved for the tracking number when a case is created from the UI; when J-Track has
+
+=== Page 6 ===
+none, the user enters them. | | CED | CEBS sends (callback API, outbound) | B-3106014,
+Funnel | On resolve CEBS sends the final disposition to CED: Case ID, Share ID, Final
+Disposition, Final Reclassification and Reason. A success response is recorded as successful
+synchronization; a failure is captured, logged and retried automatically through a queue, and the
+case does not show CED as updated; the integration event and outcome go to the audit trail. | |
+CE Data Lake / event streaming | CEBS publishes | B-3106020, Funnel | Events Case_Created,
+Case_Status_Changed and Case_Resolved for Customer Location Classification Dispute
+(Express and Ground, all countries), with case metadata, timestamps, Share ID, OpCo, Country
+and turnaround metrics, meeting CEBS performance, payload schema and security / encryption
+standards (doc 28). | | DX API consumers | Inbound | B-3106017, Funnel | Create case through
+the DX API with duplicate and authentication handling (doc 08). |

@@ -1,0 +1,314 @@
+=== Page 1 ===
+13 - EBS Manager Portal UI Layout,
+Navigation, Case View and New Case
+Form
+Environment: L1 DEV, CEBS P24.1, portal EBSManagerPortal (harness
+Data-Portal.EBSManager, ruleset EBS:03-01-01), as of 2026-10-09. Example cases are DEV
+data and are cited only as examples of behavior.
+1. Header
+● FedEx logo and title CEBS P24.1. ● Get Next Work button (tooltip "Get Next Case"): pulls the next case from the operator's
+queues.
+● Search box: a plain text box (case ID / tracking number) with no scope dropdown. ● Availability toggle: Available / Unavailable. ● Info icon: opens a SharePoint popup "Case EBS Training Documents" (Case Enterprise
+Business Service Engagement Hub); training questions go to CEBSTraining@fedex.com.
+● Notifications bell with a red badge showing the unread count. ● Profile menu (operator initials): ● Switch apps: EBS:PegaPioneers_Future, EBS:SysTeamImprovements,
+EBS:PegaPioneers_Latest, EBS:GroundOps App Ver -01.04.01, EBS:ViewOnly App Ver
+-01.04.04 (list depends on the operator's access groups).
+● Switch portal: EBS Administrator, EBSDevOpsPortal, EBS Manager, EBS Front Office,
+EBS Back Office.
+● Notification preferences, Profile, Log off. ● The portal allows 7 open tabs in the work area; opening more is refused until tabs are
+closed.
+● Work-area tabs: My Work (landing), Dashboard, Reports, Item Details, Bulk Processing,
+New Case, individual case tabs (C-nnnnn).
+2. Left navigation rail
+Create case, Dashboard, My Work, My Teams, My Members, Privileges, Reports, Fraud &
+Security, Tags, Bulk Actions, RPI Countries, Admin Menu, PMT Menu, Archive Request,
+Following, Recents.
+3. Dashboard
+Two collapsible widgets: ● My Case Metrics with filters CaseType, SubCategory and "during" (default Today). ● My Assignments (details in section 15).
+
+=== Page 2 ===
+4. My Work (landing page)
+● Welcome banner with the count of cases to work. ● Sub-tabs: My Worklist, Team's Worklist, Team's Unassigned Work, Team's Assigned
+Work. Team's Worklist shows a Teams dropdown above the same grid as My Worklist;
+Team's Unassigned Work and Team's Assigned Work each show a Teams dropdown.
+● Status buttons: Open, Pending, Pending - Auto Resolve, Escalated To Me, Escalated
+By Me, Awaiting-Approval.
+● Counters: Open and Overdue. ● Grid toolbar: results count, Fields (column chooser), Density, Personalized view,
+Keyboard, Export.
+● Default sort: Case ID descending. ● Columns include: Urgency, Case Alert, Tracking #, Case ID, Case type, Sub Category,
+Pseudo Name, Update Action (values such as ATTACH; / UPD;), Age, Escalation Level,
+POD, Ownership, Task SLA, Case Goal, Case Deadline, Customer Contact SLA,
+Destination ID, MI/Non-MI, STAT 14, Intervention Action, and more via Fields.
+5. Reports
+● Buttons Add report, Add category; checkboxes Charts / Summaries / Lists; Recent vs
+All reports; search box.
+● Categories (report counts): Adaptive Decisioning 9, Analyze Performance 8, Analyze
+Quality 2, Case Metrics 14, Hidden 2, Interaction History 0, Location Statistics 8, Monitor
+Assignments 2, Monitor Processes 2, Monitoring Statistics 0, Prediction Monitoring 0,
+Team Statistics 8.
+● Reports (page 1): CaseTranslationReport, Case Note Summary Report, RTH Cases
+Report, Ground Disputes Delivery Resolved Cases Last 7 days, Ground Task Rating,
+Ground Task Rating For All Locations, Clearance Activities Report, Assigned/Open
+Primary Cases, Assigned/Open Secondary Cases, Backlog Primary Cases, Backlog
+Secondary Cases, Case SLA (Primary) Report, Claim Pending Resolve, Claims Failed
+Cases Report, Clearance Case Report by Country and Date Time, Country Level
+Escalation Report, Ground Reopened Cases, Recovery Task Report, Resolved Cases by
+Teams (Last 1 Week), Resolved Cases by me (Last 1 week), SpS Cases Report, SpS
+Task Report, Task Escalation Report, Task SLA (Secondary) Report, Team Audit Report,
+Teams Escalation Setup, Teams Report, Unassigned Drill Down, Unassigned Primary
+Cases, Unassigned Secondary Cases.
+● Reports (page 2): My Resolved Cases, Resolved Cases by Country, Customer Contact
+Committed Cases, Customer Contact SLA Report, EBSProducts, Pega ADM model
+reports (Bayesian / Gradient boosting feature importance, Latest feature finder analysis,
+Models Inactive / Active Predictors Overview, ADM predictor importance (+ chart),
+Adaptive Models Performance Overview, Adaptive Models Overview), Case Status Per
+User, List Of Processes Entered By Operator, List Of Processes Resolved By The Current
+Operator, Assigned Tasks, Case Volume, Performance Detail For Callback Commitment,
+Time Per Stage, Timeliness by operator and work type for my work group, Timeliness by
+work queue, VISA Caged Cases vs Case Queue Report.
+● Example prompt - Customer Contact SLA Report: Team* (required), Case Type (default
+
+=== Page 3 ===
+ALL), From / To Resolved Date, Submit. ● Item Details tab: report drill-down with Edit report and Actions; columns Label, Case ID,
+Entered on, Case status.
+6. Bulk Processing (Bulk Actions)
+● Filter grid: Filter Property, Condition, Filter Value. Conditions: Is Equal To, Is Not Equal To,
+Is null, Is not null.
+● Buttons: + Add Filter, Filter Cases, Save Filter. ● Dropdowns: Select Action (Transfer, Resolve) and Select Filter (saved filters). ● Bulk actions are processed in the background by queue processors (doc 09).
+7. New Case screen (case creation form)
+● Tracking # box with Search; Create Case Without Tracking Number toggle; OpCo is
+set from the tracking number (e.g. Express); buttons PPOD Image and FINDER.
+● Requestor Details: requestor type (Shipper, Recipient, Other), Caller Type dropdown,
+First/Last Name, Phone, Phone Extension, Email, alternate contact name/phone/email,
+Incoming Channel.
+● Case Form: MI vs Non-MI, Case Type, Sub Category, ThirdParty Location Type (appears
+when Caller Type = Third Party), Officer/Director Request checkbox.
+● Customer Notifications: Preferred Channel, Contact Name, Country, Language
+(appears after Country), Contact Email, Confirm Contact Email, Add Attachment.
+● Shipment/commodity fields: Commodity Category and Code, Model, Part, Pickup and
+Serial Numbers, Customer Ref#, Content and Exterior Description, Merchandise Value,
+Currency, Manufacturer, Scheduled Delivery Date.
+● Right panel (Case Information): tabs Existing Cases (existing cases on the same
+tracking number, paged), Case Notes, Shipment Profile, Shipper Info, Recipient Info. Tabs
+show warning triangles when required content is missing.
+● Footer: Cancel, Shipment Owner (FedEx), Assign To Me toggle, Submit. ● Required fields: Case Requestor (requestor type), First Name, Last Name, Phone #,
+Caller Type, Case Type, Sub Category, ThirdParty Location Type (when Third Party),
+Preferred Channel, Contact Name, Country, Language, Contact Email, Confirm Contact
+Email.
+● Validation: Submit shows inline messages such as "Case Requestor - Caller Type cannot
+be blank". Selecting Third Party makes ThirdParty Location Type required; selecting
+Country makes Language required.
+● Additional required content: the Case Notes tab has a required note box (and a Priority
+Yes/No option, default No); the Shipment Profile tab requires Package Type (e.g. FedEx
+BOX). Other Shipment Profile values (Service Type, Ship Date, Pieces, Weight, Bill-to
+Account, Special Handling codes) and Shipper / Recipient Info prefill from the tracking
+number.
+● Language is required, but its error message appears only when the form is scrolled
+down; with it blank, Submit appears to do nothing.
+● Submit is slow in DEV (about 15-20 seconds of server time for validation and create,
+longer end-to-end); the screen refreshes only when processing completes. Rule
+sequence: doc 14.
+
+=== Page 4 ===
+8. Case view
+8.1 Header bar
+Case type and ID, status badge (e.g. Pending-Research), SLA banner (e.g. "Customer Contact
+SLA: the deadline"); buttons PPOD Image, FINDER, Navi, eOps, Existing Cases (popup,
+paged list of cases on the tracking number), Case Summary, Actions.
+8.2 Collapsible summary panel (columns)
+● SHIPMENT PROFILE: Tracking #, Ship Date, Weight, # of Pieces, Service Type (e.g.
+PRIORITY_OVERNIGHT), Opco, POD, MBG Waiver, "Do Not Auto Resolve on Scan".
+● CASE DETAILS: Case type, Subcategory, Cust. Notification SLA, Case Goal SLA, Case
+Deadline SLA, Case Creation Type, Case Alert, SLA Type (e.g. Reactive), Case Creation
+(date, channel e.g. Manual), Officer/Director Request, O/D Name.
+● SHIPPER INFO and RECIPIENT INFO: Account #, Name, Company, Address, City,
+ST/PR, Postal Code, Country, Phone, Email, Location ID.
+● REQUESTOR INFO: Account #, Requestor Type, Name, Phone #, Phone Extension,
+Email, ThirdParty Location Type.
+● CUSTOMER NOTIFICATIONS: Preferred Channel, Contact Name, Contact Email,
+Language, Country.
+8.3 Work area
+● Assignment form (Research assignment): Notification Logs grid (Date/Time, Employee
+Name, Employee #, Ownership, Type, Channel, Reason, Result, View Details, Contact
+Type, Name, Next Notification Due Date), Log Customer Contact +, buttons Cancel /
+Save / Submit. Example: outbound email, reason Research, result Case Assigned.
+● After Move to Pending: the work area shows an Assignments grid (Task, Assigned to,
+Task Status, Next Escalation Availability, Action, View all) with an Unpend button on the
+Research assignment.
+● Case Notes: Post box, Saved Case Notes, Pulse-style feed with Comment / Like. ● Case Audit tabs: Audit (History, Narrative), Scan History, Escalation History (Time,
+Task Name, Initiated By, Escalated By, Level, Escalated To, Reason, Comments, Status),
+Recovery Task Information.
+● History is paged (2 pages for a new case) and includes SLA entries by Agent
+System-Queue-ServiceLevel.ProcessEvent ("Executing SLA action DataTransform",
+"Goal/Deadline time reached for assignment to complete task"),
+correspondence/attachment entries, "Case creation completed using New Case screen"
+and "Requestor has chosen Email communications".
+8.4 Right column
+Refresh Attachments; Attachments (Add Attachment); Participants (Owner); Assignments. No
+case lifecycle (stage) bar is shown in this portal harness.
+
+=== Page 5 ===
+8.5 Defaults on a new case (example case C-79646, Package Research
+/ Delivery Issue, Express)
+Owner = the creating operator when Assign To Me is on; current assignment Primary
+(Research); status Pending-Research; SLA type Reactive.
+9. Actions menu
+9.1 Open Package Research case
+Refresh, Move to Pending, Update Shipper/Recipient Details, Update Shipment Profile, Update
+Requestor Details, Update Claim Summary, Transfer, Create tasks, Update Preferred Channel,
+Send Email/Text, Adjust SLA, Pseudo Name, Follow, Tags, Notifications, Print. These are the
+assignment actions; the case-level Actions menu in the case header is shorter (Refresh,
+Research, Create tasks, Follow, Tags, Notifications, Print) and the assignment-level menu is
+reached by clicking Work Case on the assignment row (doc 07 section 4.1, doc 16 section 3).
+No Resolve or Close entry appears (resolution goes through the Resolve assignment or
+background processing; doc 15).
+9.2 After Move to Pending
+Move to Pending executes immediately with no confirmation. The menu then shows: Refresh,
+Research, Transfer, Create tasks, Follow, Tags, Notifications, Print. An Unpend button appears
+in the Assignments panel.
+9.3 Resolved case (example case C-79604, Clearance,
+Resolved-Completed)
+● Red RESOLVED-COMPLETED badge; banner such as "Duplicate Tracking Number"; no
+PPOD Image button.
+● Extra fields: Reopen count (4 on this case), Issue Type, Case Resolution date. ● Assignments panel: "No work assigned". ● Actions menu: Refresh, Follow, Tags, Notifications, Print only. Reopen is not offered on
+this case (reopen count 4): the menu is decided by the when rule ShowReopenItem
+(EBSFW 03-52-01), whose count condition compares the reopen count with the setting
+EBSFW ReopenLimit (30), so its other conditions decide here. Resolved cases that pass
+the rule show Refresh, Reopen, Follow, Tags, Notifications, Print. Reopen also requires
+privilege WorkReopen (docs 07, 16).
+10. Resolve and Research assignment form
+● The Research assignment form (Notification Logs grid with "Log Customer Contact +",
+Cancel / Save / Submit) is the work area for a case in Pending-Research. A customer
+contact commitment must be logged before Submit.
+● Notification Log result options: Bad Contact, Email, Invalid/Wrong Number, Line Busy,
+No Answer, No Customer Contact Attempted, No Customer Contact Required, Social
+
+=== Page 6 ===
+Media, Spoke To, Voice Mail. Type (OutBound), Channel (Phone), Reason (Research /
+Commitment) and Contact Type (Shipper / Recipient / Third Party) are also selected.
+● After Submit the case is Pending-Resolve and the Resolution form appears (Resolution
+Action, Cause, Cause Detail, Description, Resolution Status, Auto Resolve checkbox).
+Full behavior and rule sequence: doc 16.
+11. Create case (left rail entry)
+● Opens the New Case entry screen: a tracking number search box, a Create Without
+Tracking Number option, a Shipment Owner selector, an Assign To Me toggle and a
+Submit button.
+● Searching a tracking number prefills OpCo and the shipment, shipper and recipient data;
+the full form is described in section 7 and the create sequence in doc 14.
+12. My Teams
+● Header "Teams" with: Team Search box and Find button, a Team dropdown, Add team
+and Upload Team buttons.
+● Team cards show the team name with Managed by, OpCo, Country and Department. ● Example teams: Unassigned (the primary team), Admin Team, Super Troopers.
+13. My Members
+● A Member Search box for finding operators.
+14. Privileges page ("FedEx Privileges")
+● Buttons + Assign Privileges and Delete Selected. ● Grid columns: User ID, User name, Privileges, Application, Team. ● Privilege names and their role in the application: doc 07 section 6.
+15. Dashboard > My Assignments
+● Filters: Case type, Sub Category, Date. ● Donut charts: My Open Assignments by status (for example Pending-Research,
+Pending-Resolve, Pending-AutoResolve) and My Resolved Cases by case type.
+● Links to the My Teams reports.
+16. Fraud & Security
+● A Routing Table of address / account entries. Columns: Address Line 1, Address Line 2,
+Postal Code, City, State, Country, Account Number. Buttons Export and Import.
+● A privilege named FraudAndSecurity exists (doc 07).
+17. Tags
+
+=== Page 7 ===
+● A search box and three views: Recently added, Most used, Recently viewed, with a Me
+/ Anyone selector.
+18. Bulk Actions
+● Banner: "Uploading macros and screen scraping is prohibited in this application. Only
+upload approved template".
+● Actions offered: Add Case Notes in Bulk; Assign unassigned cases to me; Auto Resolve
+Upon Receipt of Scans; Create bulk cases; Reassign/Transfer cases between team
+members; Reopen cases resolved by my team; Resolve Cases From Excel; Resolve
+cases owned by my team; Resolve tasks owned by my team; Update case notes by
+tracking number; Update cases owned by my team; Update Clearance Logs; Update
+Pseudo Name; Update User Notification Preferences; Update Outbound Notifications
+Records.
+● Each action uses three steps: Download Template, Edit in Excel, Upload. ● Advanced leads to the Bulk Processing filter grid (section 6). ● Bulk work is processed in the background by queue processors (doc 09).
+19. RPI Countries
+● Opens an Eligibility Actions page.
+20. Admin Menu
+● Entries: Create FedEx Queues and Create TNT Queues. ● Work queue maintenance: a Work Queue type dropdown, a Work Queue Search box
+and an Add New Work Queue button.
+21. PMT Menu
+● Entries: External Case Status, Create TNT Queues, Create / Update Work Queues,
+Create Case Type Routing, SLA Configuration, Resolution Cause Details.
+22. SLA Configuration page (PMT Menu)
+● An SLA table editor with Export and + Add item, paged (about 13 pages). ● Columns: OpCo, Case Type, SubCategory, CaseCategory, CaseGoal, CaseDeadline,
+CallBack SLA, Task SLA, L1, L2, L3, L4.
+● Sample row: Express / Billing / ALL with CaseGoal 1620, CaseDeadline 1620, Task SLA
+480, L1 60, L2-L4 240.
+● A Change History grid below the table records each change: operator, description,
+OpCo, case type, SubCategory, category and timestamp.
+● Related data and calculation: docs 04 and 10 (the SLA21 table).
+23. Archive Request
+
+=== Page 8 ===
+● Page "Request Archive Case Information". Search By is required, with options Tracking
+Number, Case ID, Both. A privilege named Archive Request Privilege exists (doc 07).
+24. Following
+● Lists the cases the operator follows (the left area also has a Following panel).
+25. Reports detail
+● Case Metrics reports: CaseTranslationReport, Case Note Summary Report, RTH Cases
+Report, Clearance Activities Report, Claim Pending Resolve, Clearance Case Report by
+Country and Date Time, Recovery Task Report, Resolved Cases by Teams (Last 1
+Week), Resolved Cases by me (Last 1 week), SpS Cases Report, SpS Task Report, Case
+Volume, Time Per Stage, VISA Caged Cases vs Case Queue Report.
+● Team Statistics reports: Case SLA (Primary) Report, Country Level Escalation Report,
+Task Escalation Report, Task SLA (Secondary) Report, Team Audit Report, Teams
+Escalation Setup, Teams Report, Customer Contact SLA Report.
+● Monitor Assignments reports: Timeliness by operator and work type for my work group;
+Timeliness by work queue.
+● Case Volume report: a line chart by creation date plus a table grouped by case type. ● Case SLA (Primary) Report prompt: Team* (required), Case Type (ALL), From / To
+Resolved Date, Submit.
+26. Planned and in-flight changes (VersionOne)
+Sources: features E-597980 (New Auto Assign Skills, Build), E-469521 (My Teams Country
+Filter Feature, Funnel) and E-610660 (Customer Location Classification Dispute case type,
+Build). Full story wording and acceptance criteria: doc 33.
+26.1 Team Assignment table - New Auto Assign Skills (E-597980)
+● Agents and skills (B-2950191, Done): the Team Assignment page looks up the Auto
+Assign table for the Agent and Skill columns. The Available / Unavailable toggle behaves
+as in production.
+● Columns (B-2950191, Done): Hourly Counter, Daily Counter, Total Counter, Capacity
+Percentage, Current Priority, Limits On/Off. The Hourly, Daily and Total Limit
+denominators come from Auto Assign Setup.
+● Numerators (B-3109564 and B-2950198, Done): increment on assignment by auto
+assign, Assign to Me and Transfer; the dashboard shows the new values; Total Percent is
+Total divided by Total Limit (0% to 100%).
+● Reset (B-2950201, Done): hourly and daily values show 0 after the hour and the day turn
+over.
+● Limits toggle (B-2950239, Done): Limits shown as a toggle in the New Auto-Assign Skill
+Table; Make All Available switches Limits on; Make All Unavailable switches Limits off; OK
+saves; Cancel reverts.
+● In build (B-3084764): Capacity Percentage = Total Open Work / Total Limit x 100;
+Current Priority increments on assignment of a priority case and decrements on resolve.
+
+=== Page 9 ===
+● Ready for Build (B-2950253): a team summary with Total Team Unassigned (cases +
+tasks on the team's unassigned worklist), Team Available (number of available agents)
+and team totals of the table; the table refreshes on initial load or when the refresh button
+is selected, and otherwise stays static.
+● Funnel (B-2950247): with Limits turned off for an agent the Hourly, Daily and Total Limit
+all become 500; turning Limits on restores the previous values and triggers a
+re-evaluation of assignment eligibility; the Limits On/Off status is shown per agent.
+● Routing and background behavior: docs 06 section 10 and 09 section 8.
+26.2 My Teams page (E-469521, B-3052315, Ready for Test)
+● In the Advanced Filters section the Filter Cases dropdown is removed and a heading
+named Child Queues is shown with the existing Child Queue dropdown options available.
+26.3 New Case form for Customer Location Classification Dispute
+(E-610660)
+● Implemented (B-3104702, Done): the case type is selectable; requestor First Name,
+Last Name and Email (mandatory) and Phone No.; recipient address Address 1-3, City,
+Country and Location ID; Address Type dropdown (Shipper Address, Recipient Address);
+Tracking Number, Share ID, Customer Classification, requestor and address details are
+mandatory; tracking number only.
+● Ready for Build (B-3108578): after the tracking number is entered, requester information
+is pre-filled from the logged-in user, and Share ID, Current Classification and "Address to
+be Classified" are filled from J-Track as read-only values (editable when J-Track has
+none); an Assign to Me button is in the footer.
+● Funnel (B-3107521): Assign to Me is not selected by default; without it the case goes to
+the Location Classification Dispute Level 1 queue (doc 06 section 10.1).
+● Duplicate Share ID on submit shows a warning dialog with the existing Case ID and
+assignee, or the previous case and its final disposition (B-3106013, Funnel; doc 08).

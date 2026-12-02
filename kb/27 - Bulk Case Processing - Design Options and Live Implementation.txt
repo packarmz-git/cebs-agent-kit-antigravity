@@ -1,0 +1,58 @@
+=== Page 1 ===
+27 - Bulk Case Processing - Design
+Options and Live Implementation
+Bulk create lets a user upload an Excel or CSV file and create many cases at once. This doc
+gives the design that governs it and where it lives in the running application (queue processors
+in doc 09, templates in doc 30, portal screens in doc 13).
+1. Design principles
+● A dedicated tracking case type (BulkProcessing) records every bulk request. Benefits:
+several batches and uploads can be shown in one list with a status to users and the
+systems team; a run can be started manually later; it helps debugging; the user can
+cancel a job.
+● A separate work pool and table keep bulk processing from interfering with regular
+business case types.
+● A scheduled agent is maintained for periodic purging. ● Both options accept MS Excel and CSV files.
+2. Common upload steps
+1. Select Bulk Create. 2. Upload a pre-populated file. Several people must be able to upload files with the same
+name, and one user's file must never overwrite another's.
+3. Validate the format against the template and mandatory fields. On any mandatory error,
+show a clear description to the user and stop.
+4. Create the tracking case with the file attached and collect the FedEx ID of the user. 5. Show the tracking case in a list with a status; the user can see all historical upload
+requests.
+6. Send an email and a bell notification with the case ID to confirm. 7. The user can navigate away, then return to the bulk upload landing page to check on
+running jobs.
+3. Option 1 - batch processing (queue processor)
+● Set up and start a queue processor for background processing; change the default thread
+count for horizontal scaling.
+● Process the file and create cases right away, update the tracking case status (for example
+in progress, 30% done) and finally complete it.
+● On completion, email a detail report and send a bell notification. ● Pros: suited to large volumes (about 10,000 cases) and can be tuned over several
+batches on several servers. Cons: for a scheduled batch the user waits until the batch
+window.
+
+=== Page 2 ===
+4. Option 2 - straight-through processing (scheduled
+agent)
+● A scheduled agent (for example nightly or when server load is light, on dedicated nodes)
+processes all open BulkProcessing cases; several agents can run on several nodes;
+cases are locked while processing for data integrity.
+● Status and completion messages are the same as in option 1. ● Pros: minimal wait for small volumes (about 1,000 cases) and no waiting for a window.
+Cons: pressure on servers for large data (about 50,000 rows) and harder load distribution.
+5. Common to both
+Both run in the background so users can do other work, use dedicated nodes so the user
+experience is unaffected, send a detail report, and can be run manually by the systems team.
+6. Live implementation
+● Queue processors (doc 09): BulkCreateCase (52 broken items in L1 DEV),
+BulkCreateAPICases, BulkAssignCases, BulkReOpenCases,
+BulkResolveCasesFromExcel, BulkResolveTeamsCases, ResolveBulkCases,
+BulkUpdateCasesForCaseNotes, BulkTaskSubmitApproval, BulkDCCUpload,
+ConvertPreventToCPWFromExcel, ReassignTransferCasesBwTeam. Background
+processing uses queue processors, which is the option 1 pattern.
+● Service File rules BulkUpload and BulkTeamCreation (doc 08). ● Templates: BulkCreateTemplate names are stored per row in the case type data type, with
+a separate MI template (mostly named with an "_MI" suffix) when HasMIOption is Both or
+MI Only (doc 30).
+● Bulk actions in the portal: Add Case Notes in Bulk; Assign unassigned cases to me; Auto
+Resolve Upon Receipt of Scans; Create bulk cases; Reassign/Transfer cases between
+team members; Reopen (doc 13). Bulk reopen is limited to 3-7 records (doc 05).
+● Purge and cleanup job schedulers: PurgeArchivedCases, PurgeCallLogs,
+ClearOlderDBData (doc 09).

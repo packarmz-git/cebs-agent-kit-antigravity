@@ -1,0 +1,84 @@
+=== Page 1 ===
+34 - Oracle Schema and Class-to-Table Map
+Live L1 Oracle metadata for CEBS physical tables. Captured 2026-11-05 ~16:35 ET
+(America/New_York) via tools\Gather-DbMap.ps1 / Db-Query.ps1 (metadata-only, no
+business rows). Never Prod. Complements [KB-22] (hosting/topology), [KB-25] (class
+structure), [KB-10] (SLA21 business keys), [KB-26] (case data model / notes).
+1. Purpose
+● Agents use this map when writing Db-Query SQL so class names resolve to real Oracle
+tables and schemas. Product docs still say PegaRules / PegaData ([KB-22]); live L1 uses
+CASEEBS_* schema names — treat that product wording as outdated for L1.
+● Class group FedEx-EBS-Work shares one work table (EBS_WORK), matching [KB-25].
+2. L1 environment identity
+Field Value   DB_NAME CEBS_SB_56_DOTCOM SERVICE_NAME CEBS_SB_56_S1.ute.iaas.fedex.com SERVER_HOST u1007804 Mode Read-only metadata; Db-Query credentials; one username masked as *** in gather output
+3. Schema inventory (all_users match PEGA|EBS|FEDEX|CASE|RULES|DATA)
+● App / deploy: CASEEBS_ADMIN_APP, CASEEBS_BASE_APP, CASEEBS_CMOD_APP,
+CASEEBS_DATAPUMP_APP, CASEEBS_DEPLOY_APP.
+● Data: CASEEBS_DATA_SCHEMA, CASEEBS_DATA2_SCHEMA (+
+CASEEBS_DATA2_SCHEMA_BKP_5DEC2025), CASEEBS_DATA3_SCHEMA,
+CASEEBS_DATAS1_SCHEMA, CASEEBS_TMPDATA_SCHEMA,
+CASEEBS_TMPDATA2_SCHEMA.
+● Rules: CASEEBS_RULES23_SCHEMA, CASEEBS_RULES24_SCHEMA (+
+CASEEBS_RULES24_SCHEMA_BKP_26NOV2025), CASEEBS_RULES2414_SCHEMA,
+CASEEBS_RULESS1_SCHEMA.
+● Other: MDDATA, ORDDATA, USR_CEBS3534799, plus one masked username (***).
+● Assumption (not proven by JDBC config in this gather): L1 app data that needs
+OperatorAssignmentBucket is CASEEBS_DATA3_SCHEMA — only schema with that table;
+also the richest AutoAssign and EBS_WORK column set. Prefer qualifying as
+CASEEBS_DATA3_SCHEMA.<table> when the unqualified name is ambiguous.
+
+=== Page 2 ===
+4. Class → physical table → schema map
+Class Physical table Present in (live L1) Notes   FedEx-EBS-Work (class group) EBS_WORK DATA_SCHEMA, DATA2 (+ BKP), DATA3 PK PC_FEDEX_EBS_WORK_01F7D_PK; DATA3 271 cols vs 265 on DATA2/DATA_SCHEMA FedEx-FW-EBSFW-Work PC_FEDEX_FW_EBSFW_WORK DATA2 (+ BKP) Listed under DATA2 only in this gather (03-tables capped at 2000); do not claim DATA3; column describe not gathered FedEx-FW-EBSFW-Data-AutoAssign PR_FEDEX_FW_EBSFW_DATA_AUTOASS DATA_SCHEMA, DATA2 (+ BKP), DATA3 PK on TEAMNAME (PR_FEDEX_FW_EBSFW_DATEFAE7E_PK) FedEx-Data-OperatorAssignmentBucket PR_FEDEX_DATA_OPERATORASSIGNME DATA3 only PK (OPERATOR_ID, TIME_BUCKET) = PK_FEDEX_OP_ASSIGN FedEx-EBS-Data-CaseNotes / CaseNotesTranslation family PR_FEDEX_EBS_DATA_CASENOTESTRA DATA_SCHEMA, DATA2 (+ BKP), DATA3 Column describe not gathered (06-columns MaxRows 2000) FedEx-FW-EBSFW-Data-SLA21 PR_FEDEX_FW_EBSFW_DATA_SLA21 DATA_SCHEMA, DATA2 (+ BKP), DATA3 Physical types unverified here; business keys/columns still from [KB-10] Rule lookup PR4_RULE, PR4_RULE_VW RULES23, RULES2414, RULES24 (+ BKP), RULESS1 Both are TABLEs (04-views returned 0 rows) Assignments PC_ASSIGN_WORKLIST, PC_ASSIGN_WORKBASKET DATA2 (and BKP) in tables dump Other schemas not fully listed past MaxRows cap
+Also present (not full class maps): EBS_WORK1, EBS_WORK_TEST_REV,
+EBS_FEDEX_EBS_WORK_FREIGHT, PC_WORK, PC_FLAUDIT_FEDEX_EBS_WORK, various
+PC_HISTORY_FEDEX_EBS_WORK_* history tables.
+5. EBS_WORK key columns (verified describe)
+● Shared across DATA_SCHEMA / DATA2 / DATA3 (nullable unless noted): PZINSKEY (N),
+PYID, PXINSNAME, PXOBJCLASS, PYSTATUSWORK, CASEOWNER, TRACKINGNUMBER,
+CURRENTPRIMARYWORKBASKET, ACTTYPE, SUBCAT, PRIMARYCOUNTRYCODE,
+GROUPNUMBER, ORDERNUMBER, EXTERNALCASEID, CONSIGNMENTNUMBER,
+PXCREATEDATETIME, PXUPDATEDATETIME.
+● DATA3-only extras (vs DATA2/DATA_SCHEMA): ASSOCTRACKNUM, CAUSE,
+CAUSEDETAIL, DELIVERYDATE_1, PXREFOBJECTKEY, SHAREID.
+● Column counts: DATA3 = 271; DATA2 and DATA_SCHEMA = 265; DATA2 BKP = 264.
+
+=== Page 3 ===
+6. AutoAssign and OperatorAssignmentBucket
+● PR_FEDEX_FW_EBSFW_DATA_AUTOASS: TEAMNAME (N), AUTOASSIGN (Y) on all three
+data schemas. DATA3 also has ASSIGNBY, AALASTQUEUEDAT, AALASTRUNSTARTEDAT,
+AALASTRUNENDEDAT.
+● PR_FEDEX_DATA_OPERATORASSIGNME (DATA3 only): standard px*/py*/pz* plus
+OPERATOR_ID (N), TIME_BUCKET (N), ASSIGNMENT_COUNT (N). Indexes include
+IDX_FEDEX_OP_BUCKET_TIME on TIME_BUCKET; unique PK on (OPERATOR_ID,
+TIME_BUCKET).
+7. Rules tables and agent query guidance
+● Prefer CASEEBS_RULES24_SCHEMA or CASEEBS_RULES2414_SCHEMA for Infinity
+24.1.4 rule SQL — verify which JDBC datasource the L1 app uses before writing rules
+queries. Describe of pr4_rule_vw shows pzInsKey (N) and usual rule columns across rules
+schemas.
+● Prefer CASEEBS_DATA3_SCHEMA.<table> for app-data lookups when OperatorAssign /
+richer AutoAssign / DATA3-only EBS_WORK columns matter.
+● Never invent table names. Never Prod. Metadata-only unless a separate approved
+read needs specific keys (and still not Prod).
+● Example pattern: SELECT pyid, pystatuswork, trackingnumber FROM
+CASEEBS_DATA3_SCHEMA.EBS_WORK WHERE pyid = :id (read-only via Db-Query).
+8. Correction vs product KB-22
+● [KB-22] documents Oracle with product schemas PegaRules (rules) and PegaData
+(case/reference). Live L1 schemas are CASEEBS_RULES* and CASEEBS_DATA* as listed
+above. Keep [KB-22] for topology/HA/DR; use this doc for physical names on L1.
+
+=== Page 4 ===
+9. Gaps and how to refresh
+● 03-tables and 06-columns both capped at MaxRows 2000 — inventory incomplete past
+early alphabet; PC_FEDEX_FW_EBSFW_WORK presence outside DATA2 not fully listed.
+● No synonyms returned (09 empty). Views query for rule lookup returned 0 rows —
+PR4_RULE_VW exists as a TABLE.
+● Missing column describes: CaseNotes (PR_FEDEX_EBS_DATA_CASENOTESTRA),
+SLA21 (PR_FEDEX_FW_EBSFW_DATA_SLA21), PC_FEDEX_FW_EBSFW_WORK.
+● Refresh: from kit root run
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Gather-DbMap.ps1 -Env L1
+Optionally raise -MaxRows and/or DESCRIBE the three tables above via Db-Query.ps1.
+Re-import or hand-update this doc when the gather changes.
+● Cite as [KB-34]. Related reading: [KB-25] classes, [KB-10] SLA21 business model,
+[KB-26] case notes / status, [KB-22] hosting.

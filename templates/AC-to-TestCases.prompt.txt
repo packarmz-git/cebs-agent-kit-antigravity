@@ -1,0 +1,15 @@
+AI-assisted test case generation (CEBS). Paste into a conversation with the Business Lead or QA Lead role (@role-businesslead / @role-qa), or use /generate-test-cases.
+
+Using dashboard/SCOPE.md (story, AC, scope, rules touched) and the KB (tools/Search-KB.ps1), write test cases for EVERY
+acceptance criterion in the exact CSV format of templates/TestCases_Template.csv:
+  TestID,AC,Title,Preconditions,Steps,Expected Result,Status
+Rules:
+- At least: 1 positive, 1 negative, and 1 boundary/edge case per AC. Add toggle ON and toggle OFF cases when the change is behind a Toggle_* rule.
+- TestID = TC-001, TC-002 ... ; AC = AC1, AC2 ... ; Status = Not Run.
+- Steps are numbered in one cell ("1. ...; 2. ..."). Expected Result must be observable (assignment, workbasket, case status, history, tracer event).
+- Use test data descriptions only (role, team, case type). NO real names, operator IDs, emails, customer, HIPAA, SOX or PCI data.
+- Quote cells that contain commas. Plain ASCII only.
+- Cite KB docs as [KB-NN] in Preconditions when they define the behavior.
+Save to memory/stories/<storyId>/test-cases/TestCases_<storyId>.csv, then run:
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\Update-Dashboard.ps1 -Action AddTestCases -File <that csv>
+Label the chat answer "AI-assisted - review before use".

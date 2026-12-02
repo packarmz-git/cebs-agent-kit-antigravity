@@ -1,0 +1,327 @@
+=== Page 1 ===
+04 - SLA Calculation, Expressions,
+Breach Actions (Package Research,
+Clearance, Service Change)
+Environment: L1 DEV, as of 2026-10-09. This is the single SLA document. DEV caveat:
+expired/late SLAs on dev cases are test artifacts.
+1. Summary (how an SLA is computed)
+1. The case type rule's "Goal & deadline" setting picks a Service Level rule (usually
+pyCaseTypeDefault) or "Never".
+2. That Service Level sets goal/deadline "to the value of a property": .OverallSLAGoalTime
+and .OverallSLADeadlineTime.
+3. Those properties are Declare Expressions ("When used, if no value present", no
+change-tracking properties) that compute once, from NOW (case create or reopen),
+using: - the SLA21 data table via data page D_SLA21 (minutes per CaseType /
+CaseCategory (=.TypeOfSLA) / SubCategory / Opco), and - for location-based work,
+D_GetEscalationOpenHour (adds the interval inside the location's / work queue's open
+hours), or - for billing adjustments, @BusinessCalendar.addTime (business calendar).
+4. Assignment-level CallbackSLA (customer contact SLA) runs on the Research-Primary
+assignments.
+5. Breach actions run data transform EBSSLANotification, which raises an in-app (bell)
+notification through pxNotify (section 9). It sends no email. Events are driven by agent
+System-Queue-ServiceLevel.ProcessEvent (queue processor pyProcessSLA).
+6. On reopen, Work- DefineSLATimes recomputes the SLA from the reopen time (doc 05).
+2. Service Level rules
+Service Level Class / ruleset Goal Deadline Passed deadline Used by   pyCaseTypeDefault FedEx-FW-EBSFW-Work, EBSFW:03-01-01 .OverallSLAGoalTime, urgency +10, no action, calendar days .OverallSLADeadlineTime, +10, no action 1 event, interval 0, +0, no action Express (Shipment) Package Research and Shipment Service Change (Custom SLA); they have no Service Level of their own, so this one is inherited
+
+=== Page 2 ===
+Service Level Class / ruleset Goal Deadline Passed deadline Used by   pyCaseTypeDefault FedEx-EBS-Work-Shipment-Clearance, EBS_Clearance:03-01-01 .OverallSLAGoalTime +10 -> EBSSLANotification (SLAName="Overall", SLACategory="goal") .OverallSLADeadlineTime +10 -> EBSSLANotification ("Overall","deadline") limit 10, every 10 hrs, +10, no action Clearance pyCaseTypeDefault FedEx-EBS-Work-Ground-PackageResearch, EBS_Ground_PackageResearch:03-01-01 .OverallSLAGoalTime, urgency +10, actions: activity resynchAssignmentUrgency, then data transform EBSSLANotification (SLAName="Overall", SLACategory="Goal") .OverallSLADeadlineTime, +10, actions: resynchAssignmentUrgency, then EBSSLANotification ("Overall","Deadline") no limit, interval 0, +0, business days only, no action Ground Package Research (the only Service Level on that class) CallbackSLA ("Customer Contact SLA") FedEx-FW-EBSFW-Work, EBSFW:03-04-52 .CallbackSLAGoalTime +10 -> EBSSLANotification (SLAName="Callback", SLACategory="goal") .CallbackSLADeadlineTime +10 -> EBSSLANotification ("Callback","deadline") up to 10 times every 10 hours, +10, no action Package Research assignments in Primary_Flow pyCaseTypeDefault (framework) settings: initial urgency 0; assignment ready immediately;
+"Calculate service levels: Set to the value of a property". Goal .OverallSLAGoalTime +10 and
+Deadline .OverallSLADeadlineTime +10, both with no action; passed deadline limit 1, interval 0,
+urgency 0, no action.
+Express overall SLA has no breach notification. There is no Service Level rule on
+FedEx-EBS-Work-Shipment-PackageResearch, FedEx-EBS-Work-Shipment or
+FedEx-EBS-Work in the application explorer, so Express Package Research falls back to the
+FedEx-FW-EBSFW-Work pyCaseTypeDefault, which has no goal, deadline or passed-deadline
+actions. Only the urgency +10 applies. Ground Package Research, Clearance and the other
+classes with their own pyCaseTypeDefault run resynchAssignmentUrgency and/or
+EBSSLANotification (inventory below).
+Where breach actions run (Package Research)
+● Research stage, Primary step = flow Primary_Flow ("Research-Primary"), class
+
+=== Page 3 ===
+FedEx-EBS-Work-Shipment-PackageResearch, EBS_PackageResearch:03-01-01. ● It has 4 assignment shapes all named "Primary". The two after the decision
+StopCallBackSLA=True carry Service Level CallbackSLA. The other two show no SLA
+icon.
+● So the "Executing SLA action DataTransform" lines in case history are
+EBSSLANotification (in-app bell notification). The overall case SLA of Shipment
+(Express) Package Research has no breach actions, so no breach notification is raised
+for it; the assignment-level CallbackSLA is its only source of SLA notifications. Ground
+Package Research's overall SLA does run actions (next bullet).
+● Case history of C-79573 (10/1 6:00 PM, before reopen) shows the overall deadline
+breach path: "Deadline time reached for work object's overall service level" + "Executing
+work object overall SLA action CallActivity" + the matching "Executing work object overall
+SLA action DataTransform" message by Agent
+System-Queue-ServiceLevel.ProcessEvent. For Ground Package Research, "Executing
+work object overall SLA action CallActivity" is activity resynchAssignmentUrgency and the
+DataTransform action message is EBSSLANotification (Ground Package Research
+service level below).
+● CallbackSLA times come from the D_SLA21 CallBackSLA column through
+.CallbackSLAGoalTime / .CallbackSLADeadlineTime (section 8). Example case C-79624:
+after reopen, CallbackSLAGoalTime = CallbackSLADeadlineTime = reopen + ~1.5 min
+(Express PR CallBack = 1 minute).
+Ground Package Research service level
+Case class FedEx-EBS-Work-Ground-PackageResearch has one Service Level Agreement
+rule, pyCaseTypeDefault (EBS_Ground_PackageResearch:03-01-01). Initial urgency 0;
+assignment ready immediately; "Calculate service levels: Set to the value of a property".
+● Goal: .OverallSLAGoalTime, urgency +10. Actions (no When): run activity
+resynchAssignmentUrgency, then apply data transform EBSSLANotification
+(SLAName=Overall, SLACategory=Goal).
+● Deadline: .OverallSLADeadlineTime, urgency +10. Actions: run activity
+resynchAssignmentUrgency, then apply EBSSLANotification (Overall, Deadline).
+● Passed deadline: no limit, interval 0, urgency +0, business days only, no action. ● The class has no Declare Expressions of its own; it inherits .OverallSLAGoalTime,
+.OverallSLADeadlineTime and the Callback expressions from FedEx-EBS-Work-Ground
+(EBS_Ground:03-16-01, sections 5c and 8).
+Service Level inventory (which classes have their own
+pyCaseTypeDefault)
+pyCaseTypeDefault Service Level rules exist on these FedEx-EBS-Work classes: ● Fulfillment-Supplies (EBS_Supplies:03-01-01) ● Ground-SmartPost-PackageResearch ● Ground-SmartPost-Complaint ● Ground-ServiceChange (EBS_Ground_ServiceChange 03-01-01 and 03-07-01) ● Ground-PackageResearch (EBS_Ground_PackageResearch:03-01-01) ● Ground-InformationRequest
+
+=== Page 4 ===
+● Ground-Complaint ● Shipment-Clearance (EBS_Clearance:03-01-01) ● Claim (EBS_Claim:03-01-01) ● Billing (EBS_Billing:03-01-01) Other Service Level rules: ● FedEx-EBS-Work-CreateNotificationTemplate: CaseResolution_37 (EBS:03-21-99) ● FedEx-EBS-Work-Claim: SecondaryTaskSLA ● FedEx-EBS-Work-Billing: SetApprovalSLA ● FedEx-FW-EBSFW-Work: PrimarySLA, pyCaseTypeDefault, SecondaryTaskSLA,
+ClaimSLA, AdhocTaskSLA, CallbackSLA (a second CallbackSLA version is in
+EBSFW:03-04-52)
+● Data-AdHocTask: AOBCTaskSLA, pySimpleCase, AdhocTaskSLA Classes with no Service Level of their own (Shipment-PackageResearch, Shipment, and the
+other Shipment classes except Clearance) inherit the FedEx-FW-EBSFW-Work
+pyCaseTypeDefault, which has no breach actions.
+CallbackSLA service level details
+● Rule: Service Level CallbackSLA ("Customer Contact SLA") on FedEx-FW-EBSFW-Work,
+EBSFW:03-04-52.
+● Goal: .CallbackSLAGoalTime, urgency +10, runs data transform EBSSLANotification
+(SLAName "Callback", SLACategory "goal").
+● Deadline: .CallbackSLADeadlineTime, urgency +10, runs EBSSLANotification ("Callback",
+"deadline").
+● Passed deadline: limit 10, every 10 hours, urgency +10, no action; business days only is
+unchecked.
+Activity resynchAssignmentUrgency
+Work- resynchAssignmentUrgency (Pega-ProcessEngine:08-01-01, Final) is a BPM engine API
+activity. It clears the output status, loops over the case's .pxFlow entries calling
+UpdateAssignmentUrgency to refresh each assignment's urgency from the work object, and
+sets the output to success. It runs ahead of EBSSLANotification on the Ground Package
+Research goal and deadline, and is the "Executing work object overall SLA action CallActivity"
+line in case history.
+3. Case type "Goal & deadline" settings
+Case type (class) Setting Result   Package Research, Express (FedEx-EBS-Work-Shipment-PackageResearch, EBS_PackageResearch:03-18-99) Custom SLA (advanced), timed from start of this case framework pyCaseTypeDefault (no breach actions), inherited from FedEx-FW-EBSFW-Work Clearance (FedEx-EBS-Work-Shipment-ClCustom SLA Clearance pyCaseTypeDefault (with EBSSLANotification
+
+=== Page 5 ===
+Case type (class) Setting Result   earance) actions) Service Change, Shipment (FedEx-EBS-Work-Shipment-ServiceChange, EBS_ServiceChange:03-12-01) Custom SLA (one of the two "Service Change" entries) framework pyCaseTypeDefault (no actions). Service Change, Ground (FedEx-EBS-Work-Ground-ServiceChange, EBS_Ground_ServiceChange:03-01-01) "Use SLA: Never" SLA properties come from Declare Expressions only
+4. Declare Expression: .OverallSLAGoalTime
+Framework rule on FedEx-FW-EBSFW-Work, EBSFW:03-16-08, which uses Opco:.Opco in its
+lookups. Mode "When used, if no value present". Change Tracking lists no properties; runs
+regardless of pages => computed once at first use and kept (reopen needs an explicit reset;
+DefineSLATimes does it). Class-specific overrides exist on FedEx-EBS-Work-Ground-Complaint
+/ -Compliment / -InformationRequest, FedEx-EBS-Work-Freight, Fulfillment-Supplies,
+FedEx-EBS-Work-Ground. None on the three Shipment classes, so the framework version
+applies to Shipment Package Research / Clearance / Service Change. The Ground and
+Shipment class-level rules use the Opco literal ("Ground" or "Express") instead of .Opco; the
+framework rule (FedEx-FW-EBSFW-Work) has its own separate version using .Opco.
+Rows (all IF rows require .ACTType=="Claim"||.ACTType=="Billing"): 1. AND (.Opco=="Express"||.opcoCode=="FXE") AND .PrimaryLocation != "":
+D_GetEscalationOpenHour[Location:.PrimaryLocation,Interval:D_SLA21[SubCategory:"A
+LL",CaseType:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Express"].CaseGoal,WorkQu
+eue:.PrimaryWorkBasket,Opco:"Express"].NextEscalationTime
+2. Same for Ground/FXG (Opco:"Ground"). 3. Express AND .PrimaryLocation=="" AND .TrackInfo.Recipient.LocationCode != "": same
+with Location:.TrackInfo.Recipient.LocationCode.
+4. Same as 3 for Ground. 5. Otherwise (applies to Package Research, Clearance, Service Change on Shipment):
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseT
+ype:.ACTType,CaseCategory:.TypeOfSLA,Opco:.Opco].CaseGoal,'0') addToDate args =
+days, hours, minutes, seconds => CaseGoal minutes added to NOW. Inputs .ACTType
+(case type code), .TypeOfSLA (Priority | Proactive | Reactive), .Opco. SubCategory
+hard-coded "ALL". Calendar time.
+5. Declare Expression: .OverallSLADeadlineTime
+(several class versions)
+5a. FedEx-FW-EBSFW-Work (EBSFW:03-16-08)
+4 Claim/Billing IF rows like the goal, plus Otherwise exactly:
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseType:.A
+
+=== Page 6 ===
+CTType,CaseCategory:.TypeOfSLA,Opco:.Opco].CaseDeadline,'0')
+5b. FedEx-EBS-Work-Shipment (EBS_Shipment:03-16-01)
+This is the version Shipment case types resolve. It is not part of the current application's own
+rule list; it resolves from the shared Shipment class ruleset. Mode "When used, if no value
+present". All lookups use the literal Opco "Express". Rows in order (8 rows):
+1. .ACTType="Service Change (SCQ)" AND ISMICase ->
+D_GetEscalationOpenHour[Location:.TrackInfo.Recipient.LocationCode,Interval:D_SLA2
+1[SubCategory:"MI
+Case",CaseType:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Express"].CaseDeadline,
+WorkQueue:.PrimaryWorkBasket,Opco:"Express"].NextEscalationTime
+2. .ACTType="Claim" ->
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseT
+ype:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Express"].CaseDeadline,'0')
+3. .SubCat="Disputes Revenue Adjustment" ->
+@BusinessCalendar.addTime(@getCurrentTimeOfDayStamp(),0,0,D_SLA21[SubCategor
+y:"ALL",CaseType:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Express"].CaseDeadline,
+0,true,"USDefault")
+4. .SubCat="Invoice Adjustment" -> same expression as row 3. 5. D_GetWorkQueueBusinessLoc[WorkQueueName:.PrimaryWorkBasket].pxResults(1).Bus
+inessLocation!="" AND .PrimaryWorkBasket!="" ->
+D_GetEscalationOpenHour[Location:"",Interval:D_SLA21[SubCategory:"ALL",CaseType:.
+ACTType,CaseCategory:.TypeOfSLA,Opco:"Express"].CaseDeadline,WorkQueue:.Primar
+yWorkBasket,Opco:"Express"].NextEscalationTime
+6. .PrimaryLocation="" AND .TrackInfo.Recipient.LocationCode!="" -> same as row 5 with
+Location:.TrackInfo.Recipient.LocationCode.
+7. .PrimaryLocation!="" -> same as row 5 with Location:.PrimaryLocation. 8. Otherwise ->
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseT
+ype:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Express"].CaseDeadline,'0')
+Behavior: default = calendar minutes from D_SLA21 added to now; location-based work (queue
+business location, primary location, recipient location) uses open hours via
+D_GetEscalationOpenHour; billing adjustments use the business calendar (USDefault);
+multi-item Service Change uses the "MI Case" SLA21 row with recipient-location open hours.
+5c. FedEx-EBS-Work-Ground (EBS_Ground:03-16-01)
+Mode "When used, if no value present". Other available versions: 03-07-02,
+MI_SP4_3_2206330, DD_SP1_4_2330879. Uses D_SLA21 and D_GetEscalationOpenHour
+with the literal Opco "Ground". Rows in order (7 condition rows plus Otherwise):
+1. .ACTType="Service Change (SCQ)" AND ISMICase ->
+D_GetEscalationOpenHour[Location:.TrackInfo.Recipient.LocationCode,Interval:D_SLA2
+1[SubCategory:"MI
+Case",CaseType:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Ground"].CaseDeadline,W
+orkQueue:.PrimaryWorkBasket,Opco:"Ground"].NextEscalationTime
+2. D_GroundLocDataList[WorkQueue:.PrimaryWorkBasket].pxResults(1).LocationID!=""
+AND .PrimaryWorkBasket!="" AND .ACTType="Package Research" AND
+
+=== Page 7 ===
+ISPackageResearchSubcat ->
+D_GetEscalationOpenHour[Location:"",Interval:D_SLA21[SubCategory:.SubCat,CaseTyp
+e:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Ground"].CaseDeadline,WorkQueue:.Prim
+aryWorkBasket,Opco:"Ground"].NextEscalationTime
+3. .ACTType="Package Research" AND ISPackageResearchSubcat AND
+.PrimaryLocation!="" -> same as row 2 with Location:.PrimaryLocation.
+4. .ACTType="Package Research" AND ISPackageResearchSubcat AND
+.PrimaryLocation="" AND .TrackInfo.Recipient.LocationCode!="" -> same as row 2 with
+Location:.TrackInfo.Recipient.LocationCode.
+5. D_GroundLocDataList[WorkQueue:.PrimaryWorkBasket] condition AND
+.PrimaryWorkBasket!="" -> Location:"", SubCategory:"ALL", otherwise the row 2 pattern.
+6. .PrimaryLocation="" AND .TrackInfo.Recipient.LocationCode!="" ->
+Location:.TrackInfo.Recipient.LocationCode, SubCategory:"ALL", Opco:"Ground".
+7. .PrimaryLocation!="" -> Location:.PrimaryLocation, SubCategory:"ALL". 8. Otherwise ->
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseT
+ype:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Ground"].CaseDeadline,'0') The
+Package Research rows run before the generic location and work-queue rows, and they
+pass the case sub-category (.SubCat) to D_SLA21. Rows 5-7 pass SubCategory "ALL".
+Example: reopen of Ground Package Research case C-79573 (Package Received in
+Error) uses ISPackageResearchSubcat (EBSFW 03-07-02), D_SLA21 with SubCategory
+"Package Received in Error", D_GetEscalationOpenHour with Interval 1620 and
+WorkQueue "272 ELONG Work Queue".
+5c-2. FedEx-EBS-Work-Ground .OverallSLAGoalTime
+Same row structure as the Ground deadline rule, using the .CaseGoal column. Otherwise:
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseType:.A
+CTType,CaseCategory:.TypeOfSLA,Opco:"Ground"].CaseGoal,'0')
+5d. All classes with an OverallSLADeadlineTime Declare Expression
+(current app)
+Ground-SmartPost-Complaint / -Compliment / -PackageResearch; FedEx-EBS-Work-Shipment
+(EBS_Shipment 03-16-01); Shipment-Complaint; Shipment-Compliment;
+Ground-InformationRequest; Freight; Fulfillment-Supplies; FedEx-EBS-Work-Ground
+(EBS_Ground 03-16-01); FedEx-FW-EBSFW-Work (EBSFW 03-16-08). Plus
+TC_OverallSLADeadlineTime rule-level unit tests. Warning: the Goal expression used by
+Shipment cases is the framework (EBSFW) one, but the Deadline expression is the
+Shipment-class one, so goal and deadline can come from different class layers and different
+logic. Always check class-specific overrides before trusting either.
+6. SLA21 table (D_SLA21)
+Data type SLA21, class FedEx-FW-EBSFW-Data-SLA21, Local storage, ruleset EBSFW; data
+page D_SLA21 (EBSFW:03-32-54). Keys CaseType, CaseCategory, SubCategory (+ Opco).
+Columns in minutes: CaseGoal, CaseDeadline, CallBackSLA, TaskSLA, L1, L2, L3, L4. Full
+
+=== Page 8 ===
+data page details in doc 10. CaseType values (14): Billing, Claim, Collect On Delivery,
+Complaint, Compliment, Dispatch, Domestic, Expedite Alert, Information Request, Package
+Research, Recipient Information Needed, Remote Pickup Inquiry, Service Change (SCQ),
+Supplies. No Clearance rows.
+Package Research rows (Goal / Deadline / CallBack / Task / L1 / L2 / L3
+/ L4, minutes)
+Opco / SubCategory Category Values   Express / ALL Priority, Proactive, Reactive 1080 / 1620 / 1 / 2 / 2 / 2 / 2 / 2 (18h goal, 27h deadline) Freight / ALL Priority 4320 / 6480 / 60 / 2880 / 60 / 240 / 240 / 240 (72h / 108h) Freight / ALL Proactive, Reactive same, CallBack 120 Ground / ALL all 4320 / 6480; CallBack 60 (Priority) or 180 (Proactive/Reactive); Task 1080; 60/240/240/240 Ground / Customer Support all same as Ground / ALL Ground / Delivery Issue P / Pro / Re CallBack 60/180/180, Task 360 Ground / Disputes Delivery P / Pro / Re CallBack 60/120/120, Task 1080 Ground / International Held P / Pro / Re CallBack 60/120/120, Task 360 Ground / Package Received in Error all 1620 / 1620, CallBack blank, Task 0
+Service Change (SCQ) rows
+Opco / SubCategory Category Values   Express / ALL Priority 1080 / 1620 / 60 / 240 / 60 / 240 / 240 / 240 Express / ALL Proactive, Reactive 1080 / 1620 / 120 / 480 / 60 / 240 / 240 / 240 Express / MI Case all same as Express / ALL Freight / ALL Priority 1620 / 1620 / 60 / 240 (goal / deadline / callback / task) Freight / ALL Proactive, Reactive 1620 / 1620 / 120 / 480 (goal / deadline / callback / task) Ground / ALL all 1620 / 1620 / blank / 0 / 60 / 240 / 240 / 240 Ground / MI Case Priority 4260 / 4320 / 60 / 240 / 60 / 240 / 240 / 240 Ground / MI Case Proactive, Reactive 4260 / 4320 / 120 / 480 (goal / deadline / callback / task) SubCategory "MI Case" is how
+
+=== Page 9 ===
+Opco / SubCategory Category Values   multi-item Service Change gets its own SLA.
+Other rows
+Express Billing and Collect On Delivery 1620 / 1620, Task 480; Express Claim 2700 / 2700;
+Express Complaint 2880 / 4320, CallBack 360. Oddities: Ground Compliment Reactive
+CaseGoal 0; Office Billing Priority blank. A separate data type named "SLAs" (1 record) also
+exists.
+7. Per case type findings
+Package Research
+● Express: case-wide SLA = framework pyCaseTypeDefault (no breach actions, so no
+overall-SLA breach notification); customer callback SLA on Primary_Flow assignments
+with EBSSLANotification actions.
+● Ground: own pyCaseTypeDefault (EBS_Ground_PackageResearch:03-01-01) runs
+resynchAssignmentUrgency and EBSSLANotification on goal and deadline.
+● Example cases: C-79624 (Express, Reactive) after reopen: OverallSLAGoalTime =
+reopen + ~4 days, OverallSLADeadlineTime = + ~5 days. C-79638 (Ground SRT): +4 / +5
+days. C-79573 (Ground PRE): Goal = Deadline = reopen + 4 days (10/14 11:17 AM) via
+D_GetEscalationOpenHour with 1620-minute interval.
+● Resulting offsets do not equal raw calendar minutes (e.g. Express Reactive
+1080/1620 min = 18h/27h, but +4/+5 days on cases; Ground 4320 min = 3 days, but +4
+days on cases). The location-based rows (D_GetEscalationOpenHour) count the interval
+only inside location/work-queue open hours.
+Clearance - born late
+● Clearance pyCaseTypeDefault has notification actions, but there are no Clearance rows
+in D_SLA21 and no Clearance-class Declare Expression. Clearance inherits the
+Shipment deadline expression and the framework goal expression, whose lookups find no
+Clearance interval.
+● Example case C-79607 (Express, Customs Paperwork - CPW) reopened 10/7 5:54 AM:
+Goal SLA = Deadline SLA = 10/7 5:54 AM (zero offset). History shows repeated "Late
+time reached for work object's overall service level" and "Late time reached for
+assignment to 'complete task'" by Agent(System-Queue-ServiceLevel.ProcessEvent)
+about every 10 hours (matches passed-deadline interval 10 hrs, limit 10).
+Research-Primary -> NL Ops Clearance (next escalation 10/7 5:54 AM);
+Research-Secondary -> BE CS Clearance.
+● Conclusion: in DEV, Clearance has no configured SLA durations, so every Clearance
+case is late on creation/reopen.
+Service Change
+
+=== Page 10 ===
+● Shipment: Custom SLA -> framework pyCaseTypeDefault (no breach actions); SLA21
+rows above; multi-item cases (When ISMICase) use the Shipment-level deadline row 1
+with recipient-location open hours.
+● Ground: "Use SLA: Never"; SLA properties from Declare Expressions only.
+8. Callback SLA expressions and Cust. Notification
+SLA
+● Declare Expressions .CallbackSLAGoalTime and .CallbackSLADeadlineTime exist on:
+Ground-SmartPost-Complaint, Shipment, Shipment-Complaint, Shipment-Dispatch,
+Freight, Ground (the Deadline expression also exists on Ground-Complaint). Versions:
+Ground EBS_Ground:03-16-01, Freight EBS_Freight:03-16-02, Shipment-Dispatch
+EBS_Dispatch:03-16-01, Shipment EBS_Shipment:03-16-01. Ground-PackageResearch
+has none of its own and inherits the Ground ones.
+● Shipment .CallbackSLAGoalTime (EBS_Shipment:03-16-01) sets
+customercontactSLAGoalTime. Rows: work-queue business location row, TrackInfo
+recipient LocationCode row, PrimaryLocation row. Otherwise:
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseT
+ype:.ACTType,CaseCategory:.TypeOfSLA,Opco:.Opco].CallBackSLA,'0').
+● The Ground .CallbackSLADeadlineTime expression sets
+customercontactSLADeadlineTime, which is the "Cust. Notification SLA" shown in the
+case header. It reads the .CallBackSLA column of D_SLA21.
+● Row structure matches the overall SLA expression: Package Research work-queue /
+TrackInfo / PrimaryLocation rows, an ISMICaseSubcategory row, then work-queue,
+TrackInfo and PrimaryLocation rows.
+● Row 1:
+D_GetEscalationOpenHour[Location:"",Interval:D_SLA21[SubCategory:.SubCat,CaseTyp
+e:.ACTType,CaseCategory:.TypeOfSLA,Opco:"Ground"].CallBackSLA,WorkQueue:.Prima
+ryWorkBasket,Opco:"Ground"].NextEscalationTime
+● Otherwise:
+@addToDate(@getCurrentTimeOfDayStamp(),'0','0',D_SLA21[SubCategory:"ALL",CaseT
+ype:.ACTType,CaseCategory:.TypeOfSLA,Opco:.Opco].CallBackSLA,'0')
+● Related rules: Activity StopCallbackSLA, Data Transform ResetCallBackSLA
+(FedEx-FW-EBSFW-Work), data pages D_AchievedCallbackSLA and
+D_AchievedResolvedCaseCallbackSLA, report CallbackSLAReport.
+9. EBSSLANotification and EBSBellNotifications (what
+an SLA event does)
+● EBSSLANotification (data transform, FedEx-FW-EBSFW-Work, EBSFW:03-01-01;
+another copy on FedEx-EBS-Work-Fulfillment-Supplies). Call-superclass, no When rules.
+Steps: set TestPage.CageLocation = Param.SLAName; set TestPage.ACTType =
+Param.SLACategory; apply data transform EBSBellNotifications; remove TestPage.
+● EBSBellNotifications (@baseclass, EBSFW:03-01-01) sets
+Param.NotificationName=Param.Notification, Param.Commit=true,
+Param.pyTempPlaceHolder="TempPlaceHolder", and Param.ContextClass, .pzInsKey,
+
+=== Page 11 ===
+Param.ContextKey, .pyID from the case (pxObjClass, pzInsKey, pyID). It then sets
+Param.CallActivityStatus=@pxExecuteAnActivity(Primary,"pxNotify").
+● Result: an SLA goal or deadline event raises an in-app (bell) notification through pxNotify.
+It sends no email and does not itself set history or urgency.
+● Message text lives in Field Values pyNotificationMessage EBSSLANotification
+(FedEx-FW-EBSFW-Work, Data-AdHocTask, Rule-Notification) and
+pyNotificationMessage EBSSLANotificationMessage (FedEx-FW-EBSFW-Work).
+● Rule-level unit tests TC_EBSSLANotification exist on Fulfillment-Supplies,
+FedEx-FW-EBSFW-Work and Ground.
+10. Editing caution
+● Declare Expression grids (e.g. .OverallSLAGoalTime) and the SLA21 data type Records
+grid are editable inline for developer access groups. The SLA21 grid has no updated-time
+column, so the last change to a row cannot be determined from that grid.

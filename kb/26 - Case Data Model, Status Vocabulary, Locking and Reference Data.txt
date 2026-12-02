@@ -1,0 +1,86 @@
+=== Page 1 ===
+26 - Case Data Model, Status Vocabulary,
+Locking and Reference Data
+What a case holds, which statuses it can have, how concurrent updates are handled and which
+reference lists feed the forms.
+1. Case data structure
+The case page is of class FedEx-EBS-Work (or a subclass, doc 25). Main parts: | Part | Class |
+Content | |---|---|---| | Caller | FedEx-FW-EBSFW-Data-CustomerInfo | Who is calling: type (for
+example Recipient, Shipper, Other), name, phone; an alternate contact page; entered manually
+by the customer service agent. Downstream systems that read it include the data warehouse,
+Salesforce clients and C3 | | Tracking information (TrackInfo) |
+FedEx-FW-EBSFW-Data-TrackInfo | Detail received from the tracking service for the tracking
+numbers: weight, declared value, customs value, number of pieces, and Shipper and Recipient
+pages (CustomerInfo) with address pages of class PegaData-Address | | Case notes |
+FedEx-FW-EBSFW-Data-CaseNotes | Notes chain for the case, stored in a separate table with
+a deferred load strategy; notes are also posted to Pulse | | Scan information |
+FedEx-FW-EBSFW-Data-SingleScan | Scan events used for proactive cases and auto-resolve
+(doc 28) | | Classification | Properties on the work page | Case type (ACTType), sub-category
+(SubCat), issue type, priority, OpCo and product (doc 30) | | Ownership | Properties on the work
+page | Owner ID and name, work-list assignment flag, primary and secondary work baskets and
+locations (doc 06) | Exposure through the API: doc 20 section 2.2.
+2. Status vocabulary
+Pending statuses: ● Pending-Approval, Pending-AutoResolve, Pending-Research, Pending-Resolve,
+Pending-ResolveApproved, Pending-ResolveRejected, Pending-Returned,
+Pending-Expired
+● Claim and revenue steps: Pending-ClaimFailed, Pending-ClaimFiled,
+Pending-ClaimResolution, Pending-RevenueReview
+Resolved statuses: ● Resolved-Completed, Resolved-Approved, Resolved-Rejected, Resolved-Expired,
+Resolved-CorrespondenceOnly, Resolved-CloseNoPay, Resolved-BulkClose
+● Claim outcomes: Resolved-ClaimFiled, Resolved-ClaimPaid, Resolved-ClaimDenied Usage seen in the running system: Pending-Research on open Package Research cases,
+Resolved-Completed on auto-resolve (ResolveCaseOnScan, doc 09) and Resolved-ClaimFiled
+on claims filed in ECD, which blocks reopen (doc 05). Parent/child structure between case types
+is not modeled in the case type catalog; check the case type rule before assuming one (doc 02).
+3. Locking
+Cases use a floating lock: multiple operators can update the same case at the same time (case
+
+=== Page 2 ===
+type setting "allow multiple users", doc 02). If an operator's view is stale, the operator must
+refresh the screen. An administrator can release locks with the Work Admin > All Locks tool.
+4. Reference data
+Lists that populate drop-downs and validate input: country, state, commodity, currency, package
+type, service type, problem location, resolution code, call results and call logs, user preferences,
+existing cases by tracking number, and environment settings. Reference data from external
+systems is loaded through data pages and cached (country, commodity, currency, package type,
+service type and state lists were defined node-scoped and reloaded once per node; user
+preferences are thread-scoped). Local lists (problem location, resolution code, call results) are
+stored in the application. Original data page names: D_CountryList, D_CommodityList,
+D_CurrencyList, D_PackageTypeList, D_ServiceTypeList, D_StateList, D_ProblemLocationList,
+D_ResolutionCodeList, D_CallResultsList, D_CallLogList, D_UserPreferencesList,
+D_ExistingCases, D_EnvSettings. Environment settings: custom Dynamic System Settings are
+loaded through the D_EnvSettings data page (class Code-CachedSystemSettings); global
+integration and environment values use Dynamic System Settings rather than circumstancing.
+Example: the tracking service URL is a system setting in the integration ruleset. Data pages that
+drive routing and SLA are in doc 10.
+5. Attachments and correspondence
+Attachments and correspondence documents are uploaded to EDM through queue processors
+(doc 09) and queried back over REST (doc 19). Correspondence rules send notifications to
+stakeholders; the email account is configured with the Pega email wizard (doc 31).
+6. Delegation
+Business rules that can be delegated to business users are kept in a separate delegation
+ruleset (doc 29); delegated rules can be viewed with the ViewDelegatedRules role (doc 01).
+7. Planned and in-flight changes (VersionOne)
+Sources: feature E-610660 (Customer Location Classification Dispute case type) and feature
+E-597980. Full story wording and acceptance criteria: doc 33.
+● Case data elements for Customer Location Classification Dispute: ○ Share ID (mandatory on intake; the duplicate-check key; B-3107474 and
+B-3104702, Done; B-3106013, Funnel);
+○ Current Classification (for example Residential or Commercial; mandatory;
+B-3107474, Done);
+○ Customer Classification and requestor details (First Name, Last Name, Email,
+Phone; B-3104702, Done);
+○ recipient address (Address 1, 2 and 3, City, State or Province, Postal Code,
+Country, Location ID) and the address type (Shipper Address or Recipient Address;
+B-3104702, Done);
+○ Final Disposition, Final Reclassification and Reason for Change (captured on the
+
+=== Page 3 ===
+resolution screen and saved to the case; B-3106015, Funnel), also sent to CED
+(B-3106014, Funnel).
+● Statuses named for the case type (B-3107474, Done): New, Pending-Investigation and
+Resolved-Completed are the base transitions; Resolved-Completed is in the vocabulary
+above. Resolution also captures the resolution date (B-3106015, Funnel).
+● Agent assignment data (E-597980): per agent, hourly, daily and total numerators with
+hourly, daily and total limits (from Auto Assign Setup), capacity percentage and current
+priority count (B-2950191, B-3109564, Done; B-3084764, Build). When limits are turned
+off all three limits are set to 500 and the previous values are restored when turned on
+again (B-2950247, Funnel).

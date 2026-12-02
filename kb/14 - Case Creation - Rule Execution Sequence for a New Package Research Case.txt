@@ -1,0 +1,99 @@
+=== Page 1 ===
+14 - Case Creation - Rule Execution
+Sequence for a New Package Research
+Case
+Environment: L1 DEV. Example case C-79646 (Package Research / Delivery Issue, Express,
+created manually from the EBS Manager portal with Assign To Me on). Only Flow, Flow Action,
+Activity, Decision Table/Tree, Service Level and connector rules are listed; Data Transform,
+When and Declare Expression rules also run but are not listed here. Rule names are given as
+class/name with ruleset:version.
+1. Validation before create
+FedEx-FW-EBSFW-Work CreateCaseEBSWrapper (EBSFW 03-25-88) wraps the submit (~17
+s in dev) -> PreferredChannelValidations (EBSFW 03-25-88) -> CreateCaseEBS (EBSFW
+03-33-16) -> SetClassName (EBSFW 03-31-01) with decision table SelectClassName (returns
+a class of the FedEx-EBS-Work-Shipment family; EBSFW 03-01-01) and
+SelectDataClassName (returns FedEx-FW-EBSFW-Data) -> ValidateCreateCase (EBSFW
+03-23-18) -> ValidateLocations (EBSFW 03-01-12, reads D_ListLocations) ->
+FedEx-EBS-Work-Shipment-PackageResearch case-level validation (EBS_PackageResearch
+03-10-02) -> CaseTypeLevelValidations (EBSFW 03-01-01) -> PageLevelValidations (EBSFW
+03-32-01) -> DuplicateCaseCheck (EBSFW 03-23-06).
+2. Case creation
+Work- pxCreateCase (Pega-ProcessArchitect 08-23-01) -> pxCreateTopCase,
+createWorkPage, PartyNewSetup, NewDefaults; data pages D_CountryListSavable,
+D_ExternalCaseStatus; PartyAddOperator; FedEx-FW-EBSFW UpdateECS (EBSFW 03-33-06)
+(external case status); D_MBGWaiver makes a SOAP call (Rule-Connect-SOAP InvokeAxis2,
+EBS_Production_Ruleset 02-77-01); Work- AddWork -> ValidateNew -> Work-Cover- OnAdd;
+GenerateID (decision tree Work- FilterHistory, EBS_Production_Ruleset 02-01-01); Work-
+SaveNew.
+3. Flows and stages started
+pzLaunchInternalFlows -> pzInternalCaseFlow (assignment routed by Work- ToOverallSLA to
+default@fedex; Assign- SetOwnership returns "Secondary") -> flow
+FedEx-EBS-Work-Shipment pyStartCase (EBS_Shipment 03-01-01) -> pxStartCaseType,
+pzInitializeStage, pxChangeStage, pzStartStageProcesses. Case type rules (class
+FedEx-EBS-Work-Shipment-PackageResearch, EBS_PackageResearch 03-01-01):
+Create_Flow_1 (data transform on PackageResearch, D_GetOutboundCountries, Pulse post,
+PublishOnCreate EBSFW 03-01-01), then Research_Flow_1 (PublishOnPendingResearch
+EBSFW 03-01-01), whose Primary_Flow assignment is where the case waits.
+
+=== Page 2 ===
+4. Routing
+FedEx-FW-EBSFW-Work GetRoutingInfo (EBSFW 03-47-19; ~6 s) -> Work-
+PartyAddOperator; data pages D_RoutingLocType, D_StationWorkQueues,
+D_GetWorkGroupBasedOnWB, D_DCCRoutingLogic; FedEx GetLocationQueue (FedExInt
+03-08-01); decision table RoutingSpecialized (EBSFW 03-29-03) reading
+D_SpecializedRouting and D_AdminLocIds. D_AdminLocIds makes 3 HTTP calls through
+FedEx-Data-LSSI ProcessLSSIServiceCall (FedExInt 03-01-01), each logged by decision
+table LogInterfaceDetails (FedEx_Utility 03-01-02) as "LSSI0, Sucess".
+5. SLA
+Work- DefineSLATimes (Pega-ProcessEngine 08-23-01) ->
+DefineSLATimesFromNewProperties which reads D_SLA21, D_GetEscalationOpenHour
+(FedEx-FW-EBSFW-Data-Escalations next-escalation-time data transform, EBSFW 03-16-08)
+and D_GetLocationInfo (another LSSI HTTP call). Flow Work- OverallSLA: its SLAProcessing
+assignment is routed by ToOverallSLA to default@fedex. On the Primary_Flow assignment,
+Assign- DefineSLATimes and DefineSLATimesFromNewStructure run, reading
+D_GetEscalationOpenHour again. Result for the example: Goal SLA +4 days, Deadline SLA +5
+days from create time; Customer Notification SLA a couple of minutes after create (Reactive
+SLA type).
+6. Customer notification
+SendNotificationToCustomer (EBSFW 03-36-26) -> SendEmailToCustomer (EBSFW 03-46-24);
+reads D_GetEmailNotification (decision table returns "EmailWithClosing", EBSFW 03-25-03),
+D_GetEmailSalutations, D_GetEmailID. Result: outbound email logged in the Notification Log
+(reason Research, result Case Assigned).
+7. Publishing out of the case
+ENSDataPublish (EBSFW 03-25-85) sends a JMS message (Rule-Connect-JMS; logged
+"ENSPublish500 / ENSSuccess"); Pulse posts (PegaSocial pyPopulateMessage EBSFW
+03-32-51, pySave EBSFW 03-26-71); VisibilitySupplementDataView (EBSFWInt 03-33-01)
+reads D_GetExternalCaseStatus and sends a JMS message (logged "VSDVCasePublish200");
+later PublishCaseDetailsJMS (EBSFW 03-26-57), PublishTaskLevelData (EBSFW 03-18-13),
+PublishTaskRating.
+8. Primary assignment
+Primary_Flow sets Param.pyAssociatedWorkbasket = .PrimaryWorkBasket, a When fork and
+UpdateStatus. With Assign To Me on, the assignment routes to Work- ToWorklist for the creating
+operator (Assign- SetOwnership returns "Primary"); otherwise it routes to the work queue
+chosen by GetRoutingInfo. Also: Assign-Worklist AddAssign, D_StationWorkQueuesList,
+TaskLevelData (EBSFW 03-01-01), StatusElapsedCalculation, CustomerSatCalculation.
+
+=== Page 3 ===
+9. Commit and post-commit
+AddHistory, Assign-Worklist QueueAssignmentTracker (FedEx 03-47-01),
+commitWithErrorHandling, Assign- GetAssignedLocID (EBSFW 03-01-22), InitializeAutoResolve
+(EBSFW 03-01-01), SendEmailAndUploadToEDM (EBSFW 03-01-01) -> pzSendEmail ->
+Work- SendSimpleEmail / pxSendEmail (Pega-ProcessArchitect 08-06-01) ->
+CorrSend/CorrAttach -> pzStoreAttachmentsSentOnCorr (this produces the "DangerousGoods"
+correspondence attachment, later handled by queue processor UploadEmailtoEDM),
+MoveToPendAutomatically (EBSFW 03-01-01), Assign-Worklist UpdateAssignmentAction,
+pyAdditionalPulseNotifications (EBSFW 03-45-70). If Assign To Me is on: Assign-
+ProcessAssignment and Work- Close/WorkUnlock.
+Observations
+● Create is synchronous and slow in dev (~17 s validation wrapper; pxCreateCase ~13 s;
+SaveNew ~12 s) and calls out 5+ times (SOAP D_MBGWaiver, LSSI HTTP x4, JMS x2-3)
+before the case is visible.
+● A customer email is sent at create (Case Assigned), including a correspondence
+attachment queued to EDM.
+● The same Research stage / GetRoutingInfo / DefineSLATimes rules run on create and on
+reopen (see doc 05), so one rule change affects both.
+● External systems behind the calls in this sequence: D_MBGWaiver is the SOAP
+money-back guarantee (MBG) lookup; the LSSI HTTP calls fetch location information
+(admin location IDs); the JMS calls publish case changes to enterprise topics (ECDC,
+EDW, NOI, GBRS and others); the correspondence attachment goes to EDM through a
+queue processor. Protocols, logging and tiers are in doc 19; event publishing is in doc 28.

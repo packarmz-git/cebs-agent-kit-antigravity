@@ -1,0 +1,59 @@
+=== Page 1 ===
+28 - Proactive Case Creation, Scan
+Events and Event Publishing
+How CEBS creates and closes cases from shipment events, and how it publishes case changes
+to downstream systems. JMS listener and queue processor inventory with DEV state is in docs
+08 and 09.
+1. Proactive case architecture
+1. CEBS passes a list of negative scan types (maintained by the business) to set up a
+subscription with the shipment domain, and subscribes by tracking number as well.
+2. The shipment domain service matches scans and sends Notification of Interest (NOI)
+messages, which a CEBS listener catches and forwards into CEBS.
+3. CEBS applies rules to decide whether a case should be created. 4. When a case is created CEBS subscribes to all events for that shipment. 5. Rules applied to later events can auto-close the case (doc 09 section 4,
+ResolveCaseOnScan).
+6. When the case closes, CEBS unsubscribes from the tracking number so the matching list
+stays small. Subscription operations: subscribe (scan list), subscribe (tracking number),
+unsubscribe (scan list), unsubscribe (tracking number). Proactive scan families: NOI, IPD,
+PAQ, DEX, COD and Expedite. The case reopen rule excludes proactive Ground cases
+(IsFXGCSProactive, doc 05).
+2. Inbound event handling in the application
+Event path Rule Result   NOI JMS subscription (CEBSNOISubscribe) Service JMS CEBSNOIJMSService; activities such as CEBSNOIProcessCase and CEBSNOIProcessMI Create or update proactive cases; auto-resolve on scan Scan auto-create AutoCaseCreateOnScan service and queue processor; AutoCaseCreate listener Create case from a scan (listener disabled in L1 DEV) Ground delivery scans GroundDeliveryScans JMS service Ground delivery scan updates Intercept scans CEBSInterceptScanProcessing in EBS_Ground Intercept handling (listener disabled in L1 DEV); job scheduler AutoResolveInterceptCancel Case alert updates CaseAlertUpdate Case alert updates EFS events CEBSEFSJMSService (Freight) and CEBSEFSProcessCase Freight events and auto-resolve
+
+=== Page 2 ===
+Event path Rule Result   Genius updates UpdateGeniusCase through CEBSGeniusSubscribe Genius case updates Customer interactions CEDInteractions Customer interaction updates Common auto-resolve path: doc 09 section 4.2 (ResolveCaseOnScan, Resolved-Completed).
+3. Outbound publishing
+● Each stage has publish steps (PublishOnCreate, PublishOnPendingResearch,
+PublishOnPendingClaim and others) that call PublishCaseDetailsJMS (EBSFW
+03-26-57), which publishes case details to the CEBS publish queue and is gated by When
+Toggle_PublishCase (doc 08).
+● Notification of case create and change is delivered by JMS and relayed by Jitterbit to the
+Salesforce clients that need it (GCET, iServe, ACM); in the target design this is used only
+where the enterprise foundational services are not ready or where CEBS adds value
+beyond them.
+● Topics and queues: ECDC (all case updates), EDW (all case updates), NOI (case
+updates), GBRS (Ground case updates), ENS (email requests), ESS and DWS (case
+data), iMADE (case updates). Queue processors that do the work: PublishCaseInfo,
+PriorityPublishCaseInfo, BroadcastCaseInfo, PublishToGBRS, PublishToDWS,
+PublishToECDC, PublishToTaskLevelData, PublishToRecoveryTaskData,
+SendBridgeNotification (doc 09).
+● The legacy bridge: as case types were built, C3 requests were intercepted and mapped to
+the Case EBS API and responses mapped back, avoiding duplicate cases in C3 and
+CEBS.
+4. Routing from events
+Cases created from events go through the same GetRoutingInfo chain as portal cases (doc 06).
+Proactive and auto-resolve behavior is therefore tied to the event type, the routing toggles and
+the SLA configuration in docs 04 and 10.
+5. JMS retirement status
+JMS is being retired in favor of REST. The listeners and publishers above are still in the catalog;
+before replacing one, confirm which downstream consumers depend on the topic (doc 19).
+6. Planned and in-flight changes (VersionOne)
+Source: feature E-610660, story B-3106020 CE Data Lake Publication (Funnel, planned). Full
+story wording and acceptance criteria: doc 33.
+● CEBS publishes an event to the CE Data Lake / event streaming platform when a
+Customer Location Classification Dispute case is created (Case_Created), changes
+
+=== Page 3 ===
+status (Case_Status_Changed) or is resolved (Case_Resolved). ● Scope: Express and Ground, all countries. ● Payload: case metadata, timestamps, Share ID, OpCo, Country and turnaround metrics. ● The event must comply with CEBS performance, payload schema and security /
+encryption standards.
+● The existing publishing described in section 3 (JMS topics and queues) is unchanged by
+this story.

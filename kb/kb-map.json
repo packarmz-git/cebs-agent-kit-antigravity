@@ -1,0 +1,196 @@
+{
+  "_readme": "Primary KB docs per agent (two-digit doc numbers). 'shared' docs (00 index, 32 glossary) are added to every agent. Search-KB -Agent X searches these first; widen with no -Agent only when not found. 33 = active scope (lives on the user's PC). Refine as the KB grows; Import-KnowledgeBase.ps1 rebuilds kb\\_INDEX-<Agent>.md from this file. 'rules': a NEW doc not listed under any agent is auto-assigned to every rule's agents when its title, file name or top keywords contain one of the rule's keywords (case-insensitive); docs no rule matches are printed as UNASSIGNED - add them by hand.",
+  "shared": [
+    "00",
+    "32"
+  ],
+  "agents": {
+    "architect": [
+      "01",
+      "02",
+      "08",
+      "09",
+      "19",
+      "20",
+      "21",
+      "22",
+      "25",
+      "26",
+      "28",
+      "29",
+      "30",
+      "34"
+    ],
+    "qa": [
+      "03",
+      "08",
+      "13",
+      "14",
+      "15",
+      "16",
+      "20",
+      "23",
+      "24"
+    ],
+    "testdata": [
+      "03",
+      "08",
+      "20",
+      "26",
+      "30"
+    ],
+    "pegadevlead": [
+      "01",
+      "02",
+      "04",
+      "05",
+      "06",
+      "09",
+      "10",
+      "11",
+      "12",
+      "14",
+      "15",
+      "16",
+      "25",
+      "26",
+      "27",
+      "29",
+      "34"
+    ],
+    "pegadev": [
+      "01",
+      "02",
+      "04",
+      "05",
+      "06",
+      "09",
+      "10",
+      "11",
+      "12",
+      "14",
+      "15",
+      "16",
+      "25",
+      "26",
+      "27",
+      "29",
+      "34"
+    ],
+    "codereview": [
+      "06",
+      "09",
+      "10",
+      "11",
+      "12",
+      "25",
+      "29",
+      "34"
+    ],
+    "defects": [
+      "04",
+      "05",
+      "06",
+      "09",
+      "10",
+      "12",
+      "24",
+      "26",
+      "34"
+    ],
+    "businesslead": [
+      "07",
+      "13",
+      "16",
+      "17",
+      "18",
+      "30",
+      "31",
+      "33"
+    ]
+  },
+  "rules": [
+    {
+      "agents": [
+        "architect",
+        "pegadevlead"
+      ],
+      "keywords": [
+        "architecture",
+        "design pattern",
+        "class structure",
+        "data model",
+        "integration",
+        "schema",
+        "oracle",
+        "table",
+        "database"
+      ]
+    },
+    {
+      "agents": [
+        "qa",
+        "testdata"
+      ],
+      "keywords": [
+        "test case",
+        "regression",
+        "test data",
+        "test plan",
+        "defect"
+      ]
+    },
+    {
+      "agents": [
+        "pegadevlead",
+        "pegadev",
+        "codereview"
+      ],
+      "keywords": [
+        "ruleset",
+        "branch",
+        "guardrail",
+        "activity",
+        "data transform",
+        "data page",
+        "flow action",
+        "check-in"
+      ]
+    },
+    {
+      "agents": [
+        "codereview"
+      ],
+      "keywords": [
+        "code review",
+        "best practice",
+        "naming convention"
+      ]
+    },
+    {
+      "agents": [
+        "defects"
+      ],
+      "keywords": [
+        "defect",
+        "incident",
+        "root cause",
+        "troubleshoot",
+        "tracer"
+      ]
+    },
+    {
+      "agents": [
+        "businesslead"
+      ],
+      "keywords": [
+        "release",
+        "intake",
+        "requirement",
+        "user story",
+        "stakeholder",
+        "ppm"
+      ]
+    }
+  ]
+}

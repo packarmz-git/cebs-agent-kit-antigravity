@@ -1,0 +1,22 @@
+=== Page 1 ===
+24 - Logging, Monitoring, Alerts and
+Performance Targets
+1. Logging
+● Pega default logs are used for the application, written as daily rolling files; default log
+settings are enabled in the development environment for troubleshooting.
+● Dynatrace is used to review logs; standard Pega debug skills apply (live UI, clipboard,
+trace tools, log files).
+● Pega alerts PEGA0001-PEGA0100 are the alert vocabulary for performance and
+exception analysis.
+● Request and response payloads of outbound calls are written through @baseclass
+LogAPIResponse and decision table FedEx-Data-LogInterfaceDetails
+InterfaceMessageDetails (FedEx_Utility 03-01-02, doc 10). Interfaces that do not write
+payloads to the application logs are CMOD archive, JTRAK, EDM SOAP upload, C3
+SOAP, ECD SOAP, IFSS SOAP, DataLake, LDAP, Okta, FAAMIS, FAR, FDSD and MBG,
+so failures on those need other evidence; the logged interfaces are listed in doc 19.
+2. Monitoring
+Tool Use   Splunk Log search and alert thresholds AppDynamics Application performance monitoring PDC Over-threshold alerts OVO Operations monitoring Dynatrace Log review; enabled for the cloud workstream (doc 22) Admin Studio / SMA / AES Nodes, listeners, queue processors, job schedulers, high availability (docs 09, 22)
+3. Quality targets
+● The application is available except for planned outages and catastrophic events. ● No unexpected Pega server log errors. ● Alerts from Splunk, AppDynamics and PDC when thresholds are crossed. ● SQL should run under 500 ms; anything over 1 second needs its explain plan reviewed by
+the architects and indexing checked.
+● Performance readings (PAL) or browser timings are captured on L4 for end-user time. ● Heavy Activity usage is accepted and is not by itself a defect.

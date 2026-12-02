@@ -1,0 +1,151 @@
+=== Page 1 ===
+05 - Case Reopen - Rule Execution
+Sequence and What Re-Triggers SLA
+and Routing
+Environment: L1 DEV, as of 2026-10-09; example cases are DEV data. Reopen requires a
+Resolved case and privilege WorkReopen (doc 07).
+1. One-paragraph answer
+Reopen (Actions > Reopen on a Resolved case) runs Pega Work- Reopen ->
+reopenWorkObject, then the custom FedEx-FW-EBSFW-Work ReopenDefaults activity + data
+transform (history lines, reopen-count checks, Pulse post), queues the outbound JMS publish
+and bell notifications, then restarts the Research stage (pxChangeStage ->
+pzStartStageProcesses). The stage flow (Ground: Research_Flow_2) calls GetRoutingInfo
+again (reopen branch), creates new Primary/Secondary assignments (Assign- NewAssignment,
+SetOwnership), and Work- DefineSLATimes recomputes goal/deadline from the reopen time
+using the class's OverallSLA* Declare Expressions, D_SLA21 and D_GetEscalationOpenHour.
+Status returns to Pending-Research.
+2. Example case C-79624 (Express Package
+Research): property values after reopen
+● Reopened from the EBS Manager portal Actions menu with reason "Additional
+Comments/Info". Reopen count 3 -> 4. Reopen time 20261009T145826 GMT (10:58 ET).
+● pyWorkPage values after reopen: Property Value after reopen   pyStatusWork / pyStatusWorkOld Pending-Research / Pending-Research CERCaseStatus Re-Opened PublishStatus still "Resolved" (not updated synchronously) OverallSLAGoalTime 20261013T145800.000 GMT (10/13 10:58 ET, reopen + ~4 days) OverallSLADeadlineTime 20261014T145800.000 GMT (10/14 10:58 ET, + ~5 days) pySLAGoal / pySLADeadline / SLAGoal / SLADeadline equal to the two above pySLAName pyCaseTypeDefault pySLAAction 20261009T145845.626 GMT CallbackSLAGoalTime = CallbackSLADeadlineTime 20261009T145959.687 GMT (~1.5 min after reopen) ACTType / TypeOfSLA / Opco / opcoCode Package Research / Reactive / Express / FXE PrimaryWorkBasket, FO Support (unchanged: same queue)
+
+=== Page 2 ===
+Property Value after reopen   CurrentPrimaryWorkBasket, AssOpOrQueOnCreateWhenCaseRouted PrimaryLocation / SecondaryLocation HKAA (CA) / HKAA (GT) Stage PRIM6 "Research"; assignment handle ending C-79624!PZINTERNALCASEFLOW Other pyConfirmationNote pyStepRoutedConfirmation; ReopenFlag true; QueuedBy NOI; LastResolvedDateTime 20261008T124412 GMT; CaseSkill NoSkill; CasePrimaryRoute Origin; CallBackRequired True
+3. Example case C-79573 (Ground Package Research /
+Package Received in Error, BESSG): rule execution
+sequence on reopen
+● Before: Resolved-Completed 10/2/26 08:13 by "Queue processor(ResolveCase)".
+Reopen reason "Additional Comments/Info".
+● After: Pending-Research; Goal SLA = Deadline SLA = 10/14/2026 11:17 AM ("due 4 days
+from now"); reopen count 1; assignment "10 Research-Primary" -> work queue "272
+ELONG Work Queue"; SLA Type Reactive; Opco Ground.
+Event order (rule, class, ruleset version)
+1. Lock + reopen: Work- Reopen (Pega-ProCom 08-06-01) -> Work- WorkLock /
+DetermineLockString; Work-Cover- reopenWorkObject (Pega-ProcessEngine 08-05-01)
+-> Work- reopenWorkObject (08-06-01): When Work- Resolved = true, Work-
+RemoveTicket (Obj-Set-Tickets), Property-Set-Special.
+2. Custom reopen logic: Activity FedEx-FW-EBSFW-Work ReopenDefaults (EBSFW
+03-25-90): History-Add twice (steps 1 and 10 => "Reopen Reason is Reopen Comments
+-> " and "Item reopened"); tests .pyReopenCount>=1 and ==4 (the reopen limit itself is not
+enforced here but by ShowReopenItem, section 5); Page-Copy; Obj-Refresh-And-Lock;
+pxCreatePost (Pulse message). Data Transform FedEx-FW-EBSFW-Work
+ReopenDefaults (EBSFW 03-01-01) sets .ReOpenReason, .ReOpenComments,
+.AssignToWorkListCheck, Param.ChangeToStage, Param.PublishMessage and resets the
+auto-resolve fields (full step list in section 6). Whens: IsPRCase (true), IsClaimInECD
+(false), pyStatusWorkOld=="Resolved-ClaimFiled" (false).
+3. Pulse: PegaSocial-Message pyPopulateMessage / pySave / pyDefault,
+pzPulseNotifications, pyAdditionalPulseNotifications (EBSFW).
+4. Publish + notifications (queued): When Toggle_PublishCase20191119T075631 (true)
+-> Activity PublishCaseDetailsJMS (EBSFW 03-26-57; loops pxFlow Research_Flow_1 /
+AdHocProcess 1-3; step 11 Queue-For-Processing = outbound JMS publish of case
+details). Declare Expressions Data-AdHocTask .AOBCGoal / .AOBCDeadline on ad hoc
+tasks. DT EBSBellNotifications -> pxNotify -> Queue-For-Processing
+(System-Queue-Notification Validate; D_pzNotificationDefinition for
+
+=== Page 3 ===
+FedEx-EBS-Work-Ground-PackageResearch; pzCallNotificationAction). 5. Commit: Assign-Worklist UpdateAssignmentAction -> Work- commitWithErrorHandling ->
+Work- setOutput.
+6. Stage restart: Work- pzRestartInternalFlows; Decision Tree Work- FilterHistory
+(EBS_Production_Ruleset 02-01-01); Work- pxChangeStage (08-24-05: pzGetStageID,
+pzIsStageValid, pzShouldSkipStage, pzGetStageName, pxUpdateStageHistory); Work-
+pzStartStageProcesses; pxCreateStageProcessHistory.
+7. Flow: Flow Start FedEx-EBS-Work-Ground-PackageResearch Research_Flow_2
+(EBS_Ground_PackageResearch 03-01-01); When FedEx-FW-EBSFW-Work
+ISPRCaseConfidential; Fork (ALWAYS/ELSE); utility "Research_Flow_2 – Utility2" calls
+GetRoutingInfo.
+8. Routing: GetRoutingInfo (EBSFW 03-47-19) reopen branch -> location lookups and
+facility REST call. Details in doc 06.
+9. Assignment: DT Assign- NewAssignment (EBS 03-36-19: sets ACTType, SubCat,
+IssueType, PrimaryLocation; checks ReopenFlag; sets SourceWorkBasket,
+TaskOwnership, Ownership); Decision Table Assign- SetOwnership (EBS 03-01-01) ran
+twice => "Primary" and "Secondary" assignment records; DTs Assign-
+SetAssignedLocIDIfNull, Assign- SaveTaskRating (EBS_Ground 03-01-01); data page
+D_GetWorkQueueBusinessLoc (WorkQueueName "default@fedex").
+10. SLA: Work- DefineSLATimes (Pega-ProcessEngine 08-23-01) and
+DefineSLATimesFromNewProperties (08-01-01); Declare Expression
+FedEx-EBS-Work-Ground .OverallSLADeadlineTime (EBS_Ground 03-16-01); When
+ISPackageResearchSubcat (EBSFW 03-07-02); D_SLA21 (SubCategory "Package
+Received in Error", CaseType "Package Research"; EBSFW 03-32-54);
+D_GetEscalationOpenHour (Interval 1620 min = 27h, WorkQueue "272 ELONG Work
+Queue"; EBSFW 03-16-08); escalation data transforms in
+Fedex-FW-EBSFW-Data-Escalations (EBSFW 03-16-08/09, 03-08-41).
+Case History for C-79573 after the reopen (newest first)
+1. 11:18 Assigned to 272 ELONG Work Queue to 'complete task' 2. 11:17 Assigned To 272 ELONG Work Queue 3. 11:17 Status changed to Pending-Research. 4. 11:17 Item reopened. 5. 11:17 Reopen Reason is Additional Comments/Info Reopen Comments -> (reopen
+comment text)
+6. 10/2 8:13 Case Resolved (Queue processor ResolveCase); 7. Status changed to
+Resolved-Completed (same) 8-10. 10/1 6:00 PM: "Deadline time reached for work
+object's overall service level" + "Executing work object overall SLA action CallActivity" +
+the matching "Executing work object overall SLA action DataTransform" message by
+Agent System-Queue-ServiceLevel.ProcessEvent (SLA deadline breach path; the
+CallActivity is resynchAssignmentUrgency and the DataTransform is EBSSLANotification,
+which raises an in-app bell notification, doc 04).
+4. Takeaways
+● SLAs restart from the reopen time (new goal/deadline); the case type SLA restarts.
+
+=== Page 4 ===
+● Express C-79624 re-routed to the same FO Support queue; Ground C-79573 re-routed
+via GetRoutingInfo to 272 ELONG Work Queue.
+● Ground uses a class-specific Research flow (Research_Flow_2) and its own
+OverallSLADeadlineTime (FedEx-EBS-Work-Ground, EBS_Ground:03-16-01).
+● Status change appears only in History (no separate pyStatusWork rule event in the
+reopen sequence).
+● The Reopen action is also exposed as a REST endpoint (CaseEBSAPI Reopen) and a
+bulk queue processor (BulkReOpenCases) (doc 08, 09).
+5. Reopen availability and the reopen limit
+● Reopen is shown in the Actions menu only when privilege WorkReopen (level 5, role
+EBS:EBSManager on Work-, doc 07) and the when rule FedEx-FW-EBSFW-Work
+ShowReopenItem (EBSFW 03-52-01, updated 2026-08-24) both pass.
+● Logic: A AND !B AND !D AND !E AND !C AND F AND !G AND !H AND I AND !J AND K,
+where:
+● A: pyShowReopenItem is true ● B: IsClaimInECD (blocks) ● C: IsInformationRequestCase (blocks) ● D: .pyStatusWork = "Resolved-ClaimFiled" (blocks) ● E: .pyNote = "Claim Created in ECD Claims System" (blocks) ● F: .pyReopenCount < @getDataSystemSetting("EBSFW","ReopenLimit") ● G: IsFXGCSProactive (blocks) ● H: IsBillingDisputesApprovalQuery (blocks) ● I: ReopenForGroundOps must be true ● J: IsSuppliesCase (blocks) ● K: IsFrontOffice (blocks; front office users cannot reopen) ● Limit: Dynamic System Setting EBSFW ReopenLimit (instance EBSFW!REOPENLIMIT,
+updated 2026-02-06) is 30 in this environment, so a case can be reopened while its
+reopen count is below 30. The limit applies to any case and any reopen type (Manual,
+API, Bulk). The rule's own change note for condition F describes a limit of 4 reopens as
+history; the setting value is what applies.
+● Other change notes: I allows Complaint and Compliment cases (2025-04-18); J was
+added for Supplies; K disables Reopen for front office users (2026-08-21, 8-3052301).
+● Bulk reopen settings: EBSFW BulkReOpenCasesMinRecords = 3 and EBSFW
+BulkReOpenCasesMaxRecords = 7 (bulk reopen through queue processor
+BulkReOpenCases; related activities LimitBulkReopen EBSFW 03-01-24 and
+ResetBulkCaseReopen).
+● When any condition fails the menu simply omits Reopen, with no message. On the
+resolved example cases C-79644 (Package Research) and C-79604 (Clearance), both at
+reopen count 4, the menu shows only Refresh, Follow, Tags, Notifications, Print; count 4
+is below the limit of 30, so the other conditions of the rule decide.
+● Because the limit is a system setting, it can be changed without a rule change and can
+differ by environment.
+● Each reopen behaves as described in sections 1-4: SLAs and routing are recalculated
+from the reopen time, the Research assignment is recreated with the same owner, and
+Case Resolved, Customer Survey and Case Reopened emails are logged. Details: doc
+
+=== Page 5 ===
+16 section 12.
+6. ReopenDefaults data transform
+(FedEx-FW-EBSFW-Work, EBSFW 03-01-01)
+1. Param.ChangeToStage = "Research". 2. When .pyStatusWorkOld = "Resolved-ClaimFiled" or the ECD claim note: .IsECDClaim =
+"true".
+3. When IsPRCase or IsServiceChangeCase, and IsClaimInECD: Param.ChangeToStage =
+"Claim". 4-5. .ReOpenReason and .ReOpenComments from ReOpenPage.
+4. .AssignToWorkListCheck from ReOpenPage.AssignToWorklist == "true". 7-8. When
+Toggle_PublishCase20191119T075631: Param.PublishMessage = "CaseReopen" and
+call the PublishCase activity (publish to JMS on reopen).
+5. Remove ReOpenPage. 6. .AutoResolve = "false". 7. Remove .AutoResolveScans. 8. When .InboundEmailFlag == "" and .pyReopenCount == 1 and
+AllowEmailSMS_CMODAPI: EmailStage = "ReopenSuccess", which sends the
+reopen-success customer notification. The only reopen-count condition in the data
+transform gates that first-reopen notification (step 12); the limit itself is enforced by
+ShowReopenItem. Other ReopenDefaults versions:
+FedEx-EBS-Work-Shipment-PackageResearch (EBS_PackageResearch 03-45-25 and
+03-01-01) and FedEx-EBS-Work-Billing (EBS_Billing 03-01-01). Steps 10-11 mean a
+reopened case starts with auto-resolve off and no recorded scans (doc 09 section 4 for
+how auto-resolve works).

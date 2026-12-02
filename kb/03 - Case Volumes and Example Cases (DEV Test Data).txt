@@ -1,0 +1,51 @@
+=== Page 1 ===
+03 - Case Volumes and Example Cases
+(DEV Test Data)
+DEV caveat: all counts and cases below come from the L1 Development environment. Nobody
+works real cases there. Volumes, expired SLAs and statuses are dev test artifacts, NOT
+production volume or behavior.
+Volumes come from the EBS Manager portal report "Case Volume" (Reports menu; as of
+10/09/2026 10:38 ET). Case details come from each case's Case Audit > History.
+Case volume, last ~7 days (Oct 3-10, 2026), L1 DEV
+Case type Count   Package Research 11 Recipient Information Needed 5 Clearance 3 Claim 2 Complaint 2 Customer Location Classification Dispute 2 Dispatch 2 Information Request 2 Remote Pickup Inquiry 2 Service Change 2 ALL 33 Package Research by status: Pending-Research 9 (C-79605, C-79606, C-79609, C-79614,
+C-79620, C-79630, C-79631, C-79637, C-79638), Pending-Resolve 1 (C-79603),
+Resolved-Completed 1 (C-79624). Service Change is low in L1 but is a large type in the
+sub-category data (doc 02).
+Example cases
+Case Type / sub-category Illustrates Status and notes   C-79624 Express Package Research / Delivery Issue resolved + rework Was Resolved-Completed, auto-resolved by "STAT 14 (CA) Scan"; Case Creation Type "Bridge" (API consumer); multi-piece shipment. Reopen count 3; reopened again 10/9 10:58 ET (count 4).
+
+=== Page 2 ===
+Case Type / sub-category Illustrates Status and notes   See doc 05. C-79638 Package Research / Shipment Recovery Case (SRT) open mid-process Pending-Research, assignment Research-Primary in AMSA Work Queue, urgency 30. Created by BulkCreateCase activity + BulkCreateCase queue processor (Creation Type shows "Manual"). Intl economy AMSTERDAM NL to MARLY LA VILLE FR. C-79603 Package Research / Customer Support / Proactive SLA breached / owner change Pending-Resolve, assignment Resolve (task Resolve_CR), urgency 20, operator Sireesha Pilla. Created from portal New Case screen. Goal SLA 10/8 2:07 passed. Email sent to requestor at Assign. C-79573 Ground Package Research / Package Received in Error (location BESSG) reopen rule sequence Resolved-Completed 10/2/26 08:13 by "Queue processor(ResolveCase)"; reopened 10/9 11:17 ET. Now Pending-Research in "272 ELONG Work Queue". See docs 05 and 06. C-79607 Clearance / Customs Paperwork - CPW (Express) Clearance SLA check Pending-Research. Reopened 10/7 5:54 AM; Goal = Deadline = reopen time (born late). Assignments Research-Secondary -> BE CS Clearance; Research-Primary -> NL Ops Clearance. See doc 04. C-79604, C-79618 Clearance listed only Resolved-Completed.
+
+=== Page 3 ===
+What the case histories show
+● Creation channels: portal New Case screen (C-79603); BulkCreateCase activity +
+BulkCreateCase queue processor (C-79638); Bridge API consumer (C-79624). Full list in
+doc 08.
+● Routing on create: the case is assigned immediately to a work queue (e.g. "AMSA Work
+Queue", "FO Support") or an operator.
+● Status path: Pending-Research -> Pending-Resolve -> Resolved-Completed. Alternate
+stages lead to claim/revenue statuses (e.g. Resolved-ClaimFiled is checked in
+ReopenDefaults).
+● Names: flow action 'Research'; assignment text 'complete task'; task 'Resolve_CR';
+assignment names Research-Primary, Research-Secondary, Resolve.
+● SLA events in history: "Goal time reached for assignment to 'complete task'" and the
+matching "Deadline time reached" message, each followed by "Executing SLA action
+DataTransform" by the Service Level agent; case-level: "Goal time reached for work
+object's overall service level" then "Executing work object overall SLA action
+DataTransform / CallActivity". The DataTransform is EBSSLANotification (doc 04).
+● Customer notification dates on the case header: Cust. Notification SLA, Goal SLA,
+Deadline SLA. Examples:
+● C-79638 created 10/9 6:12 AM: Cust. Notification 6:13 AM (+1 min), Goal 10/13 6:12 AM
+(+4 days), Deadline 10/14 6:12 AM (+5 days).
+● C-79603 created 10/5 2:07 AM: Cust. Notification 5:07 AM (+3h), Goal 10/8 2:07 AM (+3
+days), Deadline 10/9 2:07 PM (+4 days 12h).
+● C-79624 created 10/8 4:51: Cust. Notification 8:28 AM, Goal 10/12 8:27, Deadline 10/13
+8:27 (re-anchored on reopen at 8:27).
+● Offsets differ by sub-category/product and are re-anchored on reopen. ● Reopen: "Item reopened" with a Reopen Reason (e.g. "Customer's Original Request Not
+Satisfied", "Additional Comments/Info") puts the case back to Pending-Research; a case
+note records reason + comments.
+● Auto-resolve: scan-driven "Auto Resolved by STAT 14 (CA) Scan" sets
+Resolved-Completed (JMS listener GroundDeliveryScans / scan processing). Background
+"Queue processor(ResolveCase)" also resolves cases.
+● Email: system emails the requestor at Assign when the requestor chose Email.

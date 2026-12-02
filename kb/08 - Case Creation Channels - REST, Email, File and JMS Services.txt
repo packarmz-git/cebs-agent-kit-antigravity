@@ -1,0 +1,77 @@
+=== Page 1 ===
+08 - Case Creation Channels - REST,
+Email, File and JMS Services
+Environment: L1 DEV, as of 2026-10-09. Service rules below are the rule inventory (not runtime
+state); listener state is from Admin Studio.
+1. Channels used by existing (dev) cases
+Channel Example   Portal "New Case" screen C-79603 Bulk create (BulkCreateCase activity + BulkCreateCase queue processor; templates in FedEx-EBS-Data-CaseTypeSubCategory.BulkCreateTemplate) C-79638 (Creation Type shows "Manual") "Bridge" API consumer (REST) C-79624 (Case Creation Type "Bridge") Scan / event driven (JMS) auto-resolve by "STAT 14 (CA) Scan" on C-79624
+2. Service REST
+● Package CaseEBSAPI v1 (EBS 03-01-01 rulesets). Create endpoints: Claim, Clearance,
+Billing, ServiceChange, PackageResearch, Dispatch, Compliment, Complaint, Supplies,
+RPI, RIN. Also Update, Resolve, Reopen, UpdateCase, ResolveCase, Reassign, Notes,
+AddTask, CrossEscalation, verifyUserAccess and others.
+● Resolve and reopen methods (CaseEBSAPI v1): ResolveCase, ResolveTask, Reopen,
+Resolve/Compliment, Resolve/Complaint (EBS 03-01-01); Resolve/Claim
+(EBS_Claim_V2 01-01-01); Resolve/ServiceChange and ResolveServiceChangeCase
+(EBS_ServiceChange 03-01-01); Resolve/RPI, RIN, InformationRequest, Dispatch and
+DirectDistribution (03-01-01). Resolution behavior: doc 09 section 4 and doc 15 section
+3.5.
+● v2 Create/Claim in EBS_Claim:03-41-05. Newer versions EBS 03-45-19/20 (7/9/2026)
+add getResolutionCause.
+● BRAINEBSAPI - BRAIN / Decision (EBS_BRAIN:03-51-01). ● CaseEBSUser (FedExInt_UserAccess). ● ENSEMailServicePackage synctable. ● Pega's own application v2 APIs.
+3. Service Email
+● ENSEMailServicePackage (FedEx-EBS-Work, activity/process
+ENSEmailListenerProcess, EBS:03-01-01).
+● AuthEmailRoutingForEBS (Work-Channel-Triage-Email,
+EBS_Production_Ruleset:02-77-99).
+
+=== Page 2 ===
+● AuthEmailRoutingForEBS_Warriors (DevOps:03-04-99). ● Pega defaults: EmailDefault, PulseEmailService, IntSampleLoanApp. ● Note: Admin Studio lists no Email listeners in L1 (only JMS), so email intake is not running
+in DEV.
+4. Service File
+● BulkTeamCreation (TeamCreation, EBSFW:03-01-01). ● BulkUpload (pyStartCase / CreateNewWork, EBS:03-01-01). ● Others are Pega samples. No File listeners are listed in Admin Studio (L1).
+5. Service JMS (package CEBSJMS) - event-driven
+creation and updates from enterprise messaging
+Class Service method Ruleset:version Listener state in L1   FedEx-EBS-Work CaseAlertUpdate EBS:03-26-61 CaseAlertUpdate running FedEx-EBS-Work GroundDeliveryScans EBS:03-09-56 GroundDeliveryScans running FedEx-EBS-Work-Ground CEBSInterceptScanProcessing EBS_Ground:03-01-01 InterceptScans disabled FedEx-EBS-Work-Ground GBRSJMSService EBS_Ground:03-01-01 GBRSErrorListener disabled FedEx-EBS-Work-Freight CEBSEFSJMSService EBS_Freight:03-01-01 no listener of that name FedEx-FW-EBSFW-Work CEBSENSJMSService EBSFW:03-01-01 CEBSENSSubscribe disabled FedEx-EBS-Work UpdateGeniusCase EBS:03-01-01 CEBSGeniusSubscribe running FedEx-EBS-Work ProActiveCaseJMSService EBS:03-01-01 ProActiveEvents disabled FedEx-EBS-Work CEDInteractions EBS:03-01-01 CEDInteractions running FedEx-EBS-Work CEBSNOIJMSService EBS:03-01-01 CEBSNOISubscribe running FedEx-EBS-Work AutoCaseCreateOnScan EBS:03-01-01 AutoCaseCreate disabled (queue processor AutoCaseCreateOnScan exists) Listener details: doc 09.
+6. Service SOAP
+Only CaseEBSAPI / WiremockAPI AddWiremockRecordsService (EBS_WireMockTesting) +
+
+=== Page 3 ===
+Pega samples.
+7. Outbound (for completeness)
+● Activity PublishCaseDetailsJMS (EBSFW 03-26-57) publishes case details to JMS on
+case changes (gated by When Toggle_PublishCase20191119T075631).
+● Queue processors PublishToGBRS, PublishCaseInfo, PriorityPublishCaseInfo,
+BroadcastCaseInfo, PublishToDWS, PublishToECDC, PublishToTaskLevelData,
+PublishToRecoveryTaskData, CreateClaimInECD, SendBridgeNotification (doc 09).
+8. Related behavior and callers
+● Gateway exposure, the Notes (POST, also GET through the gateway) and Get case (GET
+with id) operations, request and response fields, status codes and OAuth client
+registration: doc 20.
+● Systems that create cases, add notes, read or update cases through these services
+(iMADE, IFSS, ACM, DOSSIER, Supplies, IVR and virtual assistant systems, Bridge,
+Automation Anywhere, PCClient, bre, web support, AutoPay and others): doc 19 section 3
+and doc 18 section 5.
+● REST is the standard for new work; the JMS services above are being retired but carry
+live traffic (doc 19, doc 28).
+● Scan and event driven creation and auto-resolve (proactive cases): doc 28. ● Bulk upload services and the bulk design: doc 27.
+9. Planned and in-flight changes (VersionOne)
+Sources: feature E-610660 stories B-3106017 (Create Case API, DX API, Funnel) and
+B-3106013 (Data Validation & Duplicate Case Check Logic, Funnel). Both are planned. Full
+story wording and acceptance criteria: doc 33.
+● Create case for Customer Location Classification Dispute through the DX API
+(B-3106017): a valid request with no duplicate Share ID creates the case and the
+response returns Case ID, Status and Assignment Information; a request whose Share ID
+already has a case does not create a new case and the response carries the existing
+Case ID and a duplicate indicator; an invalid or unauthorized request is rejected with a
+security error.
+● Duplicate check (B-3106013): runs automatically for both DX API ingestion and manual
+UI submission before the case is created, keyed on Share ID.
+Situation API response UI behavior   Open case with the same Share ID 409 Conflict, code DUPLICATE_ACTIVE_CASE, with the existing Case ID and status Submission is blocked and a warning dialog shows the existing Case ID and current assignee Case with the same Share ID resolved within the last 365 days (1 year) 409 Conflict, code DUPLICATE_RECENTLY_RESOLVED, with the previous Case The user is prompted with the previous case reference and its final disposition, and duplicate
+
+=== Page 4 ===
+Situation API response UI behavior   ID, resolutionDateTime and finalClassification entry is restricted Case resolved more than 365 days ago (archived or expired) No duplicate found; creation proceeds Creation proceeds Mandatory field missing or invalid 400 Bad Request validation payload (B-3107474, Done) Submission is stopped and the missing field is identified ● The Share ID lookup is to use an index and complete in under 300 ms to protect the DX
+API creation SLA.
+● The duplicate validation result, Share ID, matching Case ID and validation timestamp are
+recorded in the audit history.
+● Missing mandatory information stops submission on both channels.

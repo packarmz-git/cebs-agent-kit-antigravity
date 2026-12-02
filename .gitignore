@@ -1,0 +1,21 @@
+# personal / generated - never commit
+config.json
+GEMINI.md
+GEMINI.txt
+local/*
+!local/README.md
+memory/agents/*
+memory/shared/*
+memory/archive/*
+!memory/**/.gitkeep
+work/*
+!work/README.md
+.sessions/
+.playwright-mcp/
+playwright/mcp_config.local.json
+dashboard/*
+!dashboard/.gitkeep
+feedback/outbox/
+feedback/sent/
+STOP
+*.bak-*

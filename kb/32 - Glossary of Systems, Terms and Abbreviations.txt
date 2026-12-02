@@ -1,0 +1,33 @@
+=== Page 1 ===
+32 - Glossary of Systems, Terms and
+Abbreviations
+1. Application and platform terms
+Term Meaning   CEBS, Case EBS, EBS Case Enterprise Business Service, this application Shipment In class and ruleset names, the Express (FXE) case family OpCo Operating company: Express, Ground, Freight, Trade Networks, TNT, plus Office and General layers FXE, FXG, FXF, FXO, FXA OpCo codes in the case type catalog; FXE Express, FXG Ground, FXF Freight SCQ Service Change case type code, shown as "Service Change (SCQ)" RPI Remote Pickup Inquiry RIN Recipient Information Needed COD Collect On Delivery MI Multi-item: variant flag on case type rows (HasMIOption Both or MI Only, own bulk template) and the "MI Case" sub-category value in SLA21 RTH Redirect to Hold STP/RTS Stop and Return to Shipper SRT Shipment Recovery case sub-category of Package Research CPW Customs Paperwork (Clearance sub-category and work basket) CAG Cage delay (Clearance sub-category and work basket) SPW, UPW, UCG, CGE Shipper PaperWork, US PaperWork, US Cage Delay and Cage work baskets in the original Clearance routing SmartPost, Home Delivery, Ground, Economy Product values in the case type catalog Floating lock Locking style that lets several operators update a case; a stale view must be refreshed Level (L1-L6, L6S, L6T, LP) Environment levels (doc 20) Product A Pega product file (deployment package) published to Nexus DSS Dynamic System Setting
+
+=== Page 2 ===
+Term Meaning   DT Data transform SLA21 Data type holding goal, deadline, callback, task and escalation minutes by case type, category, sub-category and OpCo (doc 10) BRAIN Decision service with its own ruleset (EBS_BRAIN) and REST service (BRAINEBSAPI)
+2. Systems
+System Meaning   C3 / 1Source Legacy customer service client and case system being replaced CERPS Legacy mainframe case system being retired (with the Supplies mainframe) ECDC Customer contact and interaction services (contacts, interactions) ECD Claims system in which claim cases are created EDM Enterprise Document Management: document storage and retrieval ENS Email notification service EFS Enterprise foundational services FAST Services such as CACS, CAAS and JTRK JTRAK / JTrack Tracking service SEFS Shipment details service PLEFS Product service and location services LSSI Location information service LIFE Facility and ZIP-code lookup services used by routing LOCS, CNTY, EPP, IFSS, SIMS, SHARE Location, country, account preference, shipment validation, security notification and address validation services (doc 19) NOI Notification of Interest: shipment event notifications for proactive cases GBRS Ground case update feed EDW Enterprise data warehouse APIM API gateway (doc 20) WSSO, PurpleID, Okta Web single sign-on, identity and token services (doc 21) Jitterbit Integration tool relaying case notifications to Salesforce clients GCET, iServe, ACM Salesforce-based customer service and case management clients
+
+=== Page 3 ===
+System Meaning   eOps, Ftrack Express and Ground operations tools that link to cases by tracking number GRCC, PEARS, RDT Approval limits and invoice adjustment services used by Billing MBG Money-back guarantee service (D_MBGWaiver) CMOD Data Archive Archive destination for CEBS case data (EAI 3537496) DevOpsPortal In-application portal that submits deployments to Jenkins
+3. Process terms
+Term Meaning   Pend / Unpend Move an assignment to Pending and back (doc 16) Resolve, Auto-resolve Manual resolution, and resolution caused by a scan or notice event (doc 09) Reopen Return a resolved case to Research or Claim stage (doc 05) Primary / Secondary The primary and secondary work baskets or locations a case routes to (doc 06) Get Next Work Pull model that gives a user the most urgent assignment Bell notification In-app notification raised through pxNotify (doc 04) Proactive case A case created from shipment events before the customer contacts FedEx (doc 28) Priority / Proactive / Reactive SLA categories (TypeOfSLA, doc 10)
+4. Planned and in-flight changes (VersionOne)
+Terms used in the scope of work in flight (doc 33). | Term | Meaning | |---|---| | Feature
+(E-number) and story (B-number) | VersionOne work items: a feature groups backlog stories;
+story and feature IDs are the stable keys for scope | | Customer Location Classification Dispute |
+Case type for disputes of the classification of a delivery location (Residential or Commercial) for
+a shipment, Express and Ground | | Share ID | Identifier of the classification record for a
+shipment; mandatory on intake and the key for the duplicate check | | J-Track | Tracking service
+(JTrack) used to retrieve Share ID, current classification and address | | CED | Downstream
+system that receives the final disposition of a Customer Location Classification Dispute case
+through the callback API | | CE Data Lake | Event streaming platform that receives
+Case_Created, Case_Status_Changed and Case_Resolved events | | Location Classification
+Dispute Level 1, 2, 3 | Work queues for the case type; new cases go to Level 1 and are
+transferred manually to Level 2 or 3 | | Auto Assign Setup | Configuration of agents, skills and
+the hourly, daily and total limits | | Team Assignment dashboard (New Auto Assign Skills table) |
+
+=== Page 4 ===
+Manager view of agents with availability, counters, capacity percentage, current priority and
+limits on/off |

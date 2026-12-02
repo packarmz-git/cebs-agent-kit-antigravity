@@ -1,0 +1,74 @@
+=== Page 1 ===
+17 - Application Purpose, Business
+Context and Program Background
+CEBS (Case Enterprise Business Service, also written Case EBS or EBS) is the enterprise case
+management system of FedEx Global Customer Service. This document explains what the
+application is for, which business it serves, how big it is and the principles it was built on.
+Rule-level behavior is in docs 01-16; integration, hosting and delivery topics are in docs 19-24.
+Environment note: platform and structure facts apply to every environment. Counts taken from
+the running system are labeled DEV (L1 Development).
+1. Identity
+Item Value   Application name Case Enterprise Business Service (CEBS), also "Case EBS" and "EBS" Current application version 03-54 (the L1 DEV copy shows 03-33 as display version, see doc 01) Platform Pega Infinity 24.1.4 Foundation Built on the PegaRULES base; it is not built on an industry framework such as Customer Service or Claims. The ruleset stack (doc 01, doc 29) shows the base applications User interface Migrated to Constellation, but not originally built on it, so many legacy UI Kit rules (harnesses, sections, portals) are still in use Hosting On-premises, Oracle database (doc 22) Primary business domain Global customer service ticketing and internal ticket management Scale Millions of cases, about 20 case types, multiple FedEx operating companies (OpCos), dozens of integrations with proprietary FedEx systems Architecture stance API first: every function available in the user interface is also available through an API (doc 20) System of record CEBS is the system of record for the case itself. Tracking numbers, currency, country codes and location IDs are integrated from other systems, not mastered here. Some external reporting databases also hold case data (doc 31) Criticality Business impact tier 2, application EAI 3534799. Operations-critical processes named for the application are Redirect to Hold, reroutes and address corrections
+
+=== Page 2 ===
+2. Business purpose
+A case management system captures a customer issue and sees it through to closed-loop
+resolution. CEBS provides:
+● A single source of truth for case information, routing and assignment rules, business
+process and workflow, and the system integrations that drive those processes.
+● Capabilities for a multichannel customer experience consumed by CRM systems in the
+Customer Service line of business: workflow management, business process
+management, a business rule engine, data integration, service integration, analytics and
+reporting.
+● A consistent experience across segments, regions and lines of business, with a shorter
+learning curve and less training time for case management systems.
+● A contribution to the 360-degree customer view across Sales, Service, Marketing and
+Digital access.
+2.1 Original objectives
+● Reduce complexity, cost and risk by retiring the CERPS and Supplies mainframe
+systems.
+● Support the TNT integration and mainframe replacement. ● Establish one source of truth for FedEx and TNT case capabilities, reduce dependency on
+legacy systems, automate repetitive manual processes and centralize business rules that
+were scattered across systems.
+● Replace a portfolio of more than 30 disconnected legacy case systems (including C3 /
+1Source, CERPS, CSMAIL, Claims, CCRider, BCM, RDT, ECS, CMCS, ACM, SECH and
+SR) that cost the enterprise about $20M a year (FY17 financial reporting).
+● Longer-term goal: global case management as the enterprise target state.
+2.2 Supported operating companies
+Ground (including SmartPost and Home Delivery products), Express, Freight, Trade Networks
+and TNT; the ruleset stack also carries Office and General layers (doc 29). Op-co codes in the
+case type catalog are FXG, FXF, FXO, FXA and FXE (doc 30).
+3. Principles and tenets
+1. Be the single source of truth for case data, routing and assignment rules, business
+processes and workflow, and the system integrations driving them.
+2. Business process, more than case data attributes, is the durable asset. 3. Limit user interface customization; use out-of-the-box generation. 4. Support regional variances and design for maximum reuse. 5. Use a vendor-agnostic, hybrid deployment model. 6. Generate code, automate processes, monitor everything. 7. Prefer simple model-driven design over complex architecture. 8. Separate infrastructure from the rulesets that use the infrastructure. 9. Compartmentalize core capabilities and features into independent, extensible rulesets
+(each top-level case type gets its own base ruleset and each implementation extends it).
+
+=== Page 3 ===
+Supporting technical tenets: service oriented (the application appears to clients as services
+through the published APIs, and rules are segregated into rulesets by case type), API first
+(clients range from in-house HTML5 to mobile and Salesforce), cloud-compatible, DevSecOps
+with CI/CD, and delivery through an agile release train of several scrum teams.
+4. Case families and live case types
+The original design exposed eight high-level case families through SOAP and REST. The case
+types in the live catalog (doc 02, doc 30) cover them as follows.
+Family Live case types in the catalog   Shipment Package Research, Service Change (SCQ), Clearance, Dispatch, Information Request, Remote Pickup Inquiry, Recipient Information Needed, Collect On Delivery, Expedite Alert, Direct Distribution Compliments and Complaints Compliment, Complaint Billing Billing Claims Claim Fulfillment Supplies Account, Fraud/Risk, Service Named as families; the Fraud integration ruleset FedExInt_Fraud and fraud routing data exist, but there is no case type of these names in the catalog
+5. Legacy case volume baseline (FY17, legacy case
+systems)
+Volumes the legacy systems handled before consolidation; they sized the original design. Case family Annual volume Average daily volume   Shipment 24,550,473 97,811 Supplies 827,289 3,296 Claims 743,280 2,961 Billing 672,418 2,679 Pickup 508,632 2,026 Compliments and Complaints 453,295 1,806 Special Features 1,264 5 Shipment was 88% of all cases. By operating company, Shipment cases were 17,557,967 Express, 6,597,927 Ground, 241,564 Freight and 394,060 TNT; Claims were 124,466 Express and 618,814 Ground; Compliments and
+
+=== Page 4 ===
+Case family Annual volume Average daily volume   Complaints were 183,706 Express, 246,018 Ground, 12,362 Office and 11,209 General. Volumes in L1 DEV are test data (doc 03).
+6. User population
+Design target: 70,000 potential users and 25,000 concurrent users. The user base is also
+described as 100,000+ users in the disaster recovery justification (doc 22). Personas and
+portals: doc 18.
+7. Delivery and maintenance profile
+● Work is split about 50% defects and 50% new features. ● One agile release train with several scrum teams; branches, products and promotion
+path: doc 23.
+● Guardrail scoring is no longer used as a quality gate; heavy activity usage is accepted
+(doc 12).
+● Stories and defects are tracked in VersionOne (story IDs such as US#33384 and backlog
+numbers such as B-2950253 appear in rule history and branch names).
+8. Where to go next
+Need Doc   Ruleset layering and access groups 01, 29 Case types and sub-categories 02, 30 Systems CEBS talks to 19 APIs and gateway 20 Hosting, database, failover 22 Release pipeline and testing 23 Terms and abbreviations 32

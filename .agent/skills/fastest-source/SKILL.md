@@ -1,0 +1,62 @@
+---
+name: fastest-source
+description: "Pick the quickest real source for any fact: what is on disk, KB / primers, one scripted call (Export-Rules, Db-Query, Api-Spec), the browser last. Use before any lookup or quick question."
+---
+
+# Fastest source
+Goal: the answer, from a real source, in the fewest and cheapest calls. Think "what is the one call that settles this?" before
+any tool call. Commands: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\<Script>.ps1 ...`.
+
+## Decision order (stop as soon as you have enough to answer)
+1. **Already known**: the chat, your memory brief, the app / Pega primers, a file you just read. Use it; no tool call.
+2. **On disk**: an existing export (`work\<ID>\exports\`, `work\_shared\exports\`, `_last_export.txt`), a review report,
+   the work item's files (`ac\v1-ac.md`, `dev\plan.md`, `architecture\`), a tracer report, the KB (`Search-KB.ps1`). Seconds.
+   An export older than the last check-in / Log-Change of that rule is stale: re-export.
+3. **One scripted call**: Export-Rules, Db-Query, Api-Spec, V1, Analyze-Tracer. One call, machine-readable result, seconds to a minute.
+4. **Browser** (your own `playwright`) only for UI behaviour (what a screen shows, a click path, a live case
+   screen) or when a script says it needs a sign-in. Never to read a rule that an export can give you.
+Ask the user only for what no source has (an env, a URL, a yes/no) - one question, then carry on.
+
+## Source catalog
+| Source | Authoritative for | Speed | Needs | Command | Result lines |
+|---|---|---|---|---|---|
+| Context / brief / primers | facts already loaded, app map (entry points, case types, rulesets) | 0 s | - | none | - |
+| Exports on disk | a rule's saved XML (steps, sets, whens, params) as of that export | ~1 s | an earlier export | `Review-RuleExport.ps1 -Path latest [-Rule <name>]` | report + `.facts.json` |
+| KB | documented design, rule chains, toggles, how-tos | ~2 s | - | `Search-KB.ps1 -Query "<words>" [-Doc NN]` | hits with [KB-NN p.N] |
+| Work item files | AC, plan, scope, decisions, journal | ~1 s | the item ID | read `work\<ID>\...`; `V1.ps1 Get-Item -Number <ID>` when not local | - |
+| Rule XML export | current rule source in an env (batch many rules) | 10-60 s | env URL; a Pega session | `Export-Rules.ps1 -Env <L?> -NoItem -Rules "<C>\|<N>\|<T>","<C>\|<N2>\|<T>" -Review` | `EXPORT: OK <folder>` / `EXPORT: NEEDS-SIGNIN env= signin=` (exit 4) / `EXPORT: NEEDS-URL env=` (exit 3) |
+| Database (read-only L1-L6) | counts, states, row values, who has what | 1-10 s | DB connection (popup once) | `Db-Query.ps1 -Env <L?> -Sql "select ..."` | table; `REFUSED` / `BLOCKED: no DB connection` (exit 3) |
+| API spec (local Swagger) | endpoints, request / response shape, examples | ~1 s | `local\api-spec\` | `Api-Spec.ps1 Find -Query <x>` / `Example -Query <operationId>` | `SYNTHETIC:` when no example |
+| API call (test envs) | live API behaviour | 2-10 s | client id / secret (Setup-Tokens -Name API) | `Api-Case.ps1 -Env <env> -Operation <id> -BodyFile <json> -DryRun` first | `REFUSED:` |
+| Tracer | what ran at runtime, failures, slow rules | 5-30 s | a tracer file | `Analyze-Tracer.ps1 -Path latest [-Rule <name>] [-Query <x>]` | summary report |
+| VersionOne | story / defect text, AC, sprint | 2-5 s | V1 token | `V1.ps1 Get-Item -Number <ID>` | - |
+| Kit history | what changed in the kit | ~1 s | - | `git log --oneline -- <path>` | - |
+| Browser | what a screen shows, UI flow, things no script exposes | 30 s+ | your playwright running; sign-in | `browser_navigate` | page snapshot |
+
+## Fallbacks
+- `EXPORT: NEEDS-SIGNIN` -> say "Export needs a Pega sign-in, opening the browser for you", `Export-Rules.ps1 -Env <L?> -SignIn`, wait, re-run the SAME export. No browsing in Pega.
+- `EXPORT: TIMEOUT` -> NOT a sign-in (never `-SignIn`): `-ZipPath <file>` / `-WaitOnly`, or show the user the printed URL (rule-export skill).
+- `EXPORT: NEEDS-URL` -> ask that env's URL once (`Memory.ps1 Pega-Url -Env <L?>`), re-run.
+- Rule NOT FOUND in `_summary.txt` -> check class / type in the app map or KB, retry once with `*` as the class; then Dev Studio search (last resort, say why).
+- `BLOCKED: no DB connection` -> ask the user to run the same command once; meanwhile answer from exports / KB if they settle it.
+  Missing grant / table -> one yes/no question to the user (the DBA).
+- No Swagger example -> say so; a made-up body is labelled `SYNTHETIC:`.
+- A source contradicts another -> the live one wins (export / DB over KB, KB over memory); note the gap as a finding.
+
+## Batching
+- Many rules = ONE `Export-Rules` call (`-Rules a,b,c` or `-RulesFile`), not one export per rule.
+- One query that answers the question (`group by`, `in (...)`, a join), not a query per row; cap with `fetch first n rows only`.
+- One `Search-KB` with the key words, one `Review-RuleExport -Path latest` for the whole export.
+- Same script 3+ times in a row is a smell: combine the calls.
+
+## Stop when you have enough
+Answer as soon as the source settles the question; cite it (export file, [KB-NN p.N], query, operationId). No extra
+confirmations, no context loading, no separate conversation for a lookup. Unsure on one detail? Say what you checked and what is open.
+
+## Worked examples
+- **What does rule X do?** Export on disk and fresh -> read it. Else `Export-Rules.ps1 -Env <L?> -NoItem -Rules "*|X|<Type>" -Review`, read the review, answer. No browser.
+- **Where does property Y get set?** App primer / KB -> the entry-point data transform or activity of that case type / flow.
+  Export it (and the rules it calls, batched), follow the SETs / steps outward until Y is set. Property search only as a last resort.
+- **How many cases are in state Z?** `Db-Query.ps1 -Env <L?> -Sql "select pystatuswork, count(*) from <work table> where pystatuswork = 'Z' group by pystatuswork"` (table name from the KB / app map; unsure = `describe`).
+- **What does endpoint E return?** `Api-Spec.ps1 Find -Query E`, then `Example -Query <operationId>`; a live call (`Api-Case.ps1 ... -DryRun` first) only when the user wants real behaviour.
+- **Why does screen S show T?** Browser: open S in your playwright, read it; then export the section / when / data page behind T to explain it.

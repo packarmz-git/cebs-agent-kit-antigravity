@@ -1,0 +1,2 @@
+TC_ID,AC_ID,Title,Preconditions,Steps,Expected,Data,Priority,Result,Tester,Date
+TC-001,AC1,"<short title>","<setup; toggle state; operator role (no names)>","1. <step>; 2. <step>","<observable result>","<synthetic data ref, e.g. TEST-0001>",High,not run,"<role, not a name>",<yyyy-MM-dd>

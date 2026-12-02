@@ -1,0 +1,37 @@
+=== Page 1 ===
+23 - Environments, Release Pipeline,
+DevOps Portal and Automated Testing
+How a change moves from a developer branch to production, and how it is tested on the way.
+Branch rulesets on the L1 DEV stack are in docs 01 and 11; environment names are in doc 20
+section 5.
+1. Release path
+● Rule changes are made in branch rulesets (PP_Bnnnnnnn named for the backlog or
+defect number, ST_Overrides, BD_MounikaTest) on top of the application rulesets, then
+packaged as a Pega product.
+● Products are stored in Nexus. Deployment is driven from the Pega application itself
+through the DevOpsPortal (portal EBSDevOpsPortal, doc 07) which calls Jenkins; source
+control is in Gitlab.
+● Each scrum team builds, tests and merges stories; Jenkins continuous delivery promotes
+a sprint package through SIT, UAT, performance, stage and production, with QA/QC
+testing and support running alongside.
+1.1 Environment levels and gates
+Level Gate   L1 (development, unit) Branch health, PegaUnit, smoke tests; Jenkins deploys to L2 L2 (SIT) Integration and end-to-end tests, unit and smoke tests; Jenkins deploys to L3 L3 (UAT) Product owner acceptance, smoke tests; Jenkins deploys to L4 L4 (performance) Performance test; Jenkins deploys to L5 L5 (regression / beta UAT) Selenium and manual regression; Jenkins deploys to L6 L6S (staging), L6T (training) Pre-production checks and training LP (production) Production
+2. DevOps Portal submission checks
+The DevOps Portal shows a screen listing the products (deployment configurations, L1-L6) for
+the story and verifies, in Pega and before the request is submitted to Jenkins:
+● L2 products do not already exist; ● the timestamp of each data instance before it is overwritten; ● data instances for RSV are included in the product; ● whether the submitter belongs to a different team; ● the guardrail score, the test suite result and the warnings. Decision questions on the form:
+
+=== Page 2 ===
+does the change need an exception (for example a branch health issue), is the
+deployment urgent (no wait for the batch window), is it a production defect fix (a separate
+pipeline), is it another team's story.
+2.1 Jenkins pre-deployment tasks
+Create the Jenkins pipeline through a REST call from Pega; verify open defects; verify story
+status; retrieve the manifest.
+2.2 Post-deployment tasks
+● Confirm all rules deployed successfully and all products exist in the target environment. ● Clear the cache. ● Send a delete-marker request to the systems team. ● Generate and send the product difference report and the rule difference report. ● Run automated unit, functional, regression and performance tests.
+3. Automated testing
+Layer Tooling   Regression suite Cucumber test framework that works mainly by screen scraping, run from a regression suite Pega unit / scenario Ruleset EBS_AutoUnitTesting (26,780 rules in L1 DEV, doc 01) and PegaUnit in the L1 gate Service virtualization Ruleset EBS_WireMockTesting with the AddWiremockRecordsService SOAP service (doc 08); interface testing uses recorded responses Validation scenarios Rulesets ValidateDelivery, ValidateDelivery2 and ValidateDelivery3 UI regression Selenium and manual at L5 Guardrail scoring is no longer used as a gate; the score is still shown on the DevOps Portal.
+4. Where to look for a rule's running version
+Doc 11 lists the running version of the rules that own routing, reopen and SLA behavior; branch
+rulesets can make L1 DEV resolve a different rule than production (doc 12).

@@ -1,0 +1,29 @@
+=== Page 1 ===
+29 - Ruleset Catalog by OpCo, Case
+Family and Integration Layer
+The rulesets of the application, grouped by purpose, and where new rules belong. The built-on
+chain, versions and branch rulesets of L1 DEV are in doc 01; the recently changed rulesets are
+in doc 11.
+1. Layers (top of the stack to the bottom)
+Layer Rulesets Purpose   Branches EBS_WireMockTesting, EBS_Production_Ruleset, DevOps, EBS_AutoUnitTesting, EBS_ServiceChange, EBS_Billing, EBS_Claim, EBS, EBS_CustLocClassificationDispute, EBSFW, FedExInt, FedExInt_EBS, FedExInt_EFS, each as a branch (suffixes PP_Bnnnnnnn, ST_Overrides, BD_MounikaTest) In-flight developer work (doc 01) Tooling and test EBS_WireMockTesting, EBS_Production_Ruleset, EBS_BIX, DevOps, EBS_AutoUnitTesting, ValidateDelivery, ValidateDelivery2, ValidateDelivery3, IFSS, IFSS2 Test virtualization, production-support rules, reporting extract, deployment tooling, unit tests Freight EBS_Freight, EBS_Freight_Complaint, EBS_Freight_Compliment, EBS_Freight_ServiceChange, EBS_Freight_PackageResearch, EBS_FreightInt Freight (FXF) Ground EBS_Ground, EBS_Ground_Complaint, EBS_Ground_Compliment, EBS_Ground_Dispatch, EBS_Ground_InformationRequest, EBS_Ground_PackageResearch, EBS_Ground_ServiceChange, Ground (FXG)
+
+=== Page 2 ===
+Layer Rulesets Purpose   EBS_GroundInt Ground SmartPost EBS_Ground_SmartPost, EBS_Ground_SmartPost_Complaint, EBS_Ground_SmartPost_Compliment, EBS_Ground_SmartPost_PackageResearch SmartPost product Express and shared case families EBS_Express (an application layer on the built-on chain), EBS_Shipment, EBS_PackageResearch, EBS_ServiceChange, EBS_InformationRequest, EBS_Clearance, EBS_Compliment, EBS_Complaint, EBS_Dispatch, EBS_DirectDistribution, EBS_RIN, EBS_RPI, EBS_ExpediteAlert, EBS_COD, EBS_Billing, EBS_Claim, EBS_Supplies, EBS_Fulfillment, EBS_CustLocClassificationDispute Case-family behavior; Express is the Shipment layer (doc 00 naming) General and Office EBS_General, EBS_General_Complaint, EBS_General_Compliment, EBS_Office, EBS_Office_Complaint, EBS_Office_Compliment General and Office opcos TNT and decision services EBS_TNT, EBS_BRAIN TNT and the BRAIN decision service Base EBS (application ruleset), EBS_Base, EBSInt Common implementation rules and implementation integrations Framework EBSFW, EBSFWInt Shared case behavior (routing, SLA, reopen) and framework integration Enterprise FedEx, FedEx_Utility, CMCS Enterprise utilities and shared rules Enterprise integration FedExInt, FedExInt_EBS, FedExInt_EBS_EDM, FedExInt_ECCP, External system contracts, by system
+
+=== Page 3 ===
+Layer Rulesets Purpose   FedExInt_EFS, FedExInt_IDEA, FedExInt_EPP, FedExInt_Fraud, FedExInt_IFSS, FedExInt_SSO, FedExInt_Sidekick, FedExInt_TNT, FedExInt_UserAccess Pega platform UI-Kit-7, Pega-BIX, Pega-ProcessCommander, Pega-LP- (Application, DataModel, Integration, ProcessAndRules, Reports, SystemSettings, UserInterface, OrgAndSecurity, Mobile), Pega-Decision, Pega-AutoTest, Pega-RulesEngine, Pega-Engine, Pega-API, and the rest of the product stack Platform Interpretation: implementation is specialized by operating company or product (Ground, Ground SmartPost, Freight, General, Office, TNT) and by case family (Complaint, Compliment, ServiceChange, PackageResearch, Billing, Claim, Clearance, Dispatch, COD, Supplies, Fulfillment, RIN, RPI, ExpediteAlert, InformationRequest, DirectDistribution, CustLocClassificationDispute), with a separate integration layer (FedExInt_*, EBSInt, EBSFWInt).
+2. Where a change belongs
+Change Place it in   Enterprise utility FedEx or FedExInt Shared case behavior (routing, SLA, reopen, notification) EBSFW, EBSFWInt Case-family behavior The matching EBS_ or EBS__ ruleset
+
+=== Page 4 ===
+Change Place it in   External system contract FedExInt_ or EBSInt Routing change GetRoutingInfo and the routing decision (doc 06) plus the RoutingLogic, SkilledRouting and SpecializedRouting data SLA change SLA21 table rows and the OverallSLA expressions, not only the stage SLA (docs 04, 10) New case type Align with the case type catalog model (case type, sub-category, issue type, OpCo, product, bulk template, doc 30) and the status vocabulary (doc 26)
+3. Geographic and delegation layers
+Region-specific behavior is carried by OpCo and product rulesets, not by a geographic layer;
+regional capabilities such as pickup country eligibility are data (RPIEligibilityCountries,
+RPICountryFilter, doc 25). Delegable business rules use a separate delegation ruleset and the
+ViewDeligatedRules role (doc 01).
+4. Conventions
+● Pattern inheritance by default, directed inheritance only onto Pega classes (doc 25). ● Dynamic System Settings for environment and integration values rather than
+circumstancing (doc 26).
+● Do not change a ruleset without checking the running version of the rule first (doc 11) and
+the branch rulesets on top (doc 12).

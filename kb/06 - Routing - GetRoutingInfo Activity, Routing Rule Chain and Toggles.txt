@@ -1,0 +1,253 @@
+=== Page 1 ===
+06 - Routing - GetRoutingInfo Activity,
+Routing Rule Chain and Toggles
+Environment: L1 DEV, as of 2026-10-09. This document gives the full GetRoutingInfo activity
+(25 steps), the Ground and Express Package Research routing data transforms, specialized
+routing, and the data pages and connectors the chain uses. Examples come from reopened
+Ground Package Research case C-79573 (Package Received in Error) and Express case
+C-79624. The same activity is called from the Research stage flow when a case is created (doc
+14).
+1. Where routing is called
+● Package Research case type, Research stage, process "Research", step Routing (doc
+02).
+● Ground: flow FedEx-EBS-Work-Ground-PackageResearch Research_Flow_2
+(EBS_Ground_PackageResearch 03-01-01) -> When FedEx-FW-EBSFW-Work
+ISPRCaseConfidential -> Fork (ALWAYS/ELSE) -> utility "Research_Flow_2 – Utility2" ->
+GetRoutingInfo.
+● Express Package Research uses a different Research flow (Primary_Flow is the Primary
+subprocess, EBS_PackageResearch:03-01-01).
+2. GetRoutingInfo (Activity, FedEx-FW-EBSFW-Work,
+EBSFW 03-47-19)
+Usage text: "This is a place holder activity for all Case Types Routing". The activity has 25
+steps, all on the primary page unless stated. It does not split Express from Ground itself: step 4
+applies the data transform GetRoutingInfo, and the class of the case decides which version of
+that data transform runs (section 3). Opco-specific conditions appear only in step 5 (Express)
+and step 24.
+Step Type / label What it does   1 Property-Set "set last reopened by UserID" When .pyReopenCount != "": .LastReopenedUserID = .pxResolveSummary().pxReopenUserID; .LastResolvedDateTime = .pxResolveSummary().pxResolvedTimestamp; .LastResolvedUserID = .pxResolveSummary().pxResolvedUserID 2 Property-Set "Removing P2O shipment direction based on Whens: .ShipmentDirection == "P2O";
+
+=== Page 2 ===
+Step Type / label What it does   country list" Toggle_AvoidP2O20221110T074037; D_FetchTNTCountryFlag[Country_Cd:.TrackInfo.Recipient.Address.CountryCode].AvoidP2O == "True"; skipped when SearchPage.Mode == "ACM". Sets .ShipmentDirection = "", clears and re-sets .TrackInfo.Recipient.LocationCode from D_TrackInfo[TrackNumber:Param.TrackID].Recipient.LocationCode, and sets .TrackInfo.ConsignmentNumber = @If(Param.Mode=="TNT", .TrackInfo.ConsignmentNumber, "") 3 Apply-DataTransform GetTNTRoutingInfo "TNT specific P2O/O2P" Runs only when TNTRoutingCheck is true (otherwise continues with the next step). If the step status is good, jumps to SecLocId; when .ShipmentDirection == "P2O" jumps to DCC, otherwise to SecLocId 4 Apply-DataTransform GetRoutingInfo (label FedEx) "Call routing data transform for FedEx" No when. Resolved by case class: Ground Package Research version or Express Package Research version (section 3) 5 Property-Set "StopAutoPairTaskByRegions for Package Research cases (B-2330875)" Whens: Toggle_PRStopAutoPairTaskByRegions20250303T084548; Primary.SecondaryWorkBasket != ""; Primary.ACTType == "Package Research" && .Opco == "Express"; and both the shipper region and the recipient region (the Region of D_CountryNameByCode for the shipper and recipient country codes) are contained in system setting EBSFW PRStopAutoPairTaskByRegio
+
+=== Page 3 ===
+Step Type / label What it does   nList. Sets .SecondaryWorkBasket = "" (no secondary task is created) 6 Property-Set "primary workbasket, secondary null" When Toggle_IPD_Routing20230911T153943 (otherwise jumps to DCC); whens IsIPDRouting and IsIPDPrivilege (skip conditions). Sets .PrimaryWorkBasket = "IPD Angels Work Queue", .SecondaryWorkBasket = "", then jumps to DCC 7 (label DCC) Apply-DataTransform GetDCCRoutingInfo (parameters passed) Skipped when Primary.ACTType == ""; runs when D_DCCRoutingLogic[CaseType:Primary.ACTType].DCCEnabled && Primary.CasePrimaryRoute != ""; skipped when IssueType == "Priority Alert" 8 Apply-DataTransform GetRoutingSpecialized (parameters passed) "Routing Specialized" Continues with the next step when Param.SpecializedWorkBasket is blank, otherwise jumps to Task (section 4) 9 (label PARAM) Property-Set When Primary.PrimaryWorkBasket == "" jumps to PM. Sets InsKey = "DATA-ADMIN-WORKBASKET " + upper(PrimaryWorkBasket), pyReportName = GetWorkQueue, pyReportClass = Data-Admin-WorkBasket, pyPageName = PrimaryWB 10 Call Rule-Obj-Report-Definition.pxRetrieveReportData "check whether Queue was there" When PrimaryWB.pxResultCount > 0 jumps to SECWB (the queue exists) 11 (label //) Obj-Browse "verify Primary work queue" Commented out 12 (label PM) Property-Set .PrimaryWorkBasket = "default@FedEx": the fallback when the primary queue does not exist
+
+=== Page 4 ===
+Step Type / label What it does   13 (label SECWB) Property-Set When Primary.SecondaryWorkBasket != "" (otherwise jumps to CON): same InsKey / report parameters for the secondary queue, pyPageName = SecondaryWB 14 pxRetrieveReportData for the secondary queue When SecondaryWB.pxResultCount > 0 jumps to CON 15 (label //SECWB) Obj-Browse on SecondaryWB Commented-out style label 16 (label SB) Property-Set .SecondaryWorkBasket = "default@FedEx": the fallback when the secondary queue does not exist 17 (label CON) Property-Set When AssignToWorkListCheck == "true" and the owner work party is blank: .pyWorkParty(Owner).pyUserIdentifier = .pxCreateOperator 18 (label SecLocId) Property-Set "business location for secondary task when loc is null" When .SecondaryLocation == "" && .SecondaryWorkBasket != "": .SecondaryLocation = D_GetWorkQueueBusinessLoc[WorkQueueName:.SecondaryWorkBasket].pxResults(1).BusinessLocation (when not blank) 19 (label Task) Property-Set Param.AddTaskTime = @CurrentDateTime(); .CurrentPrimaryWorkBasket = "" when AssignToWorkListCheck == "true", otherwise .PrimaryWorkBasket 20 Queue-For-Processing "Queue - AOBC task at create" When AdhocTaskAtCreate, .pyReopenCount == "" and .pyStatusWork == "New" 21 Apply-DataTransform InitiateOverallSLA (parameters passed) "Initiate overall SLA manually" When .pyReopenCount == "" && .GobackButton != "true"; skipped when GobackButton == "true" 22 Apply-DataTransform InitNotificationToCust (D-212752) Sends the customer notification after the SLA calculation; no when
+
+=== Page 5 ===
+Step Type / label What it does   23 Property-Set (B-1759954) Stores the overall SLA: .CaseSLADeadline = .pySLADeadline; .SLAGoal = .pySLAGoal; .SLADeadline = .pySLADeadline 24 Apply-DataTransform SetPrimaryCountryCode When .PrimaryCountryCode == "" && (.Opco == "Express" || .Opco == "Ground") 25 Property-Set When .PrimaryLocation == "": set to the recipient LocationCode if .PrimaryCountryCode equals the recipient country code, else the shipper LocationCode if it equals the shipper country code, else "" Flow of the labels: the primary-queue check (steps 9-12) and the secondary-queue check (steps
+13-16) each fall back to default@FedEx when the named queue is not found, so a misspelled
+or missing queue name lands the case in default@FedEx rather than failing. When the IPD
+toggle path (step 6) or the specialized path (step 8) jumps ahead, the steps in between are
+skipped.
+When rules evaluated during routing
+Referenced by GetRoutingInfo steps: TNTRoutingCheck, Toggle_AvoidP2O20221110T074037,
+Toggle_PRStopAutoPairTaskByRegions20250303T084548,
+Toggle_IPD_Routing20230911T153943 (with IsIPDRouting and IsIPDPrivilege),
+AssignToWorkListCheck and AdhocTaskAtCreate conditions. Evaluated elsewhere in the routing
+chain (class routing data transforms, flow and reopen): IsFXGPackageResearch,
+Toggle_EnableLIFE20221003T153847, IsGroundOpCo, ISGroundPRDDDI (these two are not
+referenced from GetRoutingInfo itself), Toggle_CAWorkqueues20240603T160445,
+Toggle_CaseAutomation20231030T210616, ISPRCaseConfidential. Feature toggles are
+When rules named Toggle_{Feature}{timestamp}. Their values change routing; check them first
+when routing differs between environments. Another toggle evaluated on reopen:
+Toggle_PublishCase20191119T075631 (publishing).
+3. Class routing data transforms called by step 4
+GetRoutingInfo exists as a data transform in several classes:
+FedEx-EBS-Work-Ground-PackageResearch (EBS_Ground_PackageResearch 03-38-01),
+FedEx-EBS-Work-Shipment-PackageResearch (EBS_PackageResearch 03-23-02),
+FedEx-EBS-Work-Shipment (EBS_Shipment 03-01-01), FedEx-EBS-Work-Ground
+(EBS_Ground 03-12-01), FedEx-FW-EBSFW-Work (EBSFW 03-12-14 and 03-08-58) and other
+case types. The class of the case selects the version.
+
+=== Page 6 ===
+3.1 Ground Package Research:
+FedEx-EBS-Work-Ground-PackageResearch GetRoutingInfo
+(EBS_Ground_PackageResearch 03-38-01)
+Description: "Routing rule for FXG PR, called from GetRoutingInfo activity". Call superclass is
+unchecked.
+1. Comment D-212752: customer notification moved to a new data transform after the SLA
+calculation.
+2. When .AssignToWorkListCheck == "true" (disabled): DDDIAssignNotification ->
+.pyReopenCount < 1 -> AllowEmailSMS -> .AssignedCount != "1" -> sets
+Param.EmailStage = "Assign" and Param.AssignEmail via activity.
+3. When .SubCat is not "Package Received in Error" -> When HaveFOC_PCCPrivilege ->
+date comparison -> .PrimaryWorkBasket = "FOC / PCC Work Queue"; Exit.
+4. When IsFXGPackageResearch: - 4.1-4.4: Params ShipperCountryCode,
+RecipientCountryCode, Caller (SearchPage.Caller.CallerType) and IntlExceptionScan
+(exception code "45" in the TrackExceptionCode list). - 4.5: .PrimaryLocation =
+SearchPage.TrackInfo.Shipper.LocationCode. - 4.6: .PrimaryLocationCountryCode =
+Param.ShipperCountryCode. - 4.7: .SubCat == "Delivery Issue": a Bridge branch
+(Toggle_BridgeFeature20230116T133441, Param.RouteBackToOgQueue != "True",
+preferred channel) sets "FXG Automation Queue", otherwise "Bridge Holding Queue". A
+second branch (Toggle_EnableFXGTraceDIQueue) works by ShipperCountryCode (US /
+CA), Caller (Shipper / Recipient) and a date-in-the-past check, and sets "US Ground
+Trace DI Queue" or "CA Ground Trace DI Queue" plus Apply
+BridgeAutomationQueueRouting (the CA branch is gated by
+Toggle_CABridgeToggle20230420T143138). The else-branch adds IntlExceptionScan
+and sets the US and CA Ground International delivery issue queues and the "CA Ground
+Trace Delivery Issue" queue. - 4.8: .SubCat == "Disputes Delivery": by Caller and
+FXGPRDDDisplayPopup / MyServicePage API request, sets the "US Ground Trace
+Disputes" or "CA Ground Trace Disputes" delivery queue. - 4.9: .SubCat == "Package
+Received in Error": .PrimaryWorkBasket = GroundLocData.WorkQueue or
+D_GroundLocDataList looked up by LocationID; otherwise Param.Opcocd comes from
+D_LocationDetailsLSSI looked up by locationCd; when Opcocd == "FG",
+Param.WorkBasket comes from an activity; one branch is gated by
+Toggle_EnableLIFE20221003T153847. - 4.10: .SubCat == "International Held": with a
+date check and IntlExceptionScan, sets "US Ground International IH Queue" or "CA
+Ground International IH Queue".
+This transform sets neither .SecondaryWorkBasket nor .CaseSkill. For Ground Package
+Research the secondary queue and case skill are therefore not set here (GetRoutingSpecialized
+sets a default case skill, section 4.1).
+3.2 Express Package Research:
+FedEx-EBS-Work-Shipment-PackageResearch GetRoutingInfo
+(EBS_PackageResearch 03-23-02)
+1. Comment (SetCasePrimaryRoute for DCC). 2. Apply SetCasePrimaryRoute. 3. .CaseSkill
+= "NoSkill". 4. Comment (customer notification moved after the SLA calculation). 5. When
+.AssignToWorkListCheck == "true" (disabled). 6-7. When
+
+=== Page 7 ===
+Toggle_IPD_Routing20230911T153943 (IPD routing). 8-9. When
+.AssignToWorkListCheck. 10-11. When .IsSpS == "true" (SpS routing for Europe). 12-13.
+.IssueType == "Document Request". 14-15. .Confidential == "true". 16-18. .IssueType ==
+"Priority Alert" (B360423).
+2. When IsShipmentUSToUS. 20-21. When CheckSubCat (third party): .ThirdPartyLocation
+== "Origin": Apply SetShipperDetails, ValidateLocation, set .PrimaryLocation =
+Param.Location, .PrimaryCountryCode = Param.CountryCode, work queue from activity
+GetLocationQueue, Exit. "Destination": the same with setRecipientDetails. 22-23. Apply
+PRInternationalRouting. 24-25. .SubCat == "Customer Support". 26-29. Comments about
+Stat 19 / Comment Scan routing to the US FXE-FXF Intl queue, and the When
+Toggle_US_FXE_FXF_Intl20240826T213509.
+3.3 Express versus Ground
+● Both run the same activity (GetRoutingInfo, EBSFW 03-47-19); the only split is the class
+resolution of the data transform at step 4 (plus the Express-only step 5 and the Opco test
+in step 24).
+● The Ground Package Research version gates on IsFXGPackageResearch and branches
+by .SubCat (Delivery Issue, Disputes Delivery, Package Received in Error, International
+Held) and by shipper country, caller type and exception scan. It does not set a secondary
+work queue or a case skill.
+● The Express Package Research version sets .CaseSkill = "NoSkill" and
+SetCasePrimaryRoute, and branches on IPD routing, SpS, IssueType (Document
+Request, Priority Alert), Confidential, IsShipmentUSToUS, third-party location
+(CheckSubCat / ThirdPartyLocation) and PRInternationalRouting.
+● Step 5 of the activity can empty the secondary queue of an Express Package Research
+case, based on the shipper and recipient regions and the system setting
+PRStopAutoPairTaskByRegionList.
+4. Specialized routing
+4.1 FedEx-FW-EBSFW-Work GetRoutingSpecialized (Data Transform,
+EBSFW 03-47-19; other versions 03-47-18, 03-47-04, 03-29-14,
+03-29-15, 03-29-09, 03-29-08, 03-29-03)
+1. Comment: Routing Specialization per business requirements. 2. When .CaseSkill == "": .CaseSkill = "NoSkill". 3. Param.SpecializedLogic = true. 4. Param.SpecializedWorkBasket = result of decision table RoutingSpecialized (4.2). 5. When Param.SpecializedWorkBasket == "Use Specialized Routing Datapage": - covers a
+missing .CasePrimaryRoute: ACTType Dispatch -> "Origin"; Claim -> from the Caller type,
+Recipient -> "Destination"; otherwise blank -> Recipient caller "Destination", else "Origin";
+- when Param.DCCPrimary != "true": Param.PrimaryWorkBasket from
+D_SpecializedRouting looked up by CaseType (Primary.ACTType) and the other routing
+keys and Primary.PrimaryWorkBasket = that value, or the existing one if the lookup is
+blank; - when Param.DCCSecondary != "true": the same for the secondary work queue.
+6. Otherwise, when Param.SpecializedWorkBasket != "": Primary.PrimaryWorkBasket =
+
+=== Page 8 ===
+Param.SpecializedWorkBasket.
+4.2 Decision table FedEx-FW-EBSFW-Work RoutingSpecialized
+(EBSFW 03-29-03; other version 03-01-01)
+One logic column, evaluated in this order: | Order | Condition (When rule) | Result | |---|---|---| | 1
+| IsLMOCaseOffshore |
+D_StationWorkQueues[Admin:D_AdminLocIds[locationCd:Primary.TrackInfo.Shipper.LocationC
+ode].AdminLocId].StationWorkQueues | | 2 | IsLMOCase |
+D_EnvSettings.EBS_PackageResearch_LMOWorkQueue | | 3 | IsLMOCaseSCQ |
+D_EnvSettings.EBS_PackageResearch_LMOWorkQueue | | 4 | IsPRISW | "US International
+Freight Work queue" | | 5 | IsPRFromeClaims | "eClaims Trace Queue" | | 6 | IsFirstOvernight |
+"FO Support" | | 7 | HasSpecializedRouting | "Use Specialized Routing Datapage" (hands over
+to D_SpecializedRouting, 4.1 step 5) | | 8 | otherwise | "" (no specialized queue) |
+5. Data pages and connectors in the routing chain
+Data transforms and data pages in the routing chain
+Rule Class / ruleset Role   DT GetLocsSearchByZipLIFE FedEx-EBS-Work-Ground, EBS_Ground 03-01-01 Location by ZIP (LIFE service) D_SearchByZipCode FedExInt_EFS 03-01-01 REST SearchByZipCode (GET) D_SpecializedRouting via DT Code-Pega-List GetSpecializedRouting EBSFW 03-47-19 Sets ShipperLocID / RecipientLocID; checks CasePrimaryRoute = Location / workbasket / Origin D_AdminLocIds (values BESSG, ELONG) via DTs FedEx-Data-LSSI GetAdminLocID / GetAdminLocResponse FedExInt 03-01-01 Admin location IDs from LSSI D_GroundLocDataList  Ground location data, used in Ground routing and the Ground OverallSLA expressions (doc 04) D_FacilityView FedExInt_EFS 03-01-01 Facility 272, SORT_CENTER; FedEx-FW-EBSFW-Int-LIFE FacilityViewResponseGET D_GetWorkQueueBusinessLoc EBSFW 03-01-01 Work queue business location (WorkQueueName "default@fedex" for C-79573)
+REST connector settings (LIFE)
+
+=== Page 9 ===
+Connector Used by Settings   FedEx-FW-EBSFW-Int-LIFE-FacilityViewAPI FacilityView (FedExInt_EFS:03-01-01) D_FacilityView Base URL setting LIFEFacilityViewURL; auth profile Okta_LIFE; TLS 1.2; response timeout 30000 ms; GET with header SERVICE-NAME="GroundLocation" and query parameters facilityNumber, facilityType, facilityAbbreviation; response mapped to .response_GET FedEx-FW-EBSFW-Int-LIFE-SearchByZipCodeAPI SearchByZipCode (FedExInt_EFS:03-01-01) D_SearchByZipCode Base URL setting LIFESearchByZipCodeURL; auth profile Okta_LIFE; response timeout 30000 ms Both connectors send errors to the ConnectionProblem flow and record the status in .pyStatusValue and .pyStatusMessage. Each call waits up to 30 seconds, so a slow LIFE response slows routing (details in doc 10).
+Connectors called
+● FedEx-Data-LSSI ProcessLSSIServiceCall -> Rule-Connect-HTTP Invoke (HTTP GET,
+200) -> @baseclass LogAPIResponse; Decision Table FedEx-Data-LogInterfaceDetails
+InterfaceMessageDetails (FedEx_Utility 03-01-02) logs interface details.
+● pxCallConnector for D_FacilityView using FacilityViewResponseGET (FedExInt_EFS
+03-01-01).
+6. After routing: assignment creation
+● DT Assign- NewAssignment (EBS 03-36-19): sets ACTType, SubCat, IssueType,
+PrimaryLocation; checks ReopenFlag; sets SourceWorkBasket, TaskOwnership,
+Ownership.
+● Decision Table Assign- SetOwnership (EBS 03-01-01) runs once per assignment =>
+"Primary" and "Secondary" assignments.
+● DTs Assign- SetAssignedLocIDIfNull, Assign- SaveTaskRating (EBS_Ground 03-01-01). ● Then SLA times are set using the routed queue's business hours (doc 04).
+7. Routing results (DEV examples)
+
+=== Page 10 ===
+Case Result   C-79573 Ground PR (BESSG) after reopen Research-Primary -> "272 ELONG Work Queue" C-79624 Express PR after reopen PrimaryWorkBasket = CurrentPrimaryWorkBasket = AssOpOrQueOnCreateWhenCaseRouted = "FO Support"; PrimaryLocation HKAA (CA), SecondaryLocation HKAA (GT); CasePrimaryRoute Origin; CaseSkill NoSkill C-79638 Package Research SRT on create Research-Primary -> "AMSA Work Queue" C-79607 Clearance Research-Primary -> NL Ops Clearance; Research-Secondary -> BE CS Clearance
+8. Routing-related security / data
+● Access of Role to Object for EBS:EBSManager includes class
+FedEx-FW-EBSFW-Data-SpecializedRouting (doc 07).
+● Queue processor ReassignTransferCasesBwTeam and job scheduler
+ReassignToTeamOfDisabledOperatorCases also move work between queues/teams (doc
+09).
+9. Work baskets, pairing and assignment models
+● Pairing rule on the routing runway: when an LSSI admin-location queue exists, primary
+routes to the primary queue and secondary to the secondary queue (primary-primary,
+secondary-secondary); otherwise the case routes to the primary only or a dynamic queue
+is created.
+● Assignment can be location based (child work queues of a location, such as HKAA, and
+worklists) or queue based (for example Brazil Clearance and MEM Trace queues).
+● Distribution models: pull (users take work with Get Next Work using assignment urgency)
+and push (automatic distribution to users, for example load-balanced selection of a work
+group). Routing on create is the primary path, with skill-based assignment to an available
+operator in some scenarios.
+● Clearance sub-category work baskets: CPW (Customs Paperwork), SPW (Shipper
+PaperWork), UPW (US PaperWork) for customs paperwork cases, and CAG (Cage
+Delay), UCG (US Cage Delay) and CGE (Cage) for cage cases. For CPW the primary
+basket is CPW; the secondary basket is UPW when the shipment goes from the US to a
+non-US destination and SPW when the origin is outside the US. For CAG the primary
+basket is CAG; the secondary is UCG for US origin to non-US destination and CGE
+otherwise.
+● Routing-related data class names (RoutingLogic, SkilledRouting, SpecializedRouting,
+RoutingDepartments, DefaultRoutingExceptions, StationWorkQueues, RoutingLocType,
+OperatorAssignmentBucket) are in doc 25.
+10. Planned and in-flight changes (VersionOne)
+
+=== Page 11 ===
+Sources: features E-610660 (Customer Location Classification Dispute case type, Build) and
+E-597980 (New Auto Assign Skills, Build). Full story wording and acceptance criteria: doc 33.
+The GetRoutingInfo chain described above is the current behavior; the items below are planned
+or in build.
+10.1 Customer Location Classification Dispute routing (B-3107521,
+Funnel, planned)
+● Express and Ground, all countries, tracking number only, Share ID mandatory. ● Three work queues are to be created: Location Classification Dispute Level 1,
+Location Classification Dispute Level 2 and Location Classification Dispute Level 3.
+● A successfully created case that was not created with Assign to Me goes to Location
+Classification Dispute Level 1 by default.
+● On the create screen Assign to Me is available and not selected by default; when it is
+selected the case is assigned directly to the user and is not routed to Level 1.
+● A Level 1 user who decides that further evaluation of the address is needed manually
+transfers the case to Level 2 or Level 3.
+● Routing events and manual transfers are written to the case audit trail.
+10.2 Auto assignment engine (feature E-597980)
+Planned engine that assigns new cases and tasks to agents by skill, availability and capacity,
+using the Team Assignment table (Auto Assign Setup limits, counters, doc 13).
+● Auto assign logic (B-2950278, Funnel): with Auto Assign enabled, a new case is
+checked in this order: available agents, then agents with the required language skill, then
+agents within hourly capacity, then assigned by round robin among the eligible agents. An
+agent who exceeded the daily capacity gets no more assignments that day; an agent who
+exceeded the total capacity gets no more assignments; when all available agents exceed
+their capacity the case stays in the unassigned queue. An open point on the story:
+whether an agent over the hourly capacity but within daily and total capacity is still
+evaluated, or receives nothing during that hour.
+● Auto assign on create (B-2950258, Refinement): a newly created case is assigned to
+an eligible agent after the engine checks availability, skill eligibility and hourly, daily and
+total capacity; with no eligible agent it stays unassigned until an agent becomes available.
+● Re-evaluation triggers (B-2950259, Refinement; B-2950247, Funnel; B-2950278,
+Funnel): the engine re-evaluates unassigned cases when a manager changes agent
+capacity limits, when an agent becomes available, when an agent's availability or capacity
+changes, when the limits toggle is switched on or off, and on a periodic trigger every two
+hours (the timing is still to be confirmed, doc 09).
+● Capacity measures (B-3084764, Build): Capacity Percentage = Total Open Work / Total
+Limit x 100; the Current Priority count rises when a priority case is assigned and falls
+when it is resolved. Counters increase on auto assignment, Assign to Me and Transfer
+(docs 07 and 13).

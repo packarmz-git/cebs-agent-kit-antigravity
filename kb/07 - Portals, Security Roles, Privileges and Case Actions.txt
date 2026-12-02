@@ -1,0 +1,133 @@
+=== Page 1 ===
+07 - Portals, Security Roles, Privileges
+and Case Actions
+Environment: L1 DEV, as of 2026-10-09.
+1. Portals
+Access group Portals (default first)   EBS:PegaPioneers_Future (developer) Developer (default), EBSAdmin, pxAdminStudio, pxExpress, pxPredictionStudio, EBSDevOpsPortal, EBSManagerPortal, EBSFrontOffice, EBSBackOffice EBS:Managers EBSManagerPortal only EBS:FrontOffice EBSFrontOffice EBS:GroundOps EBSGroundOps EBS:GroundManager EBSGroundManager EBS:BackOffice EBSBackOffice EBS:GroundVendors Developer (default), EBSGroundVendor, pxExpress EBS:Administrators Developer (default), pxAdminStudio, EBSManagerPortal, pxExpress, pxPredictionStudio, EBSAdmin, EBSDevOpsPortal Business portals by name: EBSManagerPortal (managers), EBSFrontOffice (front office /
+customer-facing agents), EBSBackOffice (back office), EBSGroundOps, EBSGroundManager,
+EBSGroundVendor, EBSAdmin, EBSDevOpsPortal. The full access group inventory, application
+versions and roles per group are in doc 01 section 3.
+EBSManagerPortal
+● Portal rule EBSManagerPortal (EBS:03-01-01), role User, Composite, application skin. ● Harness Data-Portal.EBSManager (EBS:03-01-01): header (CEBS P24.1, Get Next Work,
+Search, availability toggle), left area Following + Recents, landing = My Work tab.
+● Left nav includes Reports (e.g. "Case Volume", "Resolved Cases by Country") and Bulk
+Actions (Advanced case search).
+● EBS:Managers is on application EBS 03.47.01 (ruleset EBS).
+2. Roles
+Access group Roles   EBS:PegaPioneers_Future see doc 01 section 3.3
+
+=== Page 2 ===
+Access group Roles   EBS:Managers PegaRULES: WorkMgr4, SecurityAdministrator, SysOpsAdministrator, TestID, AutoTest, PegaAPI, SysAdm4; EBS: EBSManager, FXLManagement, ViewDeligatedRules (spelled so on this group), Administrator, AdministratorElite; EBS_Base: EBSAskTeam EBS:FrontOffice EBS:EBSFrontOffice, PegaRULES:SysAdm4 EBS:GroundOps EBS:EBSGroundOps, PegaRULES:SysAdm4 EBS:GroundManager EBS:EBSGroundManager EBS:BackOffice EBS:EBSBackOffice EBS:GroundVendors PegaRULES:SysAdm4, EBS:EBSGroundVendor EBS:Administrators EBS:Administrator, EBS:ClaimsAdministrators, PegaRULES:SysAdm4, PegaAPI, SecurityAdministrator, EBS:EBSAdmin, PegaRULES:SysOpsAdministrator, AgileWorkbench, DatabaseAdministrator, MultiTenantAdmin, WorkMgr4, EBS:ViewDeligatedRules, EBS:AdministratorElite, PegaRULES:SysOpsObserver, EBS:EBSBackOfficeSpecialize Other Access of Role to Object rows exist for EBS_Base:EBSGroundOps (Work-,
+FedEx-EBS-Work, Data-WorkAttach-), EBS:EBSUsers (Work-), EBS:EBSUser (Work-),
+EBS:EBSViewOnly (FedEx-EBS-Work) and EBS:CreateNotificationCase (FedEx-EBS-Work).
+Who can reopen: the Reopen action needs privilege WorkReopen (held by role
+EBS:EBSManager, section 3) and a passing ShowReopenItem. Front office users cannot
+reopen (ShowReopenItem condition K), and Ground Ops reopen is gated by
+ReopenForGroundOps (doc 16 section 12).
+3. Access of Role to Object: EBS:EBSManager on
+Work- (ruleset EBS, updated 5/1/2025)
+● Open / modify instances, run reports, execute activities, open rules: level 5. Delete
+instances: blank. Modify / delete rules: InMyRuleSetList.
+● Privileges (level 5): Perform, WorkReopen, WorkUpdate, PerformBulk, AllFlows,
+AllFlowActions, AccessAuditTrail.
+● Other ARO rows on the role: FedEx-FW-EBSFW-Data-SpecializedRouting, System-,
+Rule- (including Rule-Obj-FlowAction, Rule-Obj-ServiceLevel, Rule-Declare-).
+● The Reopen action is gated by privilege WorkReopen; role EBSManager holds it.
+4. Case actions
+
+=== Page 3 ===
+4.1 Actions menus by case state (EBS Manager portal)
+Case-level Actions menu (the Actions button in the case header): ● Open case (for example Ground Complaint, PENDING-RESEARCH, EBS:Managers):
+Refresh, Research, Create tasks, Follow, Tags, Notifications, Print. Adjust SLA is not in
+this menu.
+● After Move to Pending: Refresh, Research, Transfer, Create tasks, Follow, Tags,
+Notifications, Print (an Unpend button appears in the Assignments panel).
+● Resolved case (reopen count below the limit): Refresh, Reopen, Follow, Tags,
+Notifications, Print.
+● Resolved case where Reopen is not offered (ShowReopenItem fails, for example a
+front office user, claim in ECD, information request, supplies, billing dispute approval,
+proactive case, or a reopen count at the limit of 30): Refresh, Follow, Tags, Notifications,
+Print (no Reopen). Example cases C-79644 and C-79604 (count 4).
+Assignment-level Actions menu (reached by clicking Work Case on the assignment row in the
+Assignments section, which opens the Research assignment "Primary (Research)"):
+● Refresh, Move to Pending, Create tasks, Update Shipment Profile, Update Requestor
+Details, Transfer, Update Preferred Channel, Adjust SLA, Pseudo Name, Follow, Tags,
+Notifications, Print.
+● On a Pending-Research Ground Complaint case Adjust SLA is greyed out. ● On an open Package Research case the Actions menu listing the assignment actions is:
+Refresh, Move to Pending, Update Shipper/Recipient Details, Update Shipment Profile,
+Update Requestor Details, Update Claim Summary, Transfer, Create tasks, Update
+Preferred Channel, Send Email/Text, Adjust SLA, Pseudo Name, Follow, Tags,
+Notifications, Print. There is no Resolve or Close entry; resolution goes through the
+Research assignment and Resolution form (doc 16).
+The menu is built by pzGetMenu (Pega-Gadgets 08-01-01). Behavior of each action: doc 16.
+4.2 Reopen gating
+Reopen is offered only when both of the following are true: 1. Privilege: WorkReopen (level 5) in Access of Role to Object EBS:EBSManager on Work-
+(section 3).
+2. When rule: FedEx-FW-EBSFW-Work ShowReopenItem (EBSFW 03-52-01) evaluates
+true: A AND !B AND !D AND !E AND !C AND F AND !G AND !H AND I AND !J AND K.
+Blocking conditions: IsClaimInECD, IsInformationRequestCase, status
+Resolved-ClaimFiled, note "Claim Created in ECD Claims System", IsFXGCSProactive,
+IsBillingDisputesApprovalQuery, IsSuppliesCase and IsFrontOffice (front office users
+cannot reopen). Required: pyShowReopenItem true, ReopenForGroundOps true and
+.pyReopenCount < @getDataSystemSetting("EBSFW","ReopenLimit"). The Dynamic
+System Setting EBSFW ReopenLimit is 30 in this environment. Details: doc 05 section 5
+and doc 16 section 12. - When any condition fails Reopen is hidden with no message. -
+Reopen runs Pega Work- Reopen (Pega-ProCom 08-06-01) -> FedEx-FW-EBSFW-Work
+ReopenDefaults (activity EBSFW 03-25-90; data transform EBSFW 03-01-01). See doc
+05.
+4.3 Service Change (Ground) case-wide actions and their visibility
+
+=== Page 4 ===
+When rules
+Flow action Visible when Allowed when resolved   pyCreateAdHocTasks EnableTaskCreation No UpdateServiceChangeDetails CanUpdateServiceChangeDetails No UpdateShippmentDetails (sic) IsPrimaryOwner No UpdateCallerInfo IsPrimaryOwner No pyTransferAssignment Always No UpdatePreferredChannel IsPrimaryOwner No RequestSolicitInformation SendEmailText No IsPrimaryOwner gates most updates, so only the primary owner can change shipment, caller
+and channel details.
+5. Profile menu (switch apps and portals)
+The operator initials menu in the portal header contains: ● Switch apps: EBS:PegaPioneers_Future, EBS:SysTeamImprovements,
+EBS:PegaPioneers_Latest, EBS:GroundOps App Ver -01.04.01, EBS:ViewOnly App Ver
+-01.04.04 (the list depends on the operator's access groups).
+● Switch portal: EBS Administrator, EBSDevOpsPortal, EBS Manager, EBS Front Office,
+EBS Back Office.
+● Notification preferences, Profile, Log off.
+6. Privileges page (portal "FedEx Privileges")
+● Left-nav item Privileges opens the "FedEx Privileges" page (details in doc 13). Grid
+columns: User ID, User name, Privileges, Application, Team.
+● Privilege names defined for operators: Executive Services Management, Executive
+Services, Assign Cases, Allow station user to work on AO/BC Task, Country Level
+Escalation Report, Enable Manager Dashboard, Disable Dashboard Reports, Clearance
+Retrieval, Shipment Intercept, SmartPostRep, Origin, FOC_PCCSpecialReps, Send to
+Dispatch, FraudAndSecurity, MI Privilege, NotesIntegrityManager, NotesIntegrityMember,
+RestrictEmailTextCreation, APAC Billing Agent, Archive Request Privilege, Escalate to
+Primary, Bypass Escalation.
+● Privileges are assigned per user from the page (Assign Privileges / Delete Selected).
+They are listed separately from the Pega rule privileges on the role (Perform,
+WorkReopen, WorkUpdate) in section 3.
+7. Authorization model in brief
+● Feature access is privilege based (privileges on roles, flow actions and rules) and for
+some features depends on the region; developers have full access to the system (doc 21
+section 2).
+● Personas, business process owners and the systems that act for users: doc 18.
+
+=== Page 5 ===
+● Sign-in paths (WSSO and PurpleID/Okta), operator provisioning and service credentials:
+doc 21.
+8. Planned and in-flight changes (VersionOne)
+Sources: feature E-597980 (New Auto Assign Skills, Build) and feature E-469521 (My Teams
+Country Filter Feature, Funnel). Full story wording and acceptance criteria: doc 33.
+8.1 Team Assignment dashboard and assignment counters (E-597980)
+● Implemented (Done): the Team Assignment table is created from the Auto Assign lookup
+(B-2950191); the numerators for work limits are updated on assignment (B-3109564,
+B-2950198) and reset on the hour and the day (B-2950201); the limits can be managed
+by toggle (B-2950239).
+● Counter rules (B-2950198, B-3109564, Done): an assignment by auto assign, by Assign
+to Me or by Transfer increments the recipient's Hourly and Daily numerators (and the Total
+counter) by 1 and the manager dashboard reflects it; the originator of a transfer is not
+decremented for hourly and daily; the Total counter falls by 1 when a case is resolved.
+Total = open cases + tasks on the agent's worklist, including Open, Pending and Pending
+Auto Resolve.
+● In build (B-3084764): Capacity Percentage and Current Priority counts. ● Planned: limits on/off with 500 values (B-2950247, Funnel); team summary and table
+refresh (B-2950253, Ready for Build).
+● UI detail of the table: doc 13 section 26.
+8.2 My Teams filters (E-469521)
+● B-3052315 (Ready for Test): the Filter Cases dropdown in the Advanced Filters section of
+the My Teams page is replaced by a Child Queues heading above the existing Child
+Queue options (doc 13).

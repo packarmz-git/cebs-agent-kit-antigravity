@@ -1,0 +1,2 @@
+TestID,AC,Title,Preconditions,Steps,Expected Result,Status
+TC-001,AC1,"<short title>","<data/setup needed; toggle state; operator role (no names)>","1. <step>; 2. <step>; 3. <step>","<observable result: assignment, WB, history memo, tracer evidence>",Not Run

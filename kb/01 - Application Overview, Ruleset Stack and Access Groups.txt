@@ -1,0 +1,95 @@
+=== Page 1 ===
+01 - Application Overview, Ruleset Stack
+and Access Groups
+Application: CEBS (Case Enterprise Business Service, "Case EBS"), FedEx Global Customer
+Service ticketing. Platform: Pega Infinity 24.1.4. Built and maintained in Dev Studio + Admin
+Studio only (App Studio is not used). Environment described: L1 Development (host
+u1144489.test.cloud.fedex.com:23212), as of 2026-10-09. DEV caveat: L1 is a development
+environment. Nobody works real cases there. Low volumes, expired SLAs and broken queue
+items are dev test artifacts, not production behavior.
+1. Application rule in use
+Item Value   Application header "EBS_PegaPioneers_Future 03-33" (display version) Application rule ID EBS_PegaPioneers_Future 03.29.01, ruleset EBS Production version 03-54 (this dev copy shows 03-33 as the display version and 03.29.01 as the rule ID; 03.29.01 is the rule version) Built-on (rule form) EBS 03.52.01 only Work pool FedEx-EBS-Work Enabled components / dependencies none
+Full built-on chain (Application Structure page), top to bottom
+EBS:03.52.01 > EBS_Freight:03.54.01 > EBS_Ground:03.54.01 > EBS_Express:03.54.01 >
+EBS_General:03.54.01 > EBS_Office:03.54.01 > EBS_Base:03.54.01 > EBSFW:03.54.01 >
+FedEx:03.54.01 > UIKit:15.01 > Rulereference_20190919T083100624:01.01.01 >
+PegaRULES:8
+Layering is OpCo-first: Freight on top, then Ground, Express, General, Office, then Base, then
+framework (EBSFW, class FedEx-FW-EBSFW-*), enterprise (FedEx), UIKit, PegaRULES. Base
+layers are at 03.54.01 while the dev app layer (EBS) is 03.52.01.
+Application rulesets (in order)
+EBS_WireMockTesting:03-42, EBS_Production_Ruleset:02-85, EBS_BIX:03-33, DevOps:03-29,
+EBS_AutoUnitTesting:03-33, ValidateDelivery:01-01, ValidateDelivery2:01-01,
+ValidateDelivery3:01-01, IFSS:01-01, IFSS2:01-01.
+Development branches on the application
+PP_B3052315, PP_B3084764, PP_B2950258, PP_B2950259, PP_B3104702, PP_B2950253,
+PP_B2950030, ST_Overrides, BD_MounikaTest. PP_Bnnnnnnn branches are named by
+
+=== Page 2 ===
+backlog/defect ticket number (for example PP_B2950253/258/259/030 relate to B-2950xxx
+work).
+Developer operator ruleset stack (current-application section, top
+first)
+1. Branch layers on top: EBS_WireMockTesting[PP_B3104702],
+EBS_Production_Ruleset[ST_Overrides], DevOps[ST_Overrides],
+EBS_AutoUnitTesting[BD_MounikaTest], EBS_ServiceChange / EBS_Billing / EBS_Claim
+[BD_MounikaTest], EBS[PP_B3104702], EBS[BD_MounikaTest],
+EBS_CustLocClassificationDispute[PP_B3104702], EBSFW[PP_B3052315 /
+PP_B3084764 / PP_B3104702 / PP_B2950253 / PP_B2950030 / ST_Overrides /
+BD_MounikaTest], FedExInt_EBS / EFS / FedExInt [BD_MounikaTest].
+2. Then: EBS_WireMockTesting:03-42-99 (68 rules), EBS_Production_Ruleset:02-85-99
+(1,904 rules, 26 checked out), EBS_BIX:03-33-99 (383), DevOps:03-29-99 (1,011),
+EBS_AutoUnitTesting:03-33-99 (26,780 rules), ValidateDelivery/IFSS:01-01-01.
+3. Then the built-on applications' rulesets. Implication: branch rulesets stack on top, so this dev environment can resolve different rules
+than production. See "12 - Landmines and Known Behaviors".
+2. Switch Application list (5 applications on this
+operator)
+● EBS (EBS:GroundOps App Ver -01.04.01) ● EBS (EBS:ViewOnly App Ver -01.04.01) ● EBS_PegaPioneers_Future 03-33 (current) ● EBS_PegaPioneers_Latest ● EBS_Systems_02_46
+3. Access groups
+3.1 Inventory
+Besides EBS:Managers, the application has 30 access groups: EBS:PegaPioneers_Future,
+EBS:Administrators, EBSClaim:Authors, EBS:ClaimsAdministrators, EBS:Warriors,
+EBS:GroundVendors, EBS:FrontOffice, EBS:Claim_CentaurAtlas, EBS_PRD:Managers,
+EBS:Claim_CentaurLions, EBS:BackOfficeSpecialize, EBS:BackOfficeLite,
+EBS:GroundManager, EBS:GroundOps, EBS:BackOffice, EBS_ArchConst:Authors,
+EBS_ArchConst:Users, EBS:Admin, EBS:ArchitectureTeam, EBS:Armor_Manager,
+EBS:Armor_Test, EBS:Admin_Dev, EBS:Claim_CentaurPathfinders,
+EBS:BangaloreBulls_CD_Test, EBS:ReadonlyDeveloper, EBS:Administrators_3.19,
+EBS:Achievers, EBS:TitanNexus, EBS:ClaimManager, Claims_Test:Users.
+3.2 Access groups with portals and roles
+
+=== Page 3 ===
+Access group Portals (default first) Roles Notes   EBS:FrontOffice ("EBS:FrontOffice App Ver -01.04.04") EBSFrontOffice EBS:EBSFrontOffice, PegaRULES:SysAdm4 Application EBS 03.52.01; work pool FedEx-EBS-Work EBS:GroundOps ("App Ver -01.04.01") EBSGroundOps EBS:EBSGroundOps, PegaRULES:SysAdm4 Application EBS 03.47.01 EBS:GroundManager ("App Ver -01.03.03") EBSGroundManager EBS:EBSGroundManager EBS 03.47.01 EBS:BackOffice ("App Ver -02.06.01") EBSBackOffice EBS:EBSBackOffice EBS 03.47.01 EBS:Managers ("EBS:Managers 03_47") EBSManagerPortal PegaRULES:WorkMgr4, PegaRULES:SecurityAdministrator, PegaRULES:SysOpsAdministrator, PegaRULES:TestID, PegaRULES:AutoTest, PegaRULES:PegaAPI, EBS:EBSManager, EBS:FXLManagement, EBS:ViewDeligatedRules, EBS:Administrator, PegaRULES:SysAdm4, EBS_Base:EBSAskTeam, EBS:AdministratorElite EBS 03.47.01 EBS:GroundVendors Developer (default), EBSGroundVendor, pxExpress PegaRULES:SysAdm4, EBS:EBSGroundVendor Application EBS_External_BB 03.09.01 EBS:Administrators ("EBS_SA_Application 03-47") Developer (default), pxAdminStudio, EBSManagerPortal, pxExpress, pxPredictionStudio, EBSAdmin, EBSDevOpsPortal EBS:Administrator, EBS:ClaimsAdministrators, PegaRULES:SysAdm4, PegaRULES:PegaAPI, PegaRULES:SecurityAdministrator, EBS:EBSAdmin, PegaRULES:SysOpsAdministrator, PegaRULES:AgileWorkbench, PegaRULES:DatabaseAdministrator, PegaRULES:MultiTenantAdmin, EBS 03.52.01
+
+=== Page 4 ===
+Access group Portals (default first) Roles Notes   PegaRULES:WorkMgr4, EBS:ViewDeligatedRules, EBS:AdministratorElite, PegaRULES:SysOpsObserver, EBS:EBSBackOfficeSpecialize EBS:PegaPioneers_Future Developer (default), EBSAdmin, pxAdminStudio, pxExpress, pxPredictionStudio, EBSDevOpsPortal, EBSManagerPortal, EBSFrontOffice, EBSBackOffice see 3.3 EBS_PegaPioneers_Future 03.29.01 Access of Role to Object rows exist for EBS_Base:EBSGroundOps (Work-, FedEx-EBS-Work,
+Data-WorkAttach-), EBS:EBSUsers (Work-), EBS:EBSUser (Work-), EBS:EBSViewOnly
+(FedEx-EBS-Work) and EBS:CreateNotificationCase (FedEx-EBS-Work).
+Reopen by group: front office users cannot reopen (ShowReopenItem condition K); Ground Ops
+reopen is gated by ReopenForGroundOps; EBS:Managers holds privilege WorkReopen through
+role EBS:EBSManager (doc 07 section 3, doc 16 section 12).
+3.3 EBS:PegaPioneers_Future (developer access group)
+● Built on application EBS_PegaPioneers_Future 03.29.01. Work pool FedEx-EBS-Work.
+Rule security mode Allow. HTTP home /webwb. No production rulesets set on the access
+group. Operator initials MP.
+● Portals: Developer (default), EBSAdmin, pxAdminStudio, pxExpress, pxPredictionStudio,
+EBSDevOpsPortal, EBSManagerPortal, EBSFrontOffice, EBSBackOffice.
+● Roles: PegaRULES:PegaAPI, EBS:SecurityAdministrator, PegaRULES:SysAdm4,
+EBS:Administrator, EBS:EBSAdmin, PegaRULES:SysOpsAdministrator,
+PegaRULES:SysOpsObserver, PegaRULES:SecurityAdministrator,
+PegaRULES:AppArchitect, PegaRULES:ProArch4, EBS:EBSBackOffice,
+EBS:AdministratorElite, EBS:ViewDelegatedRules, PegaRULES:PegaAPIDX.
+3.4 EBS:Managers (business manager persona)
+● Application EBS 03.47.01, ruleset EBS. One portal, default EBSManagerPortal. ● Roles and portal details: see the table in 3.2 and doc 07.
+4. Business domain, platform and where to read more
+
+=== Page 5 ===
+● CEBS is the global customer service ticketing system of FedEx: millions of cases, about
+20 case types, several operating companies and dozens of integrations, with an API-first
+design (doc 17).
+● Built on the PegaRULES base through the chain in section 1; no industry framework such
+as Customer Service or Claims is in the stack.
+● User interface: migrated to Constellation, but not originally built on it, so many legacy UI
+Kit rules remain in use (UIKit in the built-on chain, UI-Kit-7 in the ruleset list).
+● Class structure and the FedEx -> division -> unit pattern: doc 25. Ruleset catalog by layer:
+doc 29. Personas and portals: doc 18. Hosting and database: doc 22.

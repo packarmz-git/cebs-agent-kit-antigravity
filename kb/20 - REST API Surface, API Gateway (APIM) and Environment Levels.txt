@@ -1,0 +1,61 @@
+=== Page 1 ===
+20 - REST API Surface, API Gateway
+(APIM) and Environment Levels
+CEBS is API first: every user interface function is also available as an API. External callers
+reach the application through the API gateway (APIM), which abstracts the Pega
+implementation ("rules change, APIs should not"). The inventory of service rules and their
+rulesets is in doc 08; callers are listed in docs 18 and 19.
+1. API families
+● Application: case operations (create, update, resolve, reopen, notes, tasks, reassign, get
+case, get cases by tracking number).
+● DevOps, system management, user management (create and disable operator), data
+privacy and documentation APIs.
+● Create endpoints exist per case type (doc 08). Named operations include Create Package
+Research, Get Cases by tracking number, Resolve Package Research, Get Case details,
+Add Claims Notes, Create Operator, Disable Operator, Create Reschedule Delivery Case,
+Create Reroute Case, Create Redirect To Hold Case, Update Reschedule Delivery and
+Resolve CDO Case.
+2. Base path and the first two operations
+Service package CaseEBSAPI, version v1, served under the Pega REST service path
+/prweb/PRRestService/CaseEBSAPI/v1/.
+2.1 Notes
+Item Value   Purpose Update the notes of a case Method and path POST /prweb/PRRestService/CaseEBSAPI/v1/Notes; the gateway also exposes GET Body fields pyID (case ID), pyUserIdentifier (employee number), pyUserName (employee name), pyLabel (note text) Success response 200 OK; pxObjClass PegaSocial-Message and pyMessage "Messaged posted in Pulse successfully" (notes are posted to Pulse)
+2.2 Get case
+
+=== Page 2 ===
+Item Value   Purpose View the details of a case Method and path GET /prweb/PRRestService/CaseEBSAPI/v1/case with query parameter id (case ID) Response 200 OK with the case snapshot Response fields: ACTType (case type), AssignToWorkListCheck, CaseNotes, CaseOwnerID, CaseOwnerName, Priority, SubCat, pxObjClass (FedEx-EBS-Work), and the embedded pages Caller (FedEx-FW-EBSFW-Data-CustomerInfo, with AlternateContact and CallerSec holding CallerType, name and phone) and TrackInfo (FedEx-FW-EBSFW-Data-TrackInfo: CustomsValue, DeclareValue, NumberOfPieces, Weight, and Shipper and Recipient pages of class CustomerInfo, each with an Address page of class PegaData-Address holding Address1, City, State, PostalCode and CountryCode).
+2.3 Status codes callers can expect
+200 Successful, 201 Created, 202 Accepted, 300 Redirection, 304 Not Modified, 401
+Unauthorized, 403 Forbidden, 404 Not Found, 405 Method Not Allowed, 500 Server Error, 501
+Not Implemented.
+3. Authentication
+Callers authenticate with OAuth 2.0 client credentials issued through Okta and the application's
+OAuth 2.0 client registration (doc 21). The earliest REST documentation used HTTP Basic over
+SSL; that is superseded.
+4. API gateway (APIM)
+● Gateway host for external exposure: custsvc.fedex.com, behind the internet firewall;
+REST calls go to the API nodes (doc 22).
+● Gateway jobs: transformation into enterprise (EFS / EBS) formats, traffic shaping (delivery
+cases are called out as high priority), throttling, reporting for impact and fraud, version
+management, security and threat protection, reliability and instrumentation, response
+caching and internationalization.
+● Group name in the gateway: CaseEBS. Operations in the group include notes (GET and
+POST) and getCEBSCase.
+4.1 Environment-specific API policies
+
+=== Page 3 ===
+How a new environment's API is created in the gateway: 1. Clone an existing API from the CaseEBS group and paste it; the Service Properties
+window opens.
+2. Name the API with the environment level appended (for example notesL1). 3. Set the resolution path with the level appended to the group (for example
+/CaseEBSApiL1/notes).
+4. Open the policies and set, for the environment: the cache name (for example CEBSL1,
+used twice), the client secret, and the target URLs (two places).
+5. Generate the client secret in the developer portal: Records > Security > OAuth 2.0 Client
+Registration (requires an administrator login) > open the registration APIM@CEBS >
+Generate Client Secret > download and save it. Every calling team must be given the new
+secret.
+6. The AdminCEBS operator must be enabled.
+4.2 Environments served
+Fact Detail   Real gateway environments Only three: L3, L6 and PROD From outside the FedEx network Only L6 and PROD are reachable, and each needs a firewall policy request Naming convention Level suffix on API name and group path: L1 and L2 use notesL1 / notesL2 style names, L3 uses the plain names (notes, getCEBSCase, path /CaseEBSApi/), L4 uses notesL4 style names Secrets and client IDs are not recorded in these docs; regenerate or retrieve them from the OAuth registration when needed.
+5. Environment levels
+Level Use   L1 Development and unit test (the L1 DEV environment described throughout docs 01-16) L2 System integration test L3 User acceptance L4 Performance L5 Regression and beta acceptance L6 Final non-production level (plus L6S staging and L6T training) LP / PROD Production Pipeline detail: doc 23.

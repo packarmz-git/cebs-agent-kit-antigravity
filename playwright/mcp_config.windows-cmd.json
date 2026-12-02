@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.84",
+        "--caps=vision",
+        "--snapshot-boxes",
+        "--browser",
+        "msedge"
+      ]
+    }
+  }
+}

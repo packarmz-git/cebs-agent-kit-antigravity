@@ -1,0 +1,44 @@
+=== Page 1 ===
+31 - Reporting, Data Feeds,
+Correspondence and Archive
+How case data leaves CEBS for reporting, how customers and stakeholders are notified, and
+how old cases are archived and purged. Report screens are in doc 13; job schedulers are in doc
+09; the systems involved are in doc 19.
+1. Reporting in the application
+● Reports are Pega report definitions on case data with out-of-the-box sorting and filtering,
+opened from the Reports page of the portal (catalog in doc 13).
+● BIX extracts: ruleset EBS_BIX and the Pega-BIX ruleset; background nodes carry the BIX
+node type and a BIX agent; job scheduler BIX_Drive runs the extract (13% success in L1
+DEV).
+● Admin screens exist for reports, views and dashboards.
+2. Data feeds out of CEBS
+Feed Mechanism Notes   Enterprise data warehouse (EDW) JMS publish of all case updates Historical reporting feed; JMS is being retired (doc 19, doc 28) DataLake Case data send  FAAMIS and FAR FTP reporting files (location, employee, bulk) Job schedulers FAAMISBulkFile, FAAMISLocationFile, FAAMISEmployeeFile (disabled in L1 DEV) and FAARLocationFile, FAAREmployeeFile, FAARBulkFile (0% success in L1 DEV) Resolve-case publish and downstream reporting stores JMS publish on resolve Reports are also built from Spotfire, Ab Initio, the 1Source database and the FCIS_1Source_CASES_ADHOC ad hoc store Future state Kafka, Hadoop, Sqoop, Pega extract / BIX and summary aggregates Target direction for reporting Security notifications SIMS publish for delivery-related security cases  Case data also lives in some
+
+=== Page 2 ===
+Feed Mechanism Notes   external reporting databases (doc 17).
+3. Correspondence
+● Email and text notifications to customers and stakeholders run through correspondence
+rules and the Pega email account configuration; SLA events raise in-app bell notifications
+and no email (doc 04).
+● Administrators can change the default settings of automated emails, set up additional
+reminder emails and set field help text; the settings are stored in the data tables
+FedEx-EBS-Data-EmailDetails and FedEx-EBS-Data-AddtEmailDetails.
+● The email account (EBSEmail, Notify rule) and the CaseEBS email account are used for
+sending and receiving; inbound email services are in doc 08.
+● Customer notifications at create and resolve use SendNotificationToCustomer and
+SendEmailToCustomer (doc 15); correspondence is stored in EDM through
+UploadEmailtoEDM.
+● Bulk jobs send completion reports by email and bell notification (doc 27).
+4. Archive, purge and retention
+● Archive store: CMOD Data Archive receives archived CEBS case data. Archival rules are
+defined per case type; retention work called out for the POD, SCQ, IRQ and RIN case
+types, and archived cases can be retrieved.
+● Application pieces: queue processor ArchiveCaseRequest (Archive Request page in the
+portal, doc 13), job schedulers ArchiveCEBSCases (overridden in L1 DEV),
+PurgeArchivedCases, PurgeCallLogs and ClearOlderDBData (doc 09).
+● Database growth is proportional to case volume (doc 22).
+5. Localization and accessibility
+The application uses the Pega out-of-the-box localization concept where needed and
+out-of-the-box controls for the user interface (no skin or mixin customization), to support
+omnichannel and mobility. Country-based language settings and case note translation data exist
+in the class list (CountryLanguageEnabler, CaseNotesTranslation, doc 25).

@@ -1,0 +1,29 @@
+=== Page 1 ===
+18 - Users, Personas, Business Process
+Owners and Consuming Systems
+Who uses CEBS, who owns each kind of case from the business side, and which client systems
+call it. Access groups, portals and privileges are in docs 01 and 07; the portal layout is in doc
+13.
+1. Actors
+Actor What the actor does   Case creator (customer service representative) Creates cases for a customer, usually from a tracking number Case worker Creates and works cases from a work list or work queue Manager Creates and works cases, manages teams and members, runs reports and bulk actions Administrator Maintains configuration (SLA, routing, case type data), privileges and administration menus Developer Full access to the system through the developer portal and Admin Studio System actor Background processing: queue processors, job schedulers, JMS listeners and REST/JMS integrations that create, update or resolve cases without a person
+2. Personas in the running application
+Each persona is an access group with its own portal. Details (roles, application versions,
+privileges) are in docs 01 and 07.
+Persona Access group Portal   Front office (customer-facing agents) EBS:FrontOffice EBSFrontOffice Ground operations worker EBS:GroundOps EBSGroundOps Ground manager EBS:GroundManager EBSGroundManager Back office EBS:BackOffice EBSBackOffice Business manager EBS:Managers EBSManagerPortal Ground vendor (external) EBS:GroundVendors EBSGroundVendor Administrator / developer EBS:Administrators, EBS:PegaPioneers_Future Developer, Admin Studio, EBSAdmin, EBSDevOpsPortal, EBSManagerPortal Feature access is privilege based and, for some features,
+
+=== Page 2 ===
+Persona Access group Portal   depends on the region. Developers have full access to the system. Reopen is the clearest example of persona-dependent behavior: front office users cannot reopen (doc 05, doc 16).
+3. Business process owners by case family
+Each case family has a business owner whose rules drive routing, SLA and resolution content. Case family Business process owner   Shipment OpCo Field Engineering, Digital Marketing and Customer Service Account Customer Service Fulfillment (supplies) Customer Experience Network, Supply Queue Compliments and Complaints Customer Service Billing Customer Service, Revenue Operations Claims Customer Service, Revenue Operations Fraud/Risk Information Security and Fraud Prevention Service Network Engineering Claim cases include a Revenue step in their life cycle (doc 02, doc 15), and the status vocabulary has Pending-RevenueReview (doc 26).
+4. User scale
+Design target 70,000 potential users and 25,000 concurrent users (the same figures were
+projected five years out). The user base is also described as 100,000+ users in the disaster
+recovery justification.
+5. Systems and channels that act on behalf of users
+Consumer How it reaches CEBS What it does   Customer service desktops and web clients (Case Web CS Client, C3 / 1Source) REST via the API gateway, HTML Create, query, update and resolve cases; C3 maps its requests to the Case EBS API through an API adapter Salesforce clients (GCET, iServe, ACM) REST via the API gateway, notifications through JMS and Jitterbit Create cases, get case details, receive case create/change notifications eOps and Ftrack Tracking-number links with Open an Express or Ground
+
+=== Page 3 ===
+Consumer How it reaches CEBS What it does   single sign-on case from a tracking number Automation and robotics (Automation Anywhere, Robotics, RoboCalls) REST Add notes, update cases, send case details for outbound calls IVR and virtual assistant systems REST Create cases Web support, AutoPay, AES Automation, eSIMS, iCage REST Get case details Partner and upstream systems (iMADE, IFSS, VISA, Bridge, DPT, PCClient, PCCTracking, FDMI, CSO, DOSSIER, APIF-DSS Global, Supplies) REST Create cases, add notes and tasks Scan and event feeds (NOI, GBRS, ENS, CEDInteractions, Genius) JMS Create, update or auto-resolve cases from events (doc 08, doc 28) Full integration catalog: doc 19. API behavior: doc 20.
+6. Where users work
+Portal behavior and rail pages: doc 13. Case actions: doc 16. Work distribution: doc 06 (routing),
+Get Next Work and work queues (doc 13).

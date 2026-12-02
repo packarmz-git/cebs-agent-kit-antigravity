@@ -1,0 +1,164 @@
+=== Page 1 ===
+09 - Background Processing - Listeners,
+Queue Processors, Job Schedulers and
+Agents
+Environment: L1 DEV (Admin Studio), as of 2026-10-09. All counts (broken items, success
+rates, running/disabled states) are DEV state and test artifacts, not production behavior.
+Work in this application moves both on user clicks and in the background.
+1. Nodes (7, all Running)
+Host Node types   u1144490 Batch, Search, WebUser, Custom1 u1021964 Custom1, BackgroundProcessing, WebUser u1114520 Stream, WebUser u1022084 Stream, Search, BackgroundProcessing, Custom4 u1022502 BIX, Custom4 u1021816 WebUser, Search, BackgroundProcessing, Custom1, BIX u1144489 BackgroundProcessing, WebUser, Custom2 Overview: 80 agents, 20 requestor pools, 89 queue processors, 115 job schedulers, 11 users.
+2. Listeners
+52 listener instances across 6 nodes (26 running), all JMS. No Email or File listeners listed. 0
+errors on all.
+● Running on every node: CEDInteractions, GroundDeliveryScans, CaseAlertUpdate,
+CEBSGeniusSubscribe, CEBSNOISubscribe (15 requests/node; others 0).
+● Disabled on every node (DEV differs from prod): AutoCaseCreate, InterceptScans,
+GBRSErrorListener, ProActiveEvents, CEBSENSSubscribe. Maps to Service JMS
+methods in doc 08.
+3. Queue processors (89)
+All Running except pyApplicationEventProcessor (System-Message-ApplicationEvent) =
+Disabled.
+Business-meaningful queue processors (DEV broken-item count in
+parentheses)
+
+=== Page 2 ===
+● Case creation / bulk: BulkCreateCase (52), BulkCreateAPICases, BulkAssignCases,
+BulkReOpenCases, BulkResolveCasesFromExcel, BulkResolveTeamsCases,
+ResolveBulkCases, BulkUpdateCasesForCaseNotes, BulkTaskSubmitApproval
+(Assign-Worklist, 45), BulkDCCUpload, ConvertPreventToCPWFromExcel,
+AutoCaseCreateOnScan, FabricateProActiveCase, ReassignTransferCasesBwTeam
+● Resolution / automation: ResolveCase (FedEx-EBS-Work, 372),
+CaseAutoResolveProcessor, AutoApprovalResolve, CaseAlertStatusUpdate (1),
+UpdateCaseAlertValue, AutomateEscaltionOptIn
+● Notes / tasks: SendNotesToCase (EBS-Work, 92), AddTask (FedEx-FW-EBSFW-Work,
+170), AddCallLogsData, ProcessCasenotes, UpdateCaseNotes,
+UpdateCaseNotesByCaseID, SaveTaskRating (3), MyTeams (3), SaveBrainDetails
+(FedEx-FW-EBSFW-BRAIN-Data, 3), SaveIPDAccountsToDataTable
+● Outbound publish / integration: PublishToGBRS (FedEx-EBS-Work-Ground, 476),
+PublishCaseInfo (1), PriorityPublishCaseInfo, BroadcastCaseInfo (8), PublishToDWS,
+PublishToECDC, PublishToTaskLevelData, PublishToRecoveryTaskData,
+CreateClaimInECD, EDWPatchProcessor, SendBridgeNotification,
+UpdateCustomerInteraction (9)
+● Email / attachments (EDM / ENS): SendEmailToCustomer (12),
+UploadAttachmentToEDM, UploadEmailtoEDM (27), RetryAttachENSEmailToCase,
+RetryEmailAttachmentUploadToEDM, MoveDocToClaimCabinet, pyProcessEmail,
+pySendEmail, pyAsyncEmailRouter
+● Housekeeping: DeleteOpenAOBCAssignments, DeletePackage, ArchiveCaseRequest,
+UpdateClearanceLogDetails, UpdatePseudoName, UserNotificationPreference,
+NextNotificationDueAlerts
+● Pega standard: pzStandardProcessor (348), pyBatchIndexClassesProcessor (9,602),
+pyBatchIndexProcessor (267), pyFTSIncrementalIndexer (21), pySASBatchIndex,
+pyProcessSLA, pyProcessCaseEvents, pyProcessNotification, pySyncToConstellation,
+pyBI, pzAttachmentMigrationProcessor, pzInteractionMigrationProcessor,
+pzProcessRemoteRoboticAssignment, others.
+Total broken items ~11,512 (DEV backlog). Largest: pyBatchIndexClassesProcessor 9,602;
+PublishToGBRS 476; ResolveCase 372; pzStandardProcessor 348; pyBatchIndexProcessor
+267; AddTask 170; SendNotesToCase 92.
+Key behaviors
+● ResolveCase resolves cases in the background (History: "Queue
+processor(ResolveCase)" resolved C-79573). Details in section 4.
+● System-Queue-ServiceLevel.ProcessEvent drives all SLA events (goal / deadline / late
+actions) - see doc 04.
+● Reopen queues PublishCaseDetailsJMS and pxNotify items (doc 05).
+4. Resolve and auto-resolve processing
+4.1 Queue processors
+
+=== Page 3 ===
+Queue processor Class / ruleset Activity Notes   ResolveCase FedEx-EBS-Work, EBS 03-01-01 FedEx-EBS-Work CaseResolve Enabled; BackgroundProcessing node type; Delayed; 1 thread per node; max attempts 3 CaseAutoResolveProcessor FedEx-EBS-Work, EBS 03-01-01 FedEx-EBS-Work CaseAutoResolve (EBS 01-70-22) CaseAutoResolve calls ResolveCaseOnScan BulkResolveTeamsCases FedEx-FW-EBSFW-Work, EBSFW 03-01-01  Bulk resolve for teams BulkResolveCasesFromExcel Code-Pega-List, EBS 03-01-01 Code-Pega-List ResolveCasesFromExcelQP (EBS 03-08-81) Bulk resolve from an Excel upload ResolveBulkCases Data-Portal, EBS_Production_Ruleset 02-01-01  Bulk resolve
+4.2 ResolveCaseOnScan (FedEx-FW-EBSFW-Work, EBSFW 03-09-19)
+Activity "Activity to Auto Resolve the case on Scan" (US#33384). Steps: 1. Log the start with the tracking number. 2. Call SendNotificationToCustomer with EmailStage = "Resolve" (only when
+AllowEmailSMS).
+3. Call GetAssignedLocIDforPrimary. 4. Set Param.AuditNote = "Auto Resolved by " + Param.ScanInfo + " Scan",
+Param.EscalationPage = Primary, Param.PublishMessage = "ResolveCase".
+5. Data transform that resets the escalation on the work page. 6. Call pxForceCaseClose: WorkStatus "Resolved-Completed", the AuditNote,
+OnlyNonResolvedWOs = false, and Commit, CloseAllSubCases, CloseParentCase,
+CleanupAssignments, UpdateHistory all true; on failure jumps to the error label.
+7. (Publish) .QueuedBy = "NOI", .PublishStatus = "Resolved". 8. Call PublishOnResolvedCompleted with ResolveEmailSent = "true". 9. Set CaseOwnerName and COEmailID from D_GetCaseOwner[WorkObjectID:.pzInsKey],
+Correspondence = "NotifyOnAutoResolve", subject = CaseID + " is Auto Resolved".
+10. Call CEBSInternalEmailNotify (skipped when ToEmail and lastOwnerCC are blank). 11. Notification = "NotifyCaseOwnerOnAutoResolve". 12. Data transform EBSBellNotifications: in-app notification to the case owner. 13-19. Error
+handling: log "Error on Force closing the case", page cleanup, rollback, log the worst
+message. So an auto-resolve force-closes the case as Resolved-Completed and notifies
+the case owner both in-app and by email.
+4.3 Callers of ResolveCaseOnScan
+● FedEx-FW-EBSFW-Work: CEBSEFSProcessCase, CEBSNOIProcessCase,
+CEBSNOIProcessMI.
+● FedEx-EBS-Work: CEBSNOIProcessCase, CaseAutoResolve.
+
+=== Page 4 ===
+● CaseSpecificAutoResolve on FedEx-EBS-Work-Ground-SmartPost-PackageResearch,
+FedEx-EBS-Work-Ground-PackageResearch and
+FedEx-EBS-Work-Shipment-DirectDistribution.
+● FedEx-EBS-Work-Shipment-Clearance has its own ResolveCaseOnScan
+(EBS_Clearance 03-08-03).
+4.4 Other resolve activities
+● FedEx-EBS-Work: AutoResolveGroundCases (EBS 03-10-23), ResolveTask (03-46-70),
+ResolveCaseAPI (03-31-04), ResolveCDOCase.
+● FedEx-FW-EBSFW-Work: ResolveSecondaryTasks, ResolvePostProcessing (03-37-17),
+MiResolveTask (03-09-19), AdvanceBulkResolveTask and AdvanceBulkResolveCase,
+ResolveMITaskWithInterventionAction, SendCERScanForResolvedTask,
+UpdateRecoveryOnCaseResolve, ResolveBridgeCases, SaveAutoResolveCheckbox,
+ResolveAPIProactiveCases, LoadBulkResolvePageContext,
+BulkResolvePageLevelValidations, ResetBulkCaseReopen, LimitBulkReopen (EBSFW
+03-01-24).
+● Work- Resolve (Pega-ProcessEngine 08-24-05).
+4.5 REST resolve methods (CaseEBSAPI v1)
+ResolveCase, ResolveTask, Reopen, Resolve/Compliment, Resolve/Complaint (EBS 03-01-01);
+Resolve/Claim (EBS_Claim_V2 01-01-01); Resolve/ServiceChange and
+ResolveServiceChangeCase (EBS_ServiceChange 03-01-01); Resolve/RPI, RIN,
+InformationRequest, Dispatch and DirectDistribution (03-01-01). See doc 08.
+4.6 Reopen and auto-resolve
+Reopen (data transform ReopenDefaults, doc 05 section 6) sets .AutoResolve = "false" and
+removes .AutoResolveScans. Bulk reopen runs through queue processor BulkReOpenCases
+with EBSFW BulkReOpenCasesMinRecords = 3 and BulkReOpenCasesMaxRecords = 7.
+5. Agents (80, all running, 0 stopped)
+Pega standard system agents + 33 PegaAESRemote agents whose names start with "Push"
+(monitoring telemetry). No app-specific custom agents beyond platform ones; app background
+work uses queue processors and job schedulers.
+6. Job schedulers (115)
+● App-specific, enabled: ResolveGroundCase, ResolveClearancePreventCase,
+TNTAutoResolve, AutoResolveInterceptCancel, RequeueBrokenCases,
+BrokenProcessRequeueing, ReassignToTeamOfDisabledOperatorCases (0% success in
+DEV), AssignDummyAccessToInactiveUsers, UtilityToEnableAutoBotAndGroundVendors,
+ClearOlderDBData, USInboundClearanceCaseUpdateFXLStatus,
+USClearanceRoboCallsFDAP, LDAPDisabledUsersDeActivateInPega,
+DeleteOpenAssignmentsResolvedCases, UpdateMissingAssignWorkBasketData,
+
+=== Page 5 ===
+PurgeArchivedCases, PurgeCallLogs, FAARLocationFile / FAAREmployeeFile /
+FAARBulkFile (0% success in DEV), BIX_Drive (13% success in DEV),
+RemoveAOBCConversation.
+● App-specific, disabled: FAAMISBulkFile, FAAMISLocationFile (Overridden),
+FAAMISEmployeeFile (Overridden), ArchiveCEBSCases (Overridden),
+ExternalCaseStatus, ProcessCaseAlertBatch, RetryingPendingResolveClaimCases,
+Utility_CleanUpNotificationData.
+● Most Pega standard jobs Disabled; pyPredictionsConfigurationSyncJob Enabled. ● Overnight behavior (auto-resolve, requeue, purge, LDAP deactivation, Clearance
+updates) lives here.
+7. Operational notes
+● Node roles in the enterprise topology (web UI, background agent with stream, search and
+BIX, API) and how work continues when a node fails: doc 22. On an unplanned outage
+the failed node stops processing and the remaining nodes continue processing queue
+items; a planned outage quiesces the node (slow drain by default).
+● Bulk create and bulk processing design (queue processor versus scheduled agent) and
+the bulk queue processors: doc 27.
+● Event-driven creation, auto-resolve and publishing queue processors: doc 28. ● Reporting extract (BIX_Drive), report file schedulers (FAAMIS, FAAR), archive and purge
+jobs: doc 31.
+● Request and response logging of the integrations these processors call, and monitoring of
+broken items: doc 24.
+8. Planned and in-flight changes (VersionOne)
+Sources: features E-597980 (New Auto Assign Skills) and E-610660 (Customer Location
+Classification Dispute case type). Both are planned or in build. Full story wording and
+acceptance criteria: doc 33.
+● Periodic auto assignment (B-2950259, Refinement): when unassigned cases exist, a
+trigger runs every two hours and re-evaluates available agents and eligible cases. The
+two-hour interval is to be confirmed with the product owner and the trigger is to be split
+into its own story. Other re-evaluation triggers (manager changes limits, an agent
+becomes available, capacity or availability changes) are triggered by the event itself, not
+by a timer (doc 06 section 10).
+● Counter reset (B-2950201, Done): hourly numerators show 0 when the hour turns from
+59 to 00; daily numerators show 0 at 00:00 in the agent's time zone.
+● CED callback retry (B-3106014, Funnel): resolving a Customer Location Classification
+Dispute case sends the final disposition to CED; integration failures are caught, logged
+and retried automatically through a queue, and the case does not show CED as updated
+after a failure (doc 19).
+● Event publishing to the CE Data Lake (B-3106020, Funnel): events on create, status
+change and resolve (doc 28).

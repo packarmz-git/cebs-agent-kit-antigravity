@@ -1,0 +1,170 @@
+=== Page 1 ===
+16 - Case Actions - Pend, Unpend,
+Adjust SLA, Update, Email, Tasks,
+Transfer, Resolve and Reopen Limit
+Environment: L1 DEV, EBS Manager portal, Package Research case (example C-79646).
+Behavior and rule sequence for each case action. Only Flow, Flow Action, Activity, Decision
+Table / Tree, Service Level and connector rules are listed. Rule references are written as Class
+RuleName (Ruleset version). Usage note: avoid the browser Back button in the portal (see
+section 9). Two Actions menus exist in the EBS Manager portal: the case-level Actions menu in
+the case header (Refresh, Research, Create tasks, Follow, Tags, Notifications, Print) and the
+assignment-level Actions menu on the Research assignment, reached by clicking Work Case
+on the assignment row in the Assignments section (full list in section 3). Move to Pending,
+Adjust SLA, the Update actions, Transfer, Pseudo Name and Update Preferred Channel are
+assignment-level actions.
+1. Unpend (Assignments panel button)
+● Runs immediately on click; there is no dialog. The Research assignment form (Notification
+Logs, Cancel / Save / Submit) reappears; status stays Pending-Research; SLAs are
+unchanged.
+● Rule sequence: @baseclass pzRunActionWrapper (Pega-UIEngine 08-06-01) -> Assign-
+MoveAssignmentToUnpendStatus (EBSFW 03-01-01) -> Work-
+commitWithErrorHandling -> setOutput; then the case is closed and unlocked (Work-
+DoClose, CloseWorkItem, PreClose, Close, CloseDefaults, Work-Cover- WorkUnlock)
+and the assignment is reopened (Assign- ProcessAssignment, acquireWorkObject,
+OpenAndLockWork, Work- Perform, pzCheckLockingMode, data page
+D_GetOutboundCountries).
+● No flow action, routing, SLA rule or queue item is involved: Unpend is one activity plus a
+commit.
+2. Move to Pending (assignment-level Actions menu)
+● Runs immediately from the Actions menu with no confirmation dialog. The Research
+assignment then shows an Unpend button, and the Actions menu shrinks to Refresh,
+Research, Transfer, Create tasks, Follow, Tags, Notifications, Print. The case status text
+still reads Pending-Research. In My Work the case appears under the Pending filter.
+● Related rule: MoveToPendAutomatically (EBSFW 03-01-01), which runs during case
+creation.
+3. Adjust SLA (assignment-level Actions menu)
+● Where it lives: Adjust SLA is not in the case-level Actions menu (Refresh, Research,
+Create tasks, Follow, Tags, Notifications, Print). It is in the assignment-level Actions
+
+=== Page 2 ===
+menu, reached by clicking Work Case on the assignment row in the Assignments section;
+this opens the Research assignment ("Primary (Research)").
+● Assignment-level Actions menu contents: Refresh, Move to Pending, Create tasks,
+Update Shipment Profile, Update Requestor Details, Transfer, Update Preferred Channel,
+Adjust SLA, Pseudo Name, Follow, Tags, Notifications, Print.
+● Pending cases: on a Pending-Research Ground Complaint case Adjust SLA is greyed
+out.
+● Work Case screen: a required Case Notes box and a Notification Logs grid. Case header
+SLA fields: Case Goal SLA, Case Deadline SLA, Cust. Notification SLA and SLA Type
+(Reactive). A banner "Customer Contact SLA - The deadline was N years ago" shows
+when the callback deadline has passed.
+● Dialog "Adjust Task SLA" for the Callback SLA: columns "Adjust Goal earlier By" and
+"Adjust Deadline earlier By", each with Days / Hours / Minutes (all optional); buttons
+Cancel / Submit. The SLA can only be moved earlier.
+● Validation: a value larger than the remaining Callback SLA time, or any value after the
+Callback SLA has already passed, returns "Please enter goal or deadline time within
+remaining SLA time"; nothing changes.
+● Rule sequence: Work- SubmitModalFlowAction (Pega-UIEngine 08-05-01) ->
+pxPerformFlowAction -> FedEx-FW-EBSFW-Work BulkSLAValidate (EBSFW 03-01-01)
+-> FedEx-FW-EBSFW-Work UpdateSingleSLA (EBSFW 03-01-01) -> setOutput
+(success) or setPageError (error). Cancel runs Work- pyModalCancelAction.
+4. Update Shipment Profile (assignment-level Actions
+menu)
+● Dialog with shipment profile fields (for example Priority, Pieces, Weight) and a reason;
+submit updates the case header (for example Priority changes to the chosen value).
+● Rule sequence: Work- FinishAssignment (about 6.5 s in DEV) -> PerformPreProcessing
+-> pzRunActionWrapper -> FedEx-EBS-Work pyAdd -> RunFlowActionAct ->
+FedEx-FW-EBSFW-Work PublishCaseDetailsJMS (EBSFW 03-26-57; publishes the
+case to JMS) -> several EBSFW activities. Data page D_MBGWaiver makes a SOAP call
+(Rule-Connect-SOAP InvokeAxis2). No routing or SLA rules re-run.
+5. Update Requestor Details (assignment-level Actions
+menu)
+● Dialog with requestor fields (names, phone, alternate contact name / phone / email) and a
+required Reason For Edit.
+● Rule sequence: Work- SubmitModalFlowAction (Pega-UIEngine 08-05-01) ->
+pxPerformFlowAction -> Work- FinishAssignment -> RunFlowActionAct -> validation
+activities -> FedEx-EBS-Work pyAdd -> PublishCaseDetailsJMS -> EBSFW activities. No
+routing or SLA rules re-run.
+6. Send Email/Text (Actions menu)
+
+=== Page 3 ===
+● Template types offered: "Request information", "Provide an update", "Respond to an
+Issue". Only "Request information" supplies a template; the other two return "template
+type can't be blank" on submit.
+● The email is sent through the correspondence engine (send chain in doc 14).
+7. Create tasks (Actions menu; flow action
+pyCreateAdHocTasks)
+● Dialog "Provide a list of tasks that are to be completed in parallel". Per row: Instructions
+(text), OpCo dropdown (default Express), Assign to type (Select / Work Queue / Location /
+TNTLocation). Location adds a Primary / Secondary dropdown (default Secondary) and a
+location lookup (default MEMRC). Buttons: + Add a task, delete row, Cancel, Save,
+Submit.
+● Validation: "Queue does not exist or it's not assigned to a team" is raised when the
+chosen work queue or location queue is not mapped to a team. In DEV, queues such as
+"PNEA East Cage" and locations MEMRC and PNEA are rejected for this reason.
+8. Transfer (Actions menu)
+● Target types: Work Queue, Employee (lookup) and others. ● Transfer to Work Queue "FO Support" fails with "Work Queue doesn't exist or it's not
+assigned to a Team" in DEV (the queue is not mapped to a team). Transfer to an
+Employee chosen from the lookup succeeds.
+9. Resolve path (Research assignment -> Resolution)
+● Customer contact commitment required. Submitting the Research assignment without
+a logged customer contact commitment fails validation ("customer contact commitment
+hasn't been logged"). A commitment is logged in the assignment's Notification Logs grid
+with "Log Customer Contact +":
+● Type: OutBound. ● Channel: Phone. ● Reason: Research / Commitment. ● Result options: Bad Contact, Email, Invalid/Wrong Number, Line Busy, No Answer, No
+Customer Contact Attempted, No Customer Contact Required, Social Media, Spoke To,
+Voice Mail.
+● Contact Type: Shipper / Recipient / Third Party. ● After Submit the case moves to Pending-Resolve and shows a Resolution form:
+Resolution Action (for example Case Closed), Cause (for example Not Delivered), Cause
+Detail (for example Other), Description, and an Auto Resolve section with the "Auto
+Resolve Upon Receipt of Scans" checkbox.
+● Stale-case banner. A Submit can be blocked by "This case was updated by
+Agent(System-Queue-ServiceLevel.ProcessEvent) on [time]. Refresh the screen"
+because the SLA agent updates the case right after the Research assignment is
+(re)created. Refreshing discards unsaved grid rows.
+● Browser Back. Using the browser Back button from Pending-Resolve returns the case to
+
+=== Page 4 ===
+Pending-Research and recreates the Research assignment, which re-triggers SLA
+processing. Avoid the browser Back button in the portal.
+10. Resolve submit (Resolution form) - rule sequence
+● Form fields: Resolution Action (Case Closed), Cause, Cause Detail, Description,
+Resolution Status (Accommodated Customer's Request / Unable to Accommodate
+Customer's Request), "Auto Resolve upon receipt of scans" checkbox.
+● Sequence: performFlowAction / CompleteAssignment (about 38 s in DEV) ->
+pxForceCaseClose -> pzUpdateAndDeleteAssignments -> pxDeleteAssignmentsForWork
+-> pzProcessResolutionStage -> commitWithErrorHandling ->
+PublishOnResolvedCompleted -> SendNotificationToCustomer ->
+SendEmailToCustomer -> ENSDataPublish -> CopyENSJMSData -> JMS connector call.
+● Result: status Resolved-Completed, banner "This item has been resolved", the header
+gains the Case Resolution date, Assignments shows "No work assigned", and a Get Next
+Work button appears. The background ResolveCase queue processor resolves cases that
+come from scans or auto resolve; the manual path resolves synchronously.
+11. Reopen (resolved case) - dialog and sequence
+● Actions menu on a resolved case: Refresh, Reopen, Follow, Tags, Notifications, Print. The
+Reopen dialog has Reopen Reason (dropdown), Reopen Comments (text area) and an
+Assign To Me toggle.
+● Sequence: Work- WorkLock -> ESP condition checks -> Work-Cover- reopenWorkObject
+-> ReopenDefaults (doc 05 section 6: stage, reopen reason and comments, publish,
+auto-resolve reset, first-reopen notification) -> back to Research.
+● The Actions menu is built by pzGetMenu (Pega-Gadgets 08-01-01). Reopen visibility is
+described in section 12.
+12. Reopen limit and ShowReopenItem conditions
+● The Reopen menu item is controlled by the when rule FedEx-FW-EBSFW-Work
+ShowReopenItem (EBSFW 03-52-01, updated 2026-08-24). Conditions:
+● A: pyShowReopenItem is true. ● B: IsClaimInECD (blocks). C: IsInformationRequestCase (blocks). ● D: .pyStatusWork = "Resolved-ClaimFiled" (blocks). E: .pyNote = "Claim Created in ECD
+Claims System" (blocks).
+● F: .pyReopenCount < @getDataSystemSetting("EBSFW","ReopenLimit"). ● G: IsFXGCSProactive (blocks). H: IsBillingDisputesApprovalQuery (blocks). ● I: ReopenForGroundOps must be true. J: IsSuppliesCase (blocks). ● K: IsFrontOffice (blocks; front office users cannot reopen). ● Logic: A AND !B AND !D AND !E AND !C AND F AND !G AND !H AND I AND !J AND K. ● The limit: Dynamic System Setting EBSFW ReopenLimit (instance
+EBSFW!REOPENLIMIT, updated 2026-02-06) = 30 in this environment. Condition F limits
+reopens by count for any case and any reopen type (Manual, API, Bulk). The rule's
+original change note describes a limit of 4 reopens as history; the setting value applies.
+● Change notes: I allows Complaint and Compliment cases (2025-04-18); J was added for
+
+=== Page 5 ===
+Supplies; K disables Reopen for front office users (2026-08-21, 8-3052301). ● Bulk reopen: EBSFW BulkReOpenCasesMinRecords = 3 and EBSFW
+BulkReOpenCasesMaxRecords = 7; related activities LimitBulkReopen (EBSFW
+03-01-24) and ResetBulkCaseReopen; queue processor BulkReOpenCases.
+● Privilege gate: WorkReopen (level 5) in Access of Role to Object EBS:EBSManager on
+Work- (doc 07). The menu item shows only when the privilege and ShowReopenItem both
+pass.
+● Result: Reopen is offered while the reopen count is below 30 and every other condition
+passes. When a condition fails, the Actions menu shows only Refresh, Follow, Tags,
+Notifications, Print, and no message explains why. Examples: Package Research
+C-79644 and Clearance C-79604 both have count 4 and show no Reopen; count 4 is
+below the limit, so the other conditions decide.
+● Each reopen resets the Goal and Deadline SLA from the reopen time (+4 / +5 days for the
+example), re-creates the Research assignment with the same owner, and sends Case
+Resolved, Customer Survey and Case Reopened emails (recorded in the Notification
+Log).
+● Because the limit is a system setting, it can differ between environments and can be
+changed without a rule change.

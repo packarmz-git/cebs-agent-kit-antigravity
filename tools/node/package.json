@@ -1,0 +1,6 @@
+{
+  "name": "cebs-kit-pdf-helper",
+  "private": true,
+  "description": "OPTIONAL. Install pdf-parse only after FOSS approval: npm.cmd install pdf-parse@1.1.1",
+  "type": "module"
+}

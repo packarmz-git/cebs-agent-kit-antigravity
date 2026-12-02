@@ -1,0 +1,49 @@
+=== Page 1 ===
+10 - Data Pages Feeding Routing and
+SLA, and the SLA21 Table
+Environment: L1 DEV, as of 2026-10-09. These data pages run in the routing and SLA chain on
+case reopen (doc 05).
+1. Data pages
+Data page Ruleset Structure / class Scope Source Refresh   D_SLA21 EBSFW:03-32-54 Page, read-only, FedEx-FW-EBSFW-Data-SLA21 Thread Lookup on class SLA21; params SubCategory, CaseType, CaseCategory, Opco Reload once per interaction D_GetEscalationOpenHour EBSFW:03-16-08 Page, read-only, Fedex-FW-EBSFW-Data-Escalations Thread Data transform GetEscalationOpenHour (params Location, Interval, WorkQueue, Opco; output .NextEscalationTime) Reload once per interaction D_FacilityView FedExInt_EFS:03-01-01 Page, FedEx-FW-EBSFW-Int-LIFE Thread If NoFacilityValuesPassed -> DT "empty"; else Connect-REST FacilityView (FacilityViewResponseGET); connector settings in section 2  D_SpecializedRouting EBSFW:03-47-04 List, editable, FedEx-FW-EBSFW-Data-SpecializedRouting Thread Report definition GetSpecializedRouting + response DT GetSpecialized
+
+=== Page 2 ===
+Data page Ruleset Structure / class Scope Source Refresh   Routing D_AdminLocIds FedExInt:03-01-01 Page, FedEx-Data-LSSI-AdminLocIds Requestor DT GetAdminLocID (LSSI HTTP call) Reload once per interaction D_GetWorkQueueBusinessLoc EBSFW:03-01-01 List, FedEx-FW-EBSFW-Data-RoutingLogic Node Report definition GetWorkQueueBusinessLoc load authorization EBS:Administrators D_SearchByZipCode FedExInt_EFS:03-01-01 Page, FedEx-FW-EBSFW-Int-SearchZC Thread If pzEquals -> DT "empty"; else REST connector SearchByZipCode (GET) on FedEx-FW-EBSFW-Int-LIFE-SearchByZipCodeAPI with request/response DTs; connector settings in section 2  D_GroundLocDataList    Ground location data; used in Ground routing and the Ground OverallSLA expressions (doc 04)  D_pzNotificationDefinition Pega   notification definition for FedEx-EBS-Work-Ground-PackageResearch (pxNotify)  Escalation utility data transforms (class Fedex-FW-EBSFW-Data-Escalations) include
+GetEscalationOpenHour plus the Ground escalation time and next-work-day utilities (EBSFW
+03-16-08/09, 03-08-41).
+2. LIFE REST connectors and error handling
+Both REST connectors are in FedExInt_EFS:03-01-01 and share the same error handling.
+
+=== Page 3 ===
+Setting FacilityView SearchByZipCode   Connector class FedEx-FW-EBSFW-Int-LIFE-FacilityViewAPI FedEx-FW-EBSFW-Int-LIFE-SearchByZipCodeAPI Base URL Application setting LIFEFacilityViewURL Application setting LIFESearchByZipCodeURL Authentication Authentication profile Okta_LIFE Authentication profile Okta_LIFE TLS 1.2 1.2 Response timeout 30000 ms (30 s) 30000 ms (30 s) Follow redirects Yes Yes Error handler flow ConnectionProblem ConnectionProblem Status value / message .pyStatusValue / .pyStatusMessage .pyStatusValue / .pyStatusMessage Method / request GET; header SERVICE-NAME="GroundLocation"; query parameters facilityNumber, facilityType, facilityAbbreviation GET Response JSON mapped to .response_GET (no status-code mapping or response data transform on the connector form) Response data transform ● When a connector call fails, the error is routed to the ConnectionProblem flow, and the
+failure status is recorded in .pyStatusValue and .pyStatusMessage.
+● A call that does not answer within 30 seconds times out, so a slow LIFE service lengthens
+case create and reopen, which call these data pages through routing.
+● The data pages have no separate load-management error setting. ● API calls are logged: @baseclass LogAPIResponse and decision table
+FedEx-Data-LogInterfaceDetails InterfaceMessageDetails (FedEx_Utility 03-01-02).
+3. SLA21 table (data behind D_SLA21)
+● Data type SLA21, class FedEx-FW-EBSFW-Data-SLA21, ruleset EBSFW, stored locally
+(editable in Dev Studio data type Records tab).
+● Keys CaseType, CaseCategory (Priority / Proactive / Reactive, = .TypeOfSLA),
+SubCategory ("ALL", specific sub-category, or "MI Case"); Opco required.
+● Columns (minutes): CaseGoal, CaseDeadline, CallBackSLA, TaskSLA, L1, L2, L3, L4. ● Rows span 2 pages in the Records grid. ● CaseType values (14): Billing, Claim, Collect On Delivery, Complaint, Compliment,
+Dispatch, Domestic, Expedite Alert, Information Request, Package Research, Recipient
+Information Needed, Remote Pickup Inquiry, Service Change (SCQ), Supplies. No
+Clearance.
+● Samples: Express Billing 1620/1620; Express Claim 2700/2700; Express Complaint
+2880/4320 (callback 360); Ground Package Research 4320/6480 (callback 60-180).
+● Full Package Research and Service Change rows: doc 04 section 6.
+
+=== Page 4 ===
+● A second data type "SLAs" (1 record) exists.
+4. Other data types referenced
+● FedEx-EBS-Data-CaseTypeSubCategory (case type catalog, doc 02). ● FedEx-FW-EBSFW-Data-SpecializedRouting (routing overrides; managers have ARO
+access).
+● FedEx-FW-EBSFW-Data-RoutingLogic (work queue business location).
+5. Escalation hierarchy and related reading
+● SLA21 minutes drive the case-level goal and deadline, the callback and task SLAs and
+the escalation levels (columns L1-L4). The escalation hierarchy is applied through the
+escalation utility data transforms and D_GetEscalationOpenHour (section 1) and the
+Service Level breach actions in doc 04.
+● Reference lists (country, state, commodity, currency, package type, service type and
+others) and environment settings data pages: doc 26 section 4.
+● Request and response logging for the LIFE and LSSI calls: doc 24. ● Systems behind these connectors (LIFE, LSSI, MBG and others): doc 19.

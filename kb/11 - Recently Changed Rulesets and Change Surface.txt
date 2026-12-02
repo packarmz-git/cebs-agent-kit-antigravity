@@ -1,0 +1,40 @@
+=== Page 1 ===
+11 - Recently Changed Rulesets and
+Change Surface
+Rulesets sorted by "Updated on", as of 2026-10-09 (L1 DEV). Times approximate, ET.
+Most recently updated rulesets
+# Ruleset Updated   1 EBS_AutoUnitTesting 10/9 7:33 2 FedExInt_EFS 10/9 5:42 3 EBSFW 10/9 5:36 4 EBS 10/9 5:28 5 EBS_Branch_EBS_CW_B-3048383 10/9 4:50 6 EBS_PackageResearch 10/8 8:29 7 EBS_Ground 10/8 8:28 8 EBS_Ground_PackageResearch 10/8 8:27 9 EBS_Branch_AH_PI5_E613957 10/8 6:47 10 EBS_BRAIN_Branch_EBS_CA_B3046726 10/8 6:17 Also recent: EBS_BRAIN 10/7, EBS_Claim 10/5, FedEx 10/2.
+Interpretation
+● Branch rulesets (EBS_Branch_, Branch*) are in-flight developer branches. Active
+development is ongoing in this environment.
+● The live change surface is concentrated in EBSFW (framework: routing, SLA, reopen),
+EBS, the Package Research / Ground Package Research rulesets and the integration
+ruleset FedExInt_EFS (LIFE / facility / ZIP connectors).
+● Branches on the application (doc 01): PP_B3052315, PP_B3084764, PP_B2950258,
+PP_B2950259, PP_B3104702, PP_B2950253, PP_B2950030, ST_Overrides,
+BD_MounikaTest. Branch EBS_CustLocClassificationDispute_Branch_PP_B3104702
+holds the new Customer Location Classification Dispute case type.
+● EBS_Production_Ruleset:02-85-99 has 26 checked-out rules (doc 01).
+Rule versions that run in the core routing, reopen and
+SLA paths ("where is the running version" index)
+
+=== Page 2 ===
+Behavior Rule Running version   Routing Activity FedEx-FW-EBSFW-Work GetRoutingInfo EBSFW 03-47-19 Specialized routing DT Code-Pega-List GetSpecializedRouting EBSFW 03-47-19 Ground PR routing DT Routing data transform on FedEx-EBS-Work-Ground-PackageResearch EBS_Ground_PackageResearch 03-38-01 Ground PR research flow Research_Flow_2 EBS_Ground_PackageResearch 03-01-01 Express PR primary flow Primary_Flow EBS_PackageResearch 03-01-01 Assignment defaults DT Assign- NewAssignment EBS 03-36-19 Ownership Decision Table Assign- SetOwnership EBS 03-01-01 Reopen Activity ReopenDefaults / DT ReopenDefaults EBSFW 03-25-90 / EBSFW 03-01-01 Publish Activity PublishCaseDetailsJMS EBSFW 03-26-57 SLA goal Declare Expression FedEx-FW-EBSFW-Work .OverallSLAGoalTime EBSFW 03-16-08 SLA deadline (Shipment) FedEx-EBS-Work-Shipment .OverallSLADeadlineTime EBS_Shipment 03-16-01 SLA deadline (Ground) FedEx-EBS-Work-Ground .OverallSLADeadlineTime EBS_Ground 03-16-01 SLA table D_SLA21 EBSFW 03-32-54 Open hours D_GetEscalationOpenHour EBSFW 03-16-08 Callback SLA Service Level CallbackSLA EBSFW 03-04-52 Case SLA (framework) Service Level pyCaseTypeDefault EBSFW 03-01-01 Case SLA (Clearance) Service Level pyCaseTypeDefault EBS_Clearance 03-01-01
+Planned and in-flight changes (VersionOne)
+The branches on the application (doc 01) carry the story ID in their name. Status is the
+VersionOne story status (doc 33). | Branch | Story | Feature | Story status | |---|---|---|---| |
+PP_B3052315 | B-3052315 Replace "Filter Cases" dropdown with "Child Queues" heading |
+E-469521 | Ready for Test | | PP_B3084764 | B-3084764 Capacity % + Priority | E-597980 |
+Build | | PP_B2950258 | B-2950258 Auto Assign on create | E-597980 | Refinement | |
+PP_B2950259 | B-2950259 Auto assign periodically | E-597980 | Refinement | | PP_B2950253 |
+B-2950253 Summary + Refresh option | E-597980 | Ready for Build | | PP_B3104702
+(EBS_CustLocClassificationDispute_Branch_PP_B3104702) | B-3104702 Manual Case
+Creation - Customer Location Classification Dispute case - UI - Phase 1 | E-610660 | Done |
+A branch can exist while its story is still in Refinement or Ready for Build, so a branch name
+
+=== Page 3 ===
+does not mean the story's acceptance criteria are final or released.
+Related
+● Full ruleset catalog by layer (framework, opco, case family, integration, tooling) and where
+a change belongs: doc 29.
+● How a change is promoted from a branch to production and tested: doc 23.

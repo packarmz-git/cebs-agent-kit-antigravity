@@ -1,0 +1,41 @@
+=== Page 1 ===
+30 - Case Type Configuration Summary -
+OpCos, Products, Bulk Templates and
+Statistics
+Summary and statistics of the data type FedEx-EBS-Data-CaseTypeSubCategory (139 rows).
+The full row listing is in doc 02 section "CaseTypeSubCategory rows"; this doc explains the
+shape and what the numbers mean.
+1. Row structure
+Each row is one case type / sub-category / issue type combination that operators can create.
+Columns: ItemID, opcoCode, Product, CaseType, SubCategory, IssueType, create and update
+audit fields, display names (CaseTypeDisp, SubCategoryDisp, IssueTypeDisp),
+BulkCreateTemplate, CallerType, HasMIOption and MIBulkCreateTemplate.
+● opcoCode and Product narrow a row to an operating company or product; blank means
+the row applies to all.
+● HasMIOption says whether a multi-item (MI) variant exists: Both or MI Only; blank means
+no MI option. The MI variant has its own bulk template (MIBulkCreateTemplate).
+● CallerType is almost always blank (one row each for Recipient, Other and Shipper).
+2. Rows by case type
+Case type Rows   Service Change (SCQ) 44 Package Research 27 Billing 23 Information Request 10 Claim 8 Complaint 6 Compliment 6 Clearance 4 Dispatch 3 Remote Pickup Inquiry 3 Collect On Delivery 1 Direct Distribution 1 Expedite Alert 1 Recipient Information Needed 1 Supplies 1
+3. Rows by OpCo and product
+
+=== Page 2 ===
+● opcoCode: blank 76, FXG 36, FXF 22, FXO 2, FXA 2, FXE 1. ● Product: blank 130, SmartPost 5, Home Delivery 2, Ground 1, Economy 1. ● HasMIOption: blank 119, Both 17, MI Only 3. Case type OpCo / product split   Service Change (SCQ) all-OpCo 26, FXF 10, FXG 8 Package Research all-OpCo 10, FXF 8, FXG 5, FXG SmartPost 3, FXE 1 Billing all-OpCo 17, FXG 6 Information Request all-OpCo 4, FXG 2, FXG Ground 1, FXG Economy 1, FXG Home Delivery 2 Claim all-OpCo 3, FXG 3, FXF 2 Complaint, Compliment one row each for FXG, FXG SmartPost, FXO, FXF, FXA and all-OpCo Dispatch all-OpCo 2, FXG 1 Clearance, Remote Pickup Inquiry, Collect On Delivery, Direct Distribution, Expedite Alert, Recipient Information Needed, Supplies all-OpCo
+4. Sub-category clusters
+Case type Sub-categories (row count)   Service Change (SCQ) Collect on Delivery (14), Special Handling (6), Stop STP/RTS (6), Change Delivery Address (4), Reconsignment (4), Redirect to Hold RTH (2), Change of Service, Cold Chain, Controlled Release, Hold to Deliver, Reattempt, Recovery for Faster Delivery, Reschedule Delivery, Upgrade at Customer Request (1 each) Package Research Distressed Shipment (5), Customer Support (5), Disputes Delivery (4), Package Received in Error (4), Delivery Issue (3), International Held, Shortage in Transit, SRT, ETA, Missing Contents, Shipment Not Delivered (1 each) Billing Query (12), Invoice Adjustment (2), Request (2), Disputes Revenue Adjustment (2), Rebill (2), Disputes (2), Money Back Requests (1) Information Request Delivery Instructions (4), Next Day Reattempt (3), Property Damage Under $500, Release Authorization, Supplies (1 each) Claim Damage (3), Loss (3), COD (2) Clearance CPW (Customs Paperwork), CAG, Duties and Taxes Confirmation, Prevent Dispatch Reported Missed Pick Up (2), Inquiry (1) Collect On Delivery Exception Complaint, Compliment, Remote Pickup Inquiry, no sub-category ("none")
+
+=== Page 3 ===
+Case type Sub-categories (row count)   Recipient Information Needed, Supplies, Expedite Alert, Direct Distribution Issue types are mostly blank (80 rows); common ones are Invoice Adjustment, Duties and Taxes, Customer Requested, Return to Shipper (RTS), Change from COD to non-COD, Cash Apps, Shipping Charges, Proactive and several COD check handling reasons.
+5. Bulk create templates
+52 distinct BulkCreateTemplate names and 15 MI templates. Families: Family Template names   Billing Billing_APAC, Billing_CA, Billing_CA_CAPP, Billing_DDT, Billing_DSC, Billing_MBR, Billing_QDT, Billing_RDT, Billing_RSC Claim Claim_FXE_Damage, Claim_FXE_Loss Clearance Clearance_CAG, Clearance_CPW, Clearance_DutiesandTaxes, Clearance_Prevent, Stop_ClearanceRetrieval Information Request InformationRequest_Supplies Package Research PackageResearch_CS, _DD, _DI, _SND, _SRT, PackageResearch_FXG_DD, _FXG_DI, _FXG_PRE, SPSPackageResearch_CS Remote Pickup and Recipient Information RPI, RPI_tracking, RPI_withoutTracking, RecipientInformationNeeded Service Change ServiceChange_CDA_Other / _Recipient / _Shipper, ServiceChange_COD, ServiceChange_FXE_COS / _ColdChain / _HoldToDeliver / _RFFD / _RTH / _Reattempt / _USDMFC, ServiceChange_FXG_CDA / _COD_ACT / _COD_CAF / _COD_CCA / _COD_CCN / _COD_CF / _RTH / _SRTS, ServiceChange_SD, ServiceChange_SRTS, ServiceChange_SST MI templates: PackageResearch_CS, PackageResearch_SND_MI, ServiceChange_CDA_Other_MI, ServiceChange_CDA_Recipient_MI, ServiceChange_CDA_Shipper_MI, ServiceChange_FXE_ColdChain, ServiceChange_FXE_HoldToDeliver_MI, ServiceChange_FXE_RFFD, ServiceChange_FXE_RTH_MI,
+
+=== Page 4 ===
+Family Template names   ServiceChange_FXE_Reattempt_MI, ServiceChange_FXE_USDMFC, ServiceChange_SD_MI, ServiceChange_SRTS_MI, ServiceChange_SST_MI, Stop_ClearanceRetrieval_MI. Bulk create process and queue processors: doc 27.
+6. How the catalog is used
+● The catalog supplies the case type, sub-category and issue type choices operators can
+create, and the bulk templates (doc 13, doc 27).
+● SLA21 rows are keyed by CaseType, CaseCategory and SubCategory ("ALL", a specific
+sub-category or "MI Case"; doc 10).
+● A catalog row without an OpCo applies to every operating company; rows with FXG, FXF,
+FXE, FXO or FXA apply only to that operating company (rulesets by operating company:
+doc 29).

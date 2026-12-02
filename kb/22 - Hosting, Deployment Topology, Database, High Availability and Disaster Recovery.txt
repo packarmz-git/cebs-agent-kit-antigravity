@@ -1,0 +1,75 @@
+=== Page 1 ===
+22 - Hosting, Deployment Topology,
+Database, High Availability and Disaster
+Recovery
+How CEBS is hosted and kept available. Node counts here describe the deployment topology of
+the enterprise environments; the L1 DEV cluster is smaller (7 nodes, doc 09).
+1. Hosting
+● On-premises; not Pega Cloud. Oracle is the database. ● Pega runs as a Java application on WebLogic on Red Hat Linux 7 virtual machines (4
+cores, 16 GB each). The application is a set of rules stored in the Pega database,
+processed by the Pega engine; it scales through the container's clustering.
+● Design properties: split schema architecture for minimal or zero downtime during patching
+and upgrades; daily rolling Pega logs; attachment maximum size set in the Pega
+configuration file.
+2. Topology
+Tier Details   Web UI nodes RH7 x 27 nodes, reached through WSSO and the WebLogic load balancer Background agent nodes RH7 x 10 nodes running stream, search and BIX processing, with the BIX agent; FTP files from FedExNet arrive here (doc 31) API nodes RH7 x 10 nodes behind the API gateway (APIM) Load balancing F5 / virtual IP in front of UI, background and API nodes; WebLogic load balancer for WSSO traffic Messaging MessageQ (JMS) between CEBS and JTRACK and NOI Web-service integrations Reached over REST/HTTPS through the internet firewall: iMADE, C3/VISA, LOC, IFSS, CNTY, EDU/EDW and image services Database Oracle 12c with two schemas, PegaRules (rules) and PegaData (case and reference data) Public cloud services Okta, PDC, AppDynamics and Splunk over HTTPS (doc 24) Delivery tools Jenkins, Gitlab and Nexus over SSH/HTTPS
+
+=== Page 2 ===
+Tier Details   (doc 23) Database layout Product schema created at installation (Pega product tables, case data, reference data) and an application schema created as part of application design (application rules); case data volume and growth are proportional to case volume; the data source uses a connection pool; backups are scheduled An earlier high-availability layout used four Pega VMs (one node each) behind a single virtual IP and a four-node database RAC cluster.
+3. High availability
+● All incoming user and API requests go to a virtual IP in front of the Pega cluster. The
+balancer uses least-connections; if a VM is down, new requests go to the remaining
+nodes.
+● A separate application, CSMWeb, is deployed on every VM and is referenced by the load
+balancer health check.
+● Session affinity is configured, so a browser that terminates or crashes reconnects to the
+correct server.
+● Database connections go through an LDAP lookup service (OID). If one OID server fails,
+existing connections continue; new connections route to another OID server in the same
+or another data center through the global site and content switching layers; failback is
+automatic when the failed server returns.
+● The administrative access group holds the HA roles pxHighAvailabilityAdmin and
+pxHighAvailabilityAdminQuiesce. During failover the application server management team
+uses the utilities to reconfigure queue destinations and bus listeners.
+3.1 Quiesce
+● Planned outage: quiesce the node to take it out of service cleanly; active users are
+migrated to an active node.
+● Unplanned outage: the failed node stops processing work and the other nodes keep
+processing queue items.
+● Drain methods: immediate drain or slow drain; CEBS defaults to slow drain. ● Quiesce is available from the high availability landing pages (Designer Studio > System >
+High Availability > HA Cluster), AES, SMA and the NOC version of SMA.
+3.2 Crash recovery
+● Server failover only works when the failed Pega server is removed from the load balancer,
+which needs a production-class load balancer and monitoring.
+● On redirection to a new server the user must authenticate again, and the server rebuilds
+the screen from user interface metadata. The clipboard is not preserved after a server
+
+=== Page 3 ===
+crash, so data entered but not committed on assign, perform and confirm forms is lost. ● Browser crash recovery is on: the clipboard keeps the user interface metadata and the
+submitted data, so state is rebuilt without loss.
+● Passivation storage is on the WebLogic temporary path of the Pega domain.
+4. Environments
+Level names and purpose: doc 20 section 5. A disaster recovery environment is part of the
+environment set.
+5. Disaster recovery and data centers
+● Request: active-passive disaster recovery, primary in the COLO East data center and DR
+in COLO West. The application is business impact tier 2, so DR is requested by
+exception; justification is a global user base of 100,000+, operations-critical processes
+(Redirect to Hold, reroutes, address corrections) and multiple OpCos.
+● Crown-jewel impact is rated High for financial, customer/employee/vendor, operations and
+safety, and regulatory/legal.
+● The move to the COLO data centers ran non-production L1-L6 migration and regression
+testing in parallel, with DR failover tests on L4 and in production.
+6. Cloud-readiness workstream
+Public cloud (AKS / Azure) is a preparation workstream, not the current runtime. Work items:
+identify outbound destinations of CEBS integrations (every failing URL needs a firewall request),
+firewall requests for CEBS clients (about two weeks), SSL and InfoSec certificates, new virtual
+IPs, PurpleID/Okta identity provider changes, vendor VIP connectivity, application checkout by
+the systems team, and monitoring of new URL traffic. Dynatrace enablement for the cloud
+environment is complete.
+7. Infrastructure workstream themes
+WebLogic clustering instead of managing a large number of separate VMs; Pega high
+availability (separate from DR); hardware estimate; regular Pega patching with zero downtime;
+Pega upgrade; conversion away from multi-tenancy; PurpleID setup; move to public cloud;
+disaster recovery and data center replication; new production VMs; JMS pool; archive solution;
+global admin and application configuration.
