@@ -66,11 +66,11 @@ Optional: also register a daily update task (07:00, this Windows user, no admin)
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
 ```
 
-Then open `config.json` (created from `config.example.json` if it did not already exist) and fill in any settings you already know, such as host or URL fields. Leave a value blank if you are unsure; the agent will ask for Pega URLs the first time they are needed. **Never put tokens, passwords, or other secrets in `config.json`.**
+Then open `config.json` (created from `config.template.json` if it did not already exist) and fill in any settings you already know, such as host or URL fields. Leave a value blank if you are unsure; the agent will ask for Pega URLs the first time they are needed. **Never put tokens, passwords, or other secrets in `config.json`.**
 
 ## 4. Local config (`config.json`)
 
-`config.json` is not repo content. Each user keeps their own (gitignored). `Setup-Workspace.ps1` copies `config.example.json` to `config.json` if that file was missing. The tracked example already has the known non-secret defaults (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Open `config.json` and fill only the empty secrets:
+`config.json` is not repo content. Each user keeps their own (gitignored). `Setup-Workspace.ps1` copies `config.template.json` to `config.json` if that file was missing. Because `config.json` is gitignored, `git pull` and the daily update never overwrite it. Replace each `<CAPS>` placeholder with your own value; any placeholder you leave is treated as not set. The tracked example already has the known non-secret defaults (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Open `config.json` and fill only the empty secrets:
 
 - Pega login: `pegaLogin.username` and `pegaLogin.password` (this is the primary place). You can also run `.\tools\Set-Credentials.ps1` to store an encrypted copy (DPAPI).
 - Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Override `connect` or `user` only if yours differ. Add a Pega URL under `environments.<env>.pegaUrl` when you have one (L2-L6 are not in the kit defaults).
@@ -82,7 +82,7 @@ The VersionOne personal access token is usually entered with `.\tools\Set-Creden
 If the copy did not run, do it yourself:
 
 ```powershell
-copy config.example.json config.json
+copy config.template.json config.json
 ```
 
 Then (recommended for the VersionOne token, optional for an encrypted Pega login):

@@ -8,7 +8,7 @@
     (EXPLAIN PLAN writes PLAN_TABLE, so it runs without READ ONLY and is rolled back.)
   - Row cap -MaxRows (default 200, max 5000) and -TimeoutSec (default 60, max 600) by default.
   - Connection (connect string host:port/service or TNS descriptor, user, password) per env: from config.json
-    (environments.<env>.db; copy config.example.json), else the DPAPI store local\secrets\db.json (git-ignored; first-use
+    (environments.<env>.db; copy config.template.json), else the DPAPI store local\secrets\db.json (git-ignored; first-use
     popup still works). Never printed; agents never read either file. -Reset -ConfirmReset (the USER only, in their own terminal)
     re-prompts; the old store is kept as local\secrets\db.json.bak1..bak3. 1.1.16: an unreadable store or a value that does not
     decrypt stops with CRED STORE UNREADABLE / DECRYPT FAILED (never treated as "not set", never overwritten).

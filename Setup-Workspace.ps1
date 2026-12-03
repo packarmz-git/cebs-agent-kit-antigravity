@@ -3,7 +3,7 @@
   One-time (and re-runnable) setup of the CEBS Agent Kit workspace for Antigravity. No admin needed. Never deletes anything.
 .DESCRIPTION
   Run it once from the kit folder after you open the folder in Antigravity (or any time later; it is idempotent):
-    - creates config.json from config.example.json (if missing) and the runtime folders (local, memory, work)
+    - creates config.json from config.template.json (if missing) and the runtime folders (local, memory, work)
     - builds the application primer and the kit index (docs\kit-index.md)
     - installs the pinned Oracle driver for tools\Db-Query.ps1 (skip with -NoDriver)
     - clones / updates the CEBS API (Swagger) portal next to the kit (skip with -NoApiPortal)
@@ -46,8 +46,8 @@ function Step([string]$rel, [object[]]$argv, [string]$prefix = '') {
 }
 $cfg = Join-Path $kit 'config.json'
 if (-not (Test-Path -LiteralPath $cfg)) {
-    Copy-Item -LiteralPath (Join-Path $kit 'config.example.json') -Destination $cfg
-    Write-Host 'Created config.json from config.example.json (gitignored; not repo content). Fill passwords and tokens in that file; run .\tools\Set-Credentials.ps1 for the VersionOne token (and optionally an encrypted Pega login). Then .\tools\Kit-Health.ps1 -Config.'
+    Copy-Item -LiteralPath (Join-Path $kit 'config.template.json') -Destination $cfg
+    Write-Host 'Created config.json from config.template.json (gitignored, so git pull never overwrites it). Replace the <CAPS> placeholders with your passwords and tokens; run .\tools\Set-Credentials.ps1 for the VersionOne token (and optionally an encrypted Pega login). Then .\tools\Kit-Health.ps1 -Config.'
 }
 $gem = Join-Path $kit 'GEMINI.md'
 $gex = Join-Path $kit 'GEMINI.example.md'

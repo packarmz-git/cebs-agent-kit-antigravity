@@ -3,7 +3,7 @@
   Save your Pega login and VersionOne personal access token for this Windows user.
 .DESCRIPTION
   The primary place for Pega login, Oracle, Dynatrace and other values is your local config.json
-  (gitignored; copy config.example.json via Setup-Workspace if it is missing). This script is optional
+  (gitignored; copy config.template.json via Setup-Workspace if it is missing). This script is optional
   for Pega (it can still write an encrypted copy) and is the usual way to save the VersionOne token.
 
   Prompts for:
@@ -151,7 +151,7 @@ if ($List -and -not $Test) { exit (Show-List) }
 if ($Test) { exit (Test-Store) }
 
 Write-Output 'CEBS Agent Kit - Pega login and VersionOne token (this Windows user only).'
-Write-Output 'Oracle passwords and Dynatrace tokens belong in config.json (copy config.example.json if needed; connect strings and the read-only DB user are already defaulted). Pega login can also live in config.json pegaLogin (primary) or in this encrypted store.'
+Write-Output 'Oracle passwords and Dynatrace tokens belong in config.json (copy config.template.json if needed; connect strings and the read-only DB user are already defaulted). Pega login can also live in config.json pegaLogin (primary) or in this encrypted store.'
 Write-Output 'Values are not printed. Sign-in / SSO / 2FA in the Playwright Edge window stay yours.'
 
 $label = $(if ($Environment) { "Pega username ($Environment)" } else { 'Pega username (default for every env)' })

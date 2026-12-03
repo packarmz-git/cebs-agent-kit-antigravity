@@ -16,7 +16,8 @@ AGENTS.md                      pointer for agents to the orientation rule
 README.md                      this file
 GEMINI.example.md              template for your personal GEMINI.md (gitignored)
 Setup-Workspace.ps1            one-time (re-runnable) setup script
-config.example.json            default settings (copied to config.json by the setup)
+config.template.json           your config template with <CAPS> placeholders (copied to config.json by the setup)
+config.example.json            kit defaults (read automatically; do not edit)
 .agent/
   rules/00-cebs-orientation.md always-on, self-sufficient orientation (enough for a new chat)
   workflows/*.md               slash commands (/run-story, /write-spec, ...)
@@ -100,7 +101,7 @@ Rule exports land in Downloads, `.playwright-mcp\` or the temp folder; `Export-R
 
 Nothing secret is in this package. Your local `config.json` (Pega URLs, DB, tokens, Pega login) stays on your machine (gitignored; not repo content).
 
-Copy `config.example.json` to `config.json` (Setup-Workspace does this if the file is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Fill only the empty secrets (Pega login, Oracle passwords, Dynatrace tokens). Run `.\tools\Set-Credentials.ps1` for the VersionOne token (DPAPI); `config.json` `versionOne.token` is also accepted.
+Copy `config.template.json` to `config.json` (Setup-Workspace does this if the file is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Fill only the empty secrets (Pega login, Oracle passwords, Dynatrace tokens). Run `.\tools\Set-Credentials.ps1` for the VersionOne token (DPAPI); `config.json` `versionOne.token` is also accepted.
 
 | What | Where it lives | Set with |
 |---|---|---|
@@ -214,7 +215,7 @@ Agents will suggest an update when `Update-Kit.ps1 -Check` says the last success
 
 ## 10. Settings and troubleshooting
 
-- `config.json` (created from `config.example.json`; yours, never shared) holds Pega URLs, allowed hosts, pipeline limits and V1 fields.
+- `config.json` (created from `config.template.json`; yours, gitignored, never overwritten by git pull) holds Pega URLs, allowed hosts, pipeline limits and V1 fields.
 - Update the KB from a folder of source documents: `.\tools\Import-KnowledgeBase.ps1 -Source "C:\path\to\CEBS KB"` (then commit the KB if it should be shared).
 - Pause every agent: create an empty file named `STOP` in the kit folder; delete it to continue.
 - Dashboard: `.\tools\Update-Dashboard.ps1 -Action Render` writes `dashboard/index.html`.

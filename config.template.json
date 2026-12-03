@@ -1,0 +1,150 @@
+{
+  "pegaApp": "",
+  "pegaEnv": "L1",
+  "environments": {
+    "L1": {
+      "pegaUrl": "https://u1144489.test.cloud.fedex.com:23212/prweb/",
+      "api": {
+        "baseUrl": "",
+        "tokenUrl": "",
+        "apim": false,
+        "tokenRequest": "form",
+        "tokenScope": ""
+      },
+      "db": {
+        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_SB_56_S1,cn=OracleContext",
+        "user": "CASEEBS_DEV_RO_APP",
+        "password": "<DB_L1_PASSWORD>"
+      }
+    },
+    "L2": {
+      "pegaUrl": "",
+      "api": {
+        "baseUrl": "",
+        "tokenUrl": "",
+        "apim": false,
+        "tokenRequest": "form",
+        "tokenScope": ""
+      },
+      "db": {
+        "connect": "",
+        "user": "",
+        "password": "<DB_L2_PASSWORD>"
+      }
+    },
+    "L3": {
+      "pegaUrl": "",
+      "api": {
+        "baseUrl": "https://custsvcl3.gtest.fedex.com:8443",
+        "tokenUrl": "https://custsvcl3.gtest.fedex.com:8443/auth/oauth/v2/token",
+        "apim": true,
+        "tokenRequest": "form",
+        "tokenScope": ""
+      },
+      "db": {
+        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CASEEBS_SB_01,cn=OracleContext",
+        "user": "CASEEBS_DEV_RO_APP",
+        "password": "<DB_L3_PASSWORD>"
+      }
+    },
+    "L4": {
+      "pegaUrl": "",
+      "api": {
+        "baseUrl": "https://custsvcl4.gtest.fedex.com",
+        "tokenUrl": "https://custsvcl4.gtest.fedex.com/auth/oauth/v2/token",
+        "apim": true,
+        "tokenRequest": "form",
+        "tokenScope": ""
+      },
+      "db": {
+        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_PERM_01_ATL_S1,cn=OracleContext",
+        "user": "CASEEBS_DEV_RO_APP",
+        "password": "<DB_L4_PASSWORD>"
+      }
+    },
+    "L5": {
+      "pegaUrl": "",
+      "api": {
+        "baseUrl": "",
+        "tokenUrl": "",
+        "apim": false,
+        "tokenRequest": "form",
+        "tokenScope": ""
+      },
+      "db": {
+        "connect": "",
+        "user": "",
+        "password": "<DB_L5_PASSWORD>"
+      }
+    },
+    "L6": {
+      "pegaUrl": "",
+      "api": {
+        "baseUrl": "https://custsvcl6.g.fedex.com",
+        "tokenUrl": "https://custsvcl6.g.fedex.com/auth/oauth/v2/token",
+        "apim": true,
+        "tokenRequest": "form",
+        "tokenScope": ""
+      },
+      "db": {
+        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/cebs_dev_26_s1,cn=OracleContext",
+        "user": "CASEEBS_DEV_RO_APP",
+        "password": "<DB_L6_PASSWORD>"
+      }
+    }
+  },
+  "pegaLogin": {
+    "username": "<PEGA_USERNAME>",
+    "password": "<PEGA_PASSWORD>"
+  },
+  "dynatrace": {
+    "tenantUrl": "https://luh09093.apps.dynatrace.com",
+    "environmentName": "NPE-FEC-FullStack",
+    "accountUuid": "",
+    "segmentName": "pcf-fedex-eai",
+    "segmentId": "lwSJGCYMwZt",
+    "segmentVariable": "label",
+    "segmentValue": "3534799",
+    "platformToken": "<DYNATRACE_PLATFORM_TOKEN>",
+    "classicToken": "<DYNATRACE_CLASSIC_TOKEN>",
+    "oauthClientId": "<DYNATRACE_OAUTH_CLIENT_ID>",
+    "oauthClientSecret": "<DYNATRACE_OAUTH_CLIENT_SECRET>",
+    "hosts": {
+      "L1": "",
+      "L2": "",
+      "L3": "",
+      "L4": "",
+      "L5": "",
+      "L6": ""
+    }
+  },
+  "versionOne": {
+    "baseUrl": "https://www19.v1host.com/FedEx/",
+    "token": "<V1_TOKEN>"
+  },
+  "octane": {
+    "baseUrl": "https://almoctane-ams.saas.microfocus.com",
+    "sharedSpaceId": "642011",
+    "workspaceId": "6006"
+  },
+  "cebsApi": {
+    "clientId": "<CEBS_API_CLIENT_ID>",
+    "clientSecret": "<CEBS_API_CLIENT_SECRET>",
+    "L1": {
+      "clientId": "<CEBS_API_L1_CLIENT_ID>",
+      "clientSecret": "<CEBS_API_L1_CLIENT_SECRET>"
+    },
+    "L3": {
+      "clientId": "<CEBS_API_L3_CLIENT_ID>",
+      "clientSecret": "<CEBS_API_L3_CLIENT_SECRET>"
+    },
+    "L4": {
+      "clientId": "<CEBS_API_L4_CLIENT_ID>",
+      "clientSecret": "<CEBS_API_L4_CLIENT_SECRET>"
+    },
+    "L6": {
+      "clientId": "<CEBS_API_L6_CLIENT_ID>",
+      "clientSecret": "<CEBS_API_L6_CLIENT_SECRET>"
+    }
+  }
+}
