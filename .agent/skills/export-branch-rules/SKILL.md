@@ -13,7 +13,7 @@ This skill is self-contained. In a new conversation, read this file, then the to
 **Workflows:** `/export-and-review`, `/export-branch-rules`, `/rule-export`
 
 # Export all rules in a Pega branch
-Owner: **Code Review** (any Pega role may run it). Branch rulesets are named `<Base>_Branch_<BranchID>` (KB 01 / 11).
+Owner: the same agent working the story (any Pega role may also run it). Branch rulesets are named `<Base>_Branch_<BranchID>` (KB 01 / 11).
 
 ## When to use
 User says any of: "export branch PP_B2950259", "export all rules in branch B2950259_Fix", "before/after for branch X", "dump branch B-2950259".

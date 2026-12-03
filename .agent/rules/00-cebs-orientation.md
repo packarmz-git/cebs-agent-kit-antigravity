@@ -100,7 +100,7 @@ Run from the kit folder:
 3. If there is a work-item ID, get its folder and context (`Memory.ps1 Get-Context` or `List-Items`).
 4. Load only the skill(s) the map names. Each skill states prerequisites and which KB docs and tools to read; follow that when the skill is loaded cold.
 5. Run tools from the kit root. Stay in L1-L6. Ask only for what only the user can give (an environment, a URL, a yes/no, an MFA/SSO device prompt, delete/merge/JS-QP, Merged/Deployed).
-6. Report in a few lines with evidence file names. Log rule saves (`Memory.ps1 Log-Change`). A rule change ends with an export plus a review (skills `rule-export` and `code-review`).
+6. Report in a few lines with evidence file names. Log rule saves (`Memory.ps1 Log-Change`). A rule change ends with a review of **all** rules on the story branch (skills `export-branch-rules` and `code-review`), against the story description and acceptance criteria, in this conversation.
 7. Write durable user-specific notes to `GEMINI.md`; for team-wide rules, draft the wording for the kit owner (never edit `memory/TEAM-MEMORY.md` locally). Scratch files go in `tmp\`.
 
 ## Specialized know-how (skills, not personas)
@@ -111,7 +111,7 @@ Run from the kit folder:
 | Solution design / architecture (read-only in Pega) | `pega-research`, `/write-spec` |
 | Pega build, plan, check-in | `dev-build`, `dev-tasks`, `pega-portal-browser` |
 | Rule export / branch export | `rule-export`, `export-branch-rules` |
-| Independent review of exports | `code-review` |
+| Story / export review (same agent; all branch rules) | `code-review`, `export-branch-rules` |
 | Test cases and execution | `qa-testing`, `dynatrace-test-check` |
 | Defects and tracers | `defect-triage`, `tracer-analysis` |
 | Synthetic test data / case API | `test-data`, `cebs-api-cases` |

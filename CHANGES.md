@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.33
+# CEBS Agent Kit - Antigravity package 1.1.34
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.34
+
+- Story review (workflow `/review-export` / `/export-and-review`, skill `code-review`) is run by the same agent in this conversation: there is no hand-off and no second reviewer. The review exports **all** rules on the story branch (`Export-BranchRules.ps1` / `export-branch-rules`), not only `dev/rule-list.txt`. The export is checked against the story description and acceptance criteria (VersionOne / Octane or story notes), as well as the spec, toggle and guardrails. Findings cover logic gaps, missing requirements, consistency problems and risks. Documented in story-flow, orientation, team memory, and the pipeline docs.
 
 ## 1.1.33
 

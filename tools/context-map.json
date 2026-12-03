@@ -186,9 +186,10 @@
       ]
     },
     {
-      "task": "Independent review of a rule export against the spec, toggle and Pega practices",
+      "task": "Review of all story-branch rules against the story description, acceptance criteria, spec, toggle and Pega practices (same agent)",
       "skills": [
         "code-review",
+        "export-branch-rules",
         "rule-export"
       ],
       "workflows": [

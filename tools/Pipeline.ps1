@@ -35,7 +35,7 @@
   change (same item files + stage states); pipelineMaxHops (100) is only a backstop. Gate retries count the SAME failure
   (pipelineGateRetries): a different reason starts again at 1. pipelineMaxDefectCycles (Reopen) -> BLOCKED for the user.
   Tracks (1.1.16 proportional workflow): "Track -Track small -Note .." = small change: spec, plan and testdata are skipped
-  (dev, independent review, required test cases + QA run stay); "-Track full" restores them. A question needs no pipeline.
+  (dev, review, required test cases + QA run stay); "-Track full" restores them. A question needs no pipeline.
   Review approval is bound to the export content hash ("- Approved export: <folder> sha256:<hash>"); a newer or changed
   export invalidates it (review back to todo). QA: the qaexec gate = execution complete; ACCEPTANCE is passed only when no
   Fail/Blocked case is open - "AcceptException -Case TC3 -UserOk -Note .." records the user's accepted exception.
@@ -726,7 +726,7 @@ switch ($Command) {
         }
     }
     'Track' {
-        # 1.1.16 proportional workflow: small = dev + independent review + required tests (spec, plan, testdata skipped)
+        # 1.1.16 proportional workflow: small = dev + review + required tests (spec, plan, testdata skipped)
         if (-not $Track) { Write-Output "[Pipeline] $Id track: $($p.track)  (Track -Track small|full -Note ..)"; break }
         $who = 'businesslead'; if ($Agent) { $who = Resolve-AgentKey $Agent }
         if ($Track -eq 'small') {
@@ -738,7 +738,7 @@ switch ($Command) {
         $p.hist = $p.hist.TrimEnd() + "`n- $(Get-NowStamp) | track | $Track | $(($Note -replace '\s+', ' '))"
         Add-ItemJournal $Id $who 'track' "Track $Track$(if ($Note) { ': ' + $Note }) (approvals, evidence and hard stops unchanged)"
         Write-Pipe $p
-        Write-Output "[Pipeline] $Id track = $Track$(if ($Track -eq 'small') { ' - spec, plan and test data skipped; build -> independent review -> required test cases + QA run' } else { ' - full pipeline' })."
+        Write-Output "[Pipeline] $Id track = $Track$(if ($Track -eq 'small') { ' - spec, plan and test data skipped; build -> review -> required test cases + QA run' } else { ' - full pipeline' })."
     }
     'AcceptException' {
         # 1.1.16: an accepted exception is the user's decision for one failed/blocked case - recorded, never assumed

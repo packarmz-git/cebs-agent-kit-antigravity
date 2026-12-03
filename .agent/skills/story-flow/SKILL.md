@@ -67,4 +67,8 @@ Pega browser stages use the Playwright MCP tools (`pega-portal-browser`). If tho
 
 Long work can stay in this conversation, or the user can start a new chat and `/resume-story <ID>` (files on disk are the source of truth; the new chat will not have this chat's messages).
 
+## Review (after build)
+
+The same agent runs the review in this conversation (skill `code-review`). Export **all** rules on the story branch (`export-branch-rules` / `Export-BranchRules.ps1`), not only `dev/rule-list.txt`. Check the export against the story description and acceptance criteria (VersionOne / Octane or the story notes), and record logic gaps, missing requirements, consistency problems and risks. There is no hand-off and no second reviewer.
+
 Details of gates and limits: `docs/pipeline.md`.

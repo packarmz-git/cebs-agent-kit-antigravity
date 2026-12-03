@@ -11,7 +11,7 @@ repeats - no start command. A new chat can resume from the files on disk (`/resu
 | 3 | spec | Architect | spec.md >= 300 chars, names the feature's toggle, lists rules; (designGate) architecture/pega-notes.md + rules-inventory.md with evidence |
 | 4 | plan | Pega Dev Lead | (designGate) dev/design-plan.md with a closed gap checklist; **plan.md complete (gate `dev-ready`, below)**; tasks with rules, owners, no shared rule; rule-list.txt |
 | 5 | build | Pega Dev Lead + Pega Dev | all tasks done, no live locks, change logged; **latest export's facts**: every rule-list rule found, none checked out, each task rule saved after the build started (dry run: `dev/dryrun-*.md`) |
-| 6 | review | Code Review | approved (needs the exact ruleset version), or revise (reopens tasks; round > max -> BLOCKED) |
+| 6 | review | same agent (skill `code-review`) | all rules on the story branch exported and reviewed against the story description and AC; approved (needs the exact ruleset version), or revise (reopens tasks; round > max -> BLOCKED) |
 | 7 | testdata | Test Data | test-data/test-data-spec.md filled (no `TEMPLATE:` line), names a test case (`pipelineTestDataStage`) |
 | 8 | signoff | user | only if `pipelineQaSignoff` is true (asked once) |
 | 9 | qaexec | QA Lead | results.md: a row per CSV TC_ID, Pass/Fail/Blocked, evidence file exists, every Fail has a defect ID |
@@ -22,7 +22,7 @@ Stages 2 and 3 run in parallel; plan starts when both are done. Test data comes 
 | Request | Path | What runs |
 |---|---|---|
 | Question | direct tool use (fastest-source skill) | no pipeline, no ritual |
-| Small change | `Pipeline.ps1 Track -Id <ID> -Track small -Note ..` | intake, testcases, build, independent review, signoff (if on), qaexec; spec, plan and testdata are `skipped (track small)`; no dev-ready gate |
+| Small change | `Pipeline.ps1 Track -Id <ID> -Track small -Note ..` | intake, testcases, build, review, signoff (if on), qaexec; spec, plan and testdata are `skipped (track small)`; no dev-ready gate |
 | Complex change | full pipeline (default; `-Track full` restores skipped stages) | every stage |
 Approvals, evidence and hard stops are the same on every track (feature RSV + target release, exact version at review,
 export + review facts, QA evidence, merged / deployed only with the user's OK).
