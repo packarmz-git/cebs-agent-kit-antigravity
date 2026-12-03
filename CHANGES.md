@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.25
+# CEBS Agent Kit - Antigravity package 1.1.26
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.26
+
+- Clone from a screenshot is tighter, after a run that spent 10+ minutes looking up the source case in four databases and reading the OpenAPI spec. The case ID on the screenshot (for example `C-1229451`) is only a label: never look it up in any environment. Build the body from the kit template in `templates/api` (PR Delivery Issue / Package Research now has `createPackageResearchCase.json`, a synthetic minimal field set with dry-run notes). Do not read the OpenAPI spec, the KB, or other docs for this flow; read the spec only if the template dry-run fails validation, and then only the failing field. If the named environment (for example L6) is missing API URLs or credentials, stop and ask once (for example "L6 API isn't configured, use L1 or give me the L6 URL?"); do not inspect `Register-ApiUrls.ps1`, `Test-AllowedHost`, or credential code. Budget: about 5 tool calls before submit. L3/L4/L6 API URLs are kit defaults; the user fills `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.L6.*`). Documented in cebs-api-cases.
 
 ## 1.1.25
 

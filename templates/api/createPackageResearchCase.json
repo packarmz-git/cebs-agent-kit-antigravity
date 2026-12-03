@@ -1,0 +1,107 @@
+{
+  "ClientDetails": {
+    "ApplicationID": "CEBS",
+    "UserID": "TEST-USER",
+    "UUID": "00000000-0000-4000-8000-000000000002",
+    "SystemIPAddress": "127.0.0.1"
+  },
+  "Data": {
+    "CaseOrigin": "Manual",
+    "SourceChannel": "Phone",
+    "ContactChannel": "Phone",
+    "ShipmentOwner": "FedEx",
+    "Opco": "Ground",
+    "opcoCode": "FXG",
+    "Product": "SmartPost",
+    "ExternalCaseInfo": {
+      "ConsignmentNumber": "TEST-TRACK-0001",
+      "CaseID": "TEST-CASE-0001"
+    },
+    "CaseDetails": {
+      "Incoming Channel": "Phone",
+      "Priority": "No",
+      "CaseType": "Package Research",
+      "CaseSubCategory": "Delivery Issue",
+      "Caller": {
+        "CallerType": "Shipper",
+        "FirstName": "Test",
+        "LastName": "Caller",
+        "CompanyName": "TEST Synthetic Co",
+        "PhoneNumber": "2025550101",
+        "PhoneExt": "",
+        "EmailID": "test.caller@example.com",
+        "AccountNumber": "TEST-ACCT-1",
+        "Address": {
+          "Address1": "1 Test Way",
+          "Address2": "",
+          "City": "Memphis",
+          "State": "TN",
+          "CountryCode": "US",
+          "PostalCode": "38118",
+          "UrbanizationCode": "",
+          "Residential": "true"
+        }
+      },
+      "TrackInfo": {
+        "Shipper": {
+          "FirstName": "Test",
+          "LastName": "Shipper",
+          "CompanyName": "TEST Shipper Co",
+          "Address": {
+            "Address1": "2 Test Ave",
+            "City": "Memphis",
+            "State": "TN",
+            "CountryCode": "US",
+            "PostalCode": "38118"
+          },
+          "PhoneNumber": "2025550101",
+          "AccountNumber": "TEST-SHIP-1",
+          "LocationCode": "MEM01"
+        },
+        "Recipient": {
+          "FirstName": "Test",
+          "LastName": "Recipient",
+          "CompanyName": "TEST Recipient Co",
+          "Address": {
+            "Address1": "3 Test Blvd",
+            "City": "Memphis",
+            "State": "TN",
+            "CountryCode": "US",
+            "PostalCode": "38118"
+          },
+          "PhoneNumber": "2025550102",
+          "AccountNumber": "TEST-RCV-1",
+          "LocationCode": "MEM02"
+        },
+        "TrackingNumber": "TEST-TRACK-0001",
+        "ShipmentDate": "20990615",
+        "TypeOfService": "FedEx Ground",
+        "WeightType": "K",
+        "Weight": "1",
+        "Packaging": "FedEx Box",
+        "NumberOfPieces": "1",
+        "EstimatedDeliveryTimestamp": "20990616"
+      },
+      "ClaimDetails": {
+        "CommodityCodeValNbr": "0",
+        "isClaimLetterRequired": "false",
+        "Claimant": {
+          "ClaimantType": "Shipper",
+          "PhoneNumber": "2025550101"
+        }
+      }
+    },
+    "CaseNotes": [
+      {
+        "Comment": "TEST - synthetic case from kit template",
+        "CreatedByFullName": "TEST User",
+        "CreatedByUserID": "TEST0001"
+      }
+    ]
+  },
+  "_cebsTemplate": {
+    "operation": "createPackageResearchCase",
+    "variant": "Delivery Issue",
+    "notes": "SYNTHETIC minimal body (1.1.26) for PR Delivery Issue / Package Research. Phones must be exactly 10 digits (no hyphens). ApplicationID=CEBS, CaseOrigin=Manual. Product is required when Opco is Ground / opcoCode is FXG; leave Product empty when Opco is Express / FXE. ShipmentDate and EstimatedDeliveryTimestamp are YYYYMMDD. The screenshot CEBS case ID (C-...) is a label only: do not query it and do not put it in ExternalCaseInfo.CaseID. Dry-run with New-ApiCase.ps1 -Operation createPackageResearchCase -Env <Ln> -DryRun before submit. Do not read the OpenAPI spec unless this template fails validation, and then only the failing field."
+  }
+}

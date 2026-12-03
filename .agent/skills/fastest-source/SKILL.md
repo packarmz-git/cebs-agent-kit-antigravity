@@ -26,7 +26,7 @@ any tool call. Commands: `.\tools\<Script>.ps1 ...`.
  screen) or when a script says it needs a sign-in. Never to read a rule that an export can give you.
 Ask the user only for what no source has (an env, a URL, a yes/no) - one question, then carry on.
 
-**Exception - clone from a screenshot:** when the user asks to create another case from a screenshot or the on-screen case, the screenshot is already enough. Do not use `Db-Query.ps1`, a live GET of the existing case, or discovery API calls to rebuild the data. Follow skill `cebs-api-cases`.
+**Exception - clone from a screenshot:** when the user asks to create another case from a screenshot or the on-screen case, the screenshot plus `templates/api/<operation>.json` is already enough (about 5 tool calls). The case ID on screen is only a label: never look it up in any env. Do not use `Db-Query.ps1`, a live GET of the existing case, the OpenAPI spec, or the KB. Follow skill `cebs-api-cases`.
 
 ## Source catalog
 | Source | Authoritative for | Speed | Needs | Command | Result lines |
@@ -73,4 +73,4 @@ confirmations, no context loading, no separate conversation for a lookup. Unsure
 - **How many cases are in state Z?** `Db-Query.ps1 -Env <L?> -Sql "select pystatuswork, count(*) from <work table> where pystatuswork = 'Z' group by pystatuswork"` (table name from the KB / app map; unsure = `describe`).
 - **What does endpoint E return?** `Api-Spec.ps1 Find -Query E`, then `Example -Query <operationId>`; a live call (`Api-Case.ps1 ... -DryRun` first) only when the user wants real behaviour.
 - **Why does screen S show T?** Browser: open S in your playwright, read it; then export the section / when / data page behind T to explain it.
-- **Create another case like this screenshot?** Do not look the case up. Copy the visible fields and submit via `cebs-api-cases` (clone from a screenshot).
+- **Create another case like this screenshot?** Do not look the case ID up in any env or read the spec. Overlay visible fields on the `templates/api` body and submit via `cebs-api-cases` (about 5 tool calls).
