@@ -4,14 +4,14 @@
 .DESCRIPTION
   Reads .agent\skills\<name>\SKILL.md. Checks that frontmatter has a name and a clear description, that
   referenced tools, KB docs and workflows exist, that names are unique, and that tools\context-map.json
-  points at real skills. -Write (the default) regenerates the two docs. -Check only audits (exit 1 if
-  any problem). Setup-Workspace.ps1 and Update-Kit.ps1 run -Write after a pull or first-run setup.
+  points at real skills. -Check (the default) only audits (exit 1 if
+  any problem). -Write regenerates the two docs: kit maintainers only, before committing (they are tracked files; users never modify them, so git pull stays clean).
 .EXAMPLE
   .\tools\Audit-Skills.ps1
   .\tools\Audit-Skills.ps1 -Check
 #>
 param([switch]$Check, [switch]$Write)
-if (-not $Check -and -not $Write) { $Write = $true }
+if (-not $Write) { $Check = $true }
 $ErrorActionPreference = 'Stop'
 $kit = Split-Path -Parent $PSScriptRoot
 $skillRoot = Join-Path $kit '.agent\skills'

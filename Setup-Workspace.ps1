@@ -3,8 +3,8 @@
   One-time (and re-runnable) setup of the CEBS Agent Kit workspace for Antigravity. No admin needed. Never deletes anything.
 .DESCRIPTION
   Run it once from the kit folder after you open the folder in Antigravity (or any time later; it is idempotent):
-    - checks that config.json exists (it never creates it; copy config.template.json yourself) and creates the runtime folders (local, memory, work)
-    - builds the application primer and the kit index (docs\kit-index.md)
+    - checks that config.json exists (it never creates it; copy config.template.json yourself) and creates the runtime folders (local, memory, work, tmp; all gitignored)
+    - builds the application primer (local\instructions, gitignored) and checks the kit index; it never modifies tracked repo files
     - installs the pinned Oracle driver for tools\Db-Query.ps1 (skip with -NoDriver)
     - clones / updates the CEBS API (Swagger) portal next to the kit (skip with -NoApiPortal)
     - checks Node.js for the Playwright MCP server and prints what is left to do
@@ -57,13 +57,13 @@ if ((-not (Test-Path -LiteralPath $gem)) -and (Test-Path -LiteralPath $gex)) {
 if (Test-Path -LiteralPath (Join-Path $kit 'credentials.json')) {
     Write-Host 'Note: a leftover credentials.json is still present. Tools read it as a fallback; prefer moving those values into config.json.'
 }
-foreach ($d in @('local', 'memory\shared', 'memory\archive', 'work', 'work\_shared')) {
+foreach ($d in @('local', 'memory\shared', 'memory\archive', 'work', 'work\_shared', 'tmp')) {
     $p = Join-Path $kit $d; if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }
 }
 Step 'tools\V1.ps1' @('Repair-Config')
 Step 'tools\Build-AppPrimer.ps1' @()
-Step 'tools\Build-KitIndex.ps1' @()
-Step 'tools\Audit-Skills.ps1' @('-Write')
+Step 'tools\Build-KitIndex.ps1' @('-Check')
+Step 'tools\Audit-Skills.ps1' @('-Check')
 if (-not $NoDriver) { Step 'tools\Db-Query.ps1' @('-InstallDriver') '  [driver] ' }
 if (-not $NoApiPortal) { Step 'tools\Sync-ApiPortal.ps1' @() }
 Step 'tools\Register-ApiUrls.ps1' @()

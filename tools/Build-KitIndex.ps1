@@ -5,12 +5,13 @@
   Run it after adding or renaming a tool, skill or workflow.
   Source: each tool's .SYNOPSIS, each skill's and workflow's front-matter description, each kb\NN - Title.txt (title +
   the roles that use it, from kb\kb-map.json), so any agent can load what it needs outside its specialty.
-  Capped at 10,000 characters. -Check exits 1 when the index is out of date.
+  Capped at 10,000 characters. Default (and -Check) only reports whether the index is current (exit 1 if stale).
+  -Write regenerates it: kit maintainers only, before committing (users never modify tracked files, so git pull stays clean).
 .EXAMPLE
   .\tools\Build-KitIndex.ps1
-  .\tools\Build-KitIndex.ps1 -Check
+  .\tools\Build-KitIndex.ps1 -Write   (maintainers)
 #>
-param([switch]$Check)
+param([switch]$Check, [switch]$Write)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_Common.ps1"
 $cap = 10000
@@ -52,9 +53,9 @@ foreach ($w in @(@(64, 100, 50, 70), @(58, 90, 46, 62), @(52, 80, 42, 56), @(46,
 }
 if ($txt.Length -gt $cap) { $txt = $txt.Substring(0, $cap - 42) + "`n[index truncated - see tools\README.md]`n" }
 $out = Join-Kit 'docs\kit-index.md'
-if ($Check) {
+if (-not $Write) {
     $cur = ''; if (Test-Path -LiteralPath $out) { $cur = ([System.IO.File]::ReadAllText($out)) -replace "`r", '' }
-    if ($cur -ne $txt) { Write-Output 'STALE: docs\kit-index.md - run tools\Build-KitIndex.ps1.'; exit 1 }
+    if ($cur -ne $txt) { Write-Output 'STALE: docs\kit-index.md is out of date in the repo. Do not regenerate it locally (it is a tracked file); mention it to the kit owner.'; exit 1 }
     Write-Output "Kit index current ($($txt.Length) chars, cap $cap)."; exit 0
 }
 Write-TextFile $out $txt

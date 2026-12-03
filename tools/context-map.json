@@ -1,5 +1,5 @@
 {
-  "_readme": "Task -> skill, workflows, tools and KB docs the single agent should load. tools\\Audit-Skills.ps1 -Write regenerates docs\\CONTEXT-MAP.md from this file. Do not put credentials here.",
+  "_readme": "Task -> skill, workflows, tools and KB docs the single agent should load. tools\\Audit-Skills.ps1 -Write (maintainers, before committing) regenerates docs\\CONTEXT-MAP.md from this file. Do not put credentials here.",
   "tasks": [
     {
       "task": "Check whether kit setup and credentials are complete",

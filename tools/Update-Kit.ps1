@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Update this kit from git (fast-forward only) and rebuild the primers / kit index when those files changed.
+  Update this kit from git (fast-forward only) and rebuild the local primers when those files changed (never modifies tracked files).
 .DESCRIPTION
   For a clone of the kit repo. Never stashes, never touches gitignored files (config.json, local/, work/,
   per-user memory, GEMINI.md, dashboard, feedback outputs). If tracked files have local changes, the pull
   is refused and the script stops so you can deal with them.
   -Check   fetch and report: branch, last successful update, whether the clone is behind the remote. No pull.
   (default) fetch, git pull --ff-only, print the commits and files that changed, then rebuild
-           local\instructions primers and docs\kit-index.md when the knowledge base, skills, tools or docs changed.
+           local\instructions primers (gitignored) when the knowledge base, skills, tools or docs changed.
   After a successful run (including "already up to date") the stamp local\.last-kit-update is written.
 .EXAMPLE
   .\tools\Update-Kit.ps1
@@ -210,19 +210,19 @@ foreach ($line in $files) {
 }
 
 if ($needLight) {
-    Write-Msg 'Rebuilding the application primer and docs\kit-index.md...'
-    foreach ($rel in @('tools\Build-AppPrimer.ps1', 'tools\Build-KitIndex.ps1', 'tools\Audit-Skills.ps1')) {
+    Write-Msg 'Rebuilding the application primer (local, gitignored)...'
+    foreach ($rel in @('tools\Build-AppPrimer.ps1')) {
         $p = Join-Path $kit $rel
         if (-not (Test-Path -LiteralPath $p)) { continue }
         try {
-            $extra = @(); if ($rel -like '*Audit-Skills.ps1') { $extra = @('-Write') }
+            $extra = @()
             & $p @extra 2>&1 | ForEach-Object { Write-Msg ("  " + $_) }
         } catch {
             Write-Msg ("WARNING: $rel skipped: " + $_.Exception.Message)
         }
     }
 } else {
-    Write-Msg 'No knowledge base, skill, tool or docs changes; primers and kit index left as they are.'
+    Write-Msg 'No knowledge base, skill, tool or docs changes; primers left as they are.'
 }
 
 Save-Stamp $after

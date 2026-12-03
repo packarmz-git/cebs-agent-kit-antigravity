@@ -1,7 +1,7 @@
 # Team memory (repo-managed)
 
 This is the one shared, repo-managed memory file for every user of this kit.
-Add team-wide rules, fixes, and behavior tweaks here (commit and push to this repo).
+The kit owner adds team-wide rules, fixes, and behavior tweaks here in the repo. Agents and users never edit this file locally (a local edit blocks `git pull`); propose changes to the kit owner instead.
 Everyone else picks them up the next time they run `.\tools\Update-Kit.ps1` (or `/update-kit`).
 
 Do not put credentials, tokens, personal data, or machine-specific paths here.
