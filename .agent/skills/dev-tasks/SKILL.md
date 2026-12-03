@@ -35,4 +35,4 @@ Claim before the dependencies are done - only with a real reason (journaled, in 
 ```
 .\tools\Memory.ps1 Claim-Task -Agent pegadev -Story B-1 -TaskId T3 -IgnoreDepends -Reason "T1 only adds a field T3 does not read"
 ```
-Build is long work: Pega Dev Lead and Pega Dev can each run in their own conversation (story-flow skill: Parallel work in several conversations), each with its own playwright browser (per-role servers when both browse at once); a concrete handoff in the task note or inbox = build at once, no re-analysis. The dashboard shows each dev's current task and load.
+Build is long work: Pega Dev Lead and Pega Dev can each run in their own conversation (story-flow skill: Parallel work in several conversations). There is one `playwright` browser for the workspace, so only one conversation should drive it at a time; a concrete handoff in the task note or inbox = build at once, no re-analysis. The dashboard shows each dev's current task and load.

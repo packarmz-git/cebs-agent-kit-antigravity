@@ -8,9 +8,9 @@ description: "Work item folders work/<Team>/<PI>/Stories|Defects|Features/<ID> (
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Use when:** First-run setup, V1 token or team, or intake of a VersionOne story or defect.
-**Tools:** `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`, `.\tools\Setup-Tokens.ps1`, `.\tools\V1.ps1`
+**Tools:** `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`, `.\tools\V1.ps1`
 **KB:** KB-00, KB-07, KB-13, KB-17, KB-18, KB-32
-**Workflows:** `/new-work-item`, `/setup-tokens`, `/story-intake`, `/sync-sprint-from-v1`
+**Workflows:** `/new-work-item`, `/story-intake`, `/sync-sprint-from-v1`
 
 # Work items
 Layout (owned by Business Lead; `work/` stays local, never committed):

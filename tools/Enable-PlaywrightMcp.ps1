@@ -4,40 +4,34 @@
   kit's absolute profile and download folders, and optionally merges it into your Antigravity MCP config.
 .DESCRIPTION
   The agents browse Pega (Dev Studio, the CEBS portal) through the Playwright MCP server named 'playwright'. It opens its own
-  Edge window with a persistent profile, so you sign in to Pega once there (again when the session expires).
+  Edge window maximized, with a persistent profile, so you sign in to Pega once there (again when the session expires). The
+  window uses the real window size (no fixed viewport) and stays usable while it sits behind other windows (no focus needed).
   Needs Node.js 18+ (node and npx on PATH).
   -Check     report node/npx, the server entries found in the Antigravity MCP config files, and the kit config (changes nothing)
-  -Write     write playwright\mcp_config.local.json (absolute --user-data-dir .sessions\playwright and --output-dir .playwright-mcp)
+  -Write     write playwright\mcp_config.local.json (absolute --user-data-dir, --output-dir, and --config playwright\browser.config.json)
              and print it, ready to paste into Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config
-  -Install   merge the 'playwright' entry (and with -PerRole the role entries) into the Antigravity MCP config file that exists
-             (a backup <name>.bak-<stamp> is written first; other servers are kept). No file found: nothing is changed.
-  -PerRole   also add playwright-<role> servers (one browser profile per role, DISABLED by default: enable one in the MCP
-             settings when you run two roles in parallel; the whole workspace should stay under 100 MCP tools).
+  -Install   merge the single 'playwright' entry into the Antigravity MCP config file that exists
+             (a backup <name>.bak-<stamp> is written first; other servers are kept; leftover playwright-<role> entries are removed). No file found: nothing is changed.
   -Browser   msedge (default) or chrome
 .EXAMPLE
   .\tools\Enable-PlaywrightMcp.ps1 -Check
   .\tools\Enable-PlaywrightMcp.ps1 -Write
   .\tools\Enable-PlaywrightMcp.ps1 -Install
 #>
-param([switch]$Check, [switch]$Write, [switch]$Install, [switch]$PerRole, [ValidateSet('msedge', 'chrome')][string]$Browser = 'msedge')
+param([switch]$Check, [switch]$Write, [switch]$Install, [ValidateSet('msedge', 'chrome')][string]$Browser = 'msedge')
 . "$PSScriptRoot\_Common.ps1"
 $Pin = '0.0.84'
 try { $pv = [string](Get-KitConfig)['playwrightMcpVersion']; if ($pv -match '^\d+\.\d+\.\d+([-.][\w.]+)?$') { $Pin = $pv } } catch { }
-$Roles = @('pegadevlead', 'pegadev', 'architect', 'qa', 'defects')
 $kit = (Get-KitRoot).TrimEnd('\', '/')
 $outDir = Join-Path $kit '.playwright-mcp'
 
-function New-Entry([string]$profileName, [bool]$disabled) {
-    $a = @('-y', ('@playwright/mcp@' + $Pin), '--caps=vision', '--snapshot-boxes', '--browser', $Browser, '--user-data-dir', (Join-Path $kit ('.sessions\' + $profileName)), '--output-dir', $outDir)
-    $e = [ordered]@{ command = 'npx'; args = $a }
-    if ($disabled) { $e['disabled'] = $true }
-    return $e
+function New-Entry {
+    $cfg = Join-Path $kit 'playwright\browser.config.json'
+    $a = @('-y', ('@playwright/mcp@' + $Pin), '--caps=vision', '--snapshot-boxes', '--browser', $Browser, '--user-data-dir', (Join-Path $kit '.sessions\playwright'), '--output-dir', $outDir, '--config', $cfg)
+    return [ordered]@{ command = 'npx'; args = $a }
 }
 function Get-Servers {
-    $s = [ordered]@{}
-    $s['playwright'] = New-Entry 'playwright' $false
-    if ($PerRole) { foreach ($r in $Roles) { $s['playwright-' + $r] = New-Entry ('playwright-' + $r) $true } }
-    return $s
+    return [ordered]@{ playwright = (New-Entry) }
 }
 function Get-ConfigCandidates {
     $h = $env:USERPROFILE; if (-not $h) { $h = $HOME }
@@ -79,7 +73,7 @@ if ($Write) {
     $o = [ordered]@{ mcpServers = $servers }
     $lp = Join-Kit 'playwright\mcp_config.local.json'
     Save-Json $lp $o
-    Write-Output ("Written: playwright\mcp_config.local.json (browser $Browser, @playwright/mcp@$Pin, profile $kit\.sessions\playwright).")
+    Write-Output ("Written: playwright\mcp_config.local.json (browser $Browser, @playwright/mcp@$Pin, profile $kit\.sessions\playwright, config $kit\playwright\browser.config.json).")
     Write-Output 'Paste its content into Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config (merge it with any servers already there), save, refresh.'
     Write-Output ([System.IO.File]::ReadAllText($lp))
     exit 0
@@ -94,7 +88,12 @@ if ($Install) {
             $j = Read-JsonFile $c
             $bak = $c + '.bak-' + (Get-Date -Format 'yyyyMMdd-HHmmss'); Copy-Item -LiteralPath $c -Destination $bak -Force
             $m = [ordered]@{}
-            if ($j -and $j.PSObject.Properties['mcpServers']) { foreach ($pp in $j.mcpServers.PSObject.Properties) { $m[$pp.Name] = $pp.Value } }
+            if ($j -and $j.PSObject.Properties['mcpServers']) {
+                foreach ($pp in $j.mcpServers.PSObject.Properties) {
+                    if ($pp.Name -like 'playwright-*') { continue }
+                    $m[$pp.Name] = $pp.Value
+                }
+            }
             foreach ($k in $servers.Keys) { $m[$k] = $servers[$k] }
             $root = [ordered]@{}
             if ($j) { foreach ($pp in $j.PSObject.Properties) { if ($pp.Name -ne 'mcpServers') { $root[$pp.Name] = $pp.Value } } }

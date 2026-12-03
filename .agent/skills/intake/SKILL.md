@@ -8,9 +8,9 @@ description: "first-run checklist (V1 token, team, display name, team code), ope
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Use when:** First-run setup, V1 token or team, or intake of a VersionOne story or defect; Run or resume a story through its stages in this conversation.
-**Tools:** `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`, `.\tools\Set-Credentials.ps1`, `.\tools\Kit-Health.ps1`, `.\tools\V1.ps1`
+**Tools:** `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`, `.\tools\Kit-Health.ps1`, `.\tools\V1.ps1`
 **KB:** KB-00, KB-07, KB-13, KB-17, KB-18, KB-32
-**Workflows:** `/new-work-item`, `/resume-story`, `/run-story`, `/setup-tokens`, `/story-intake`, `/sync-sprint-from-v1`
+**Workflows:** `/new-work-item`, `/resume-story`, `/run-story`, `/story-intake`, `/sync-sprint-from-v1`
 
 **Practice:** Do not change Pega rules during intake. Confirm decisions with the user; never invent a ruleset version or release date.
 
@@ -18,7 +18,7 @@ This skill is self-contained. In a new conversation, read this file, then the to
 When filing or reading a V1 item, also see the versionone and work-item skills.
 
 ### First-run checklist (first thing when talking to the user)
-1. **Setup / token.** Run `.\tools\Kit-Health.ps1 -Config`. If `SETUP: INCOMPLETE`, ask the user to finish the named `MISSING` items (never invent or type credentials). Then `.\tools\V1.ps1 Test-Auth`. If `missing` or `invalid`, ask the user to run `.\tools\Set-Credentials.ps1` in their own terminal: create a Personal Access Token in VersionOne (avatar, top right > Applications) and enter it there. Never ask for a token in chat, and never echo, print or read the token or any token file.
+1. **Setup / token.** Run `.\tools\Kit-Health.ps1 -Config`. If `SETUP: INCOMPLETE`, ask the user to finish the named `MISSING` items (never invent or type credentials). Then `.\tools\V1.ps1 Test-Auth`. If `missing` or `invalid`, ask the user to fill `config.json` `versionOne.token`: create a Personal Access Token in VersionOne (avatar, top right > Applications) and put it in that field. Never ask for a token in chat, and never echo, print or read the token or any token file.
 2. **Team.** `.\tools\V1.ps1 Get-UserSettings`. If `v1Team` is missing and she named an item, try the item first: `.\tools\V1.ps1 To-WorkItem -Number <ID>` takes the team from the item's own V1 Team (a feature: the one team its children are on), validates it in V1 and saves it exactly like Set-Team, then files the item - tell her in one line which team was saved. Only if it prints that V1 has no team for the item, or a numbered list of conflicting teams, ask her: show that list, or run `.\tools\V1.ps1 List-Teams` (add `-Name "<part>"` if she gives part of a name) and show the numbered list - use the chat question/options UI if your tools offer one, else a numbered list in chat. She picks a number; run `.\tools\V1.ps1 Set-Team -Pick <n>` with the same `-Name` filter (or `Set-Team -Oid <Team:nnnn>` from the conflict list; validates the team in V1, saves `local\user.json`, creates `work\<Team>`; add `-Scope <Scope:nnnn>` only if she names a project). Never type a team name yourself and never create `work\` folders by hand.
  **Team display name.** If Set-Team / To-WorkItem / Get-UserSettings prints `TEAM DISPLAY NAME: propose '<name>' ...` (e.g. `Pega Pioneers` for V1 `COM-CE-CEBS-PEGAPIONEERS`), ask her once: "Use '<name>' as the folder / display name for your team?" - on yes run `.\tools\V1.ps1 Set-Team -DisplayName "<name>"` (or the name she gives instead). It keeps the V1 name and oid, uses `work\<display name>\` and moves / merges the old team folder (no user file is deleted). Never ask again once it is set.
  **Team code.** If Get-UserSettings / Set-Team prints `TEAM CODE MISSING`, ask her for the team's short letter code (e.g. PP for Pega Pioneers) and run `.\tools\V1.ps1 Set-Team -Code <XX>` - it goes into the release table Product Name (`EBS_<code>_B1234567 • 03.50.04`).

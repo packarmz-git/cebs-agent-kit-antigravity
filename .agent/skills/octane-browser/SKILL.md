@@ -35,8 +35,8 @@ If the user gives a different space or workspace, use that. Do not invent IDs. T
 ## Only the playwright server
 
 - Use the Playwright MCP browser tools (`browser_*`) only.
-- First useful call is `browser_navigate` to the workspace URL above.
-- If browser tools are missing, or the call fails because the server is not running: stop and tell the user only this: refresh the `playwright` server (Agent panel > ... > MCP Servers > Manage MCP Servers; first time: `.\tools\Enable-PlaywrightMcp.ps1 -Install` or `-Check`), then say continue.
+- Antigravity starts the `playwright` MCP server itself. First useful call is `browser_navigate` to the workspace URL above; the Edge window opens maximized. Keep working while it sits behind other windows; do not bring it to the front or ask the user to look at it except for sign-in or MFA.
+- If no playwright tools are available, or the call fails because the server is not running: stop and tell the user to run `.\tools\Enable-PlaywrightMcp.ps1 -Install` and refresh MCP servers (Agent panel > ... > MCP Servers > Manage MCP Servers), then say continue.
 - One conversation at a time on that server.
 
 ## Sign-in / SSO (the user's)

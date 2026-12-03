@@ -10,7 +10,9 @@
         "--caps=vision",
         "--snapshot-boxes",
         "--browser",
-        "msedge"
+        "msedge",
+        "--config",
+        "playwright/browser.config.json"
       ]
     }
   }

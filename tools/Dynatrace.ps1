@@ -293,7 +293,7 @@ if ($mode -eq 'browser') {
     $B.Add("  2 Results: download the table as CSV into $rf, or read the rendered rows and write them there (header timestamp,loglevel,content).")
     $B.Add("  3 Summarize: tools\Dynatrace.ps1 Summarize -InputFile `"$rf`" -Env $Env$(if ($corr.Count) { ' -CaseId ' + ($corr -join ',') })$(if ($Item) { ' -Item ' + $Item })")
     $B.Add("  Problems: run the second query in the .dql file; list open problems in the report.")
-    $B.Add("API instead: the user stores a token once (tools\Setup-Tokens.ps1 -Name DT | DTPLATFORM | DTOAUTH); this call then uses it automatically.")
+    $B.Add("API instead: the user fills config.json dynatrace.platformToken (or classicToken / OAuth client); this call then uses it automatically.")
     Write-Output ($B -join "`n")
     exit 0
 }
@@ -369,7 +369,7 @@ function Get-DtPaged([string]$kind, [string]$path, $q, [string]$listProp, [strin
     $r = Invoke-Dt $kind $path $q
     while ($true) {
         if (-not $r.ok) {
-            if ($r.status -eq 401) { Stop-Dt 4 "DT_TOKEN rejected (401) by $(Get-UrlHost $liveBase) - the token is invalid or expired. The user creates a new one: tools\Setup-Tokens.ps1 -Name DT. ($($r.err))" }
+            if ($r.status -eq 401) { Stop-Dt 4 "DT_TOKEN rejected (401) by $(Get-UrlHost $liveBase) - the token is invalid or expired. The user puts a new token in config.json dynatrace.platformToken or classicToken. ($($r.err))" }
             if ($r.status -eq 403) { return @{ ok = $false; items = $items.ToArray(); more = $false; err = "403 on $kind - the token is missing scope '$($script:Scopes[$kind])' (add it to the token in Dynatrace > Access tokens)." } }
             return @{ ok = $false; items = $items.ToArray(); more = $false; err = "HTTP $($r.status) on ${kind}: $($r.err)" }
         }

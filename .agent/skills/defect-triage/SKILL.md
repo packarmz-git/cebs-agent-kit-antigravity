@@ -16,7 +16,7 @@ This skill is self-contained. In a new conversation, read this file, then the to
 Owner: Defects. Any role hit by a failure may use it.
 
 Triggered by QA failures or the user. Use **tracer-analysis**, **kb-search** and **pega-portal-browser** (your own `playwright` Edge window: reproduce, open cases, run flows in dev/test - never Prod).
-Dynatrace for the failed run: `Get-DtTestErrors -Env <L?> -CaseId <case> -Item <ID>` (skill dynatrace-test-check; `!` lines = related to the test). Dynatrace needs your personal DT_TOKEN: `.\tools\Setup-Tokens.ps1 -Check -Name DT`. If there's no token, run Setup-Tokens yourself (`.\tools\Setup-Tokens.ps1 -Name DT`); a secure popup appears; never ask for a token in chat. Same for V1 (`-Name V1`).
+Dynatrace for the failed run: `Get-DtTestErrors -Env <L?> -CaseId <case> -Item <ID>` (skill dynatrace-test-check; `!` lines = related to the test). Dynatrace needs `config.json` `dynatrace.platformToken` (or `classicToken`). If there's no token, ask the user to fill that field; never ask for a token in chat. Same for the VersionOne token (`config.json` `versionOne.token`).
 1. Reproduce; capture the tracer: `.\tools\Get-LatestTracer.ps1` then `.\tools\Analyze-Tracer.ps1 -Path latest -Item <ID>`.
 2. Root cause: rule, step, data; check the item journal for the latest change to that rule.
 3. Defect work item: `.\tools\Memory.ps1 New-WorkItem -Story D-<n> -Type Defect -Title "..." -AcText "expected behaviour"` (or `-V1` when it exists in V1), linked to the story.

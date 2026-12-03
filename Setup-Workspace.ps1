@@ -74,7 +74,7 @@ Step 'tools\Enable-PlaywrightMcp.ps1' @('-Check') '  '
 Write-Host ''
 Write-Host 'Next steps (see README.md):'
 Write-Host '  1. Add the playwright server in Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config (paste playwright\mcp_config.json).'
-Write-Host '  2. Open config.json and fill passwords and tokens. Run .\tools\Set-Credentials.ps1 for the VersionOne token (and optionally an encrypted Pega login). Check with .\tools\Kit-Health.ps1 -Config.'
+Write-Host '  2. Open config.json and fill the placeholders (Pega login, VersionOne token, Oracle passwords, Dynatrace tokens). Check with .\tools\Kit-Health.ps1 -Config.'
 Write-Host '  3. In Antigravity, File > Open Folder on this directory; start a new conversation and describe the task (type / for workflows).'
 Step 'tools\Kit-Health.ps1' @()
 Write-Host ''

@@ -105,15 +105,15 @@ function Show-Config {
     try {
         $pg = Get-PegaCreds ''
         if (@($pg._failed).Count) {
-            Add-Missing 'Pega login is saved but cannot be decrypted by this Windows user - run .\tools\Set-Credentials.ps1 in your terminal and re-enter it'
+            Add-Missing 'Pega login in the leftover encrypted store cannot be decrypted by this Windows user - fill config.json pegaLogin.username and pegaLogin.password'
         } elseif ($pg.user -and $pg.password) {
-            Add-Ok 'Pega login saved (DPAPI, this Windows user)'
+            Add-Ok 'Pega login present (config.json pegaLogin; value not shown)'
             $pegaOk = $true
         } else {
-            Add-Missing 'Pega login is not set - fill config.json pegaLogin (username + password), or run .\tools\Set-Credentials.ps1 in your terminal to store it encrypted. Never type the password into chat'
+            Add-Missing 'Pega login is not set - fill config.json pegaLogin.username and pegaLogin.password. Never type the password into chat'
         }
     } catch {
-        Add-Missing 'Pega login store could not be read - run .\tools\Set-Credentials.ps1 in your terminal'
+        Add-Missing 'Pega login is not set - fill config.json pegaLogin.username and pegaLogin.password'
     }
 
     $defaultDbEnvs = @('L1', 'L3', 'L4', 'L6')
@@ -143,7 +143,7 @@ function Show-Config {
         if ($v) { $dtTok = $true; break }
     }
     if ($dtTok) { Add-Ok 'Dynatrace token present (file or environment; value not shown)' }
-    else { Add-Missing 'Dynatrace token is not set - fill config.json dynatrace.platformToken (preferred) or classicToken, or run .\tools\Setup-Tokens.ps1 -Name DTPLATFORM' }
+    else { Add-Missing 'Dynatrace token is not set - fill config.json dynatrace.platformToken (preferred) or classicToken' }
     try {
         $seg = Get-CredFileDynatrace
         if ($seg -and $seg.segmentId) { Add-Ok ("Dynatrace segment default in use: " + $(if ($seg.segmentName) { $seg.segmentName + ' ' } else { '' }) + $seg.segmentId) }
@@ -153,7 +153,7 @@ function Show-Config {
     try {
         $v1s = Get-V1TokenStored
         if (@($v1s._failed).Count) {
-            Add-Missing 'VersionOne token is saved but cannot be decrypted by this Windows user - run .\tools\Set-Credentials.ps1 in your terminal and re-enter it'
+            Add-Missing 'VersionOne token in the leftover encrypted store cannot be decrypted by this Windows user - fill config.json versionOne.token'
             $v1ok = $true
         } elseif ($v1s.token) {
             Add-Ok 'VersionOne token saved (DPAPI, this Windows user)'
@@ -162,8 +162,8 @@ function Show-Config {
     } catch { }
     if (-not $v1ok) {
         $v1 = $null; try { $v1 = Get-UserSecret 'V1_TOKEN' } catch { }
-        if ($v1) { Add-Ok 'VersionOne token present (config.json versionOne.token fallback or environment; value not shown)' }
-        else { Add-Missing 'VersionOne token is not set - run .\tools\Set-Credentials.ps1 in your terminal (personal access token, V1 > avatar > Applications). config.json versionOne.token is also accepted. Never type the token into chat' }
+        if ($v1) { Add-Ok 'VersionOne token present (config.json versionOne.token; value not shown)' }
+        else { Add-Missing 'VersionOne token is not set - fill config.json versionOne.token (V1 > avatar > Applications). Never type the token into chat' }
     }
 
     Add-Ok 'Octane is UI-driven (Playwright skill octane-browser); no API key is required'
@@ -174,7 +174,7 @@ function Show-Config {
         if ($v) { $api = $true; break }
     }
     if ($api) { Add-Ok 'CEBS API client present (optional)' }
-    else { Add-Opt 'CEBS API client not set (optional) - fill config.json cebsApi.clientId / clientSecret, or .\tools\Setup-Tokens.ps1 -Name API' }
+    else { Add-Opt 'CEBS API client not set (optional) - fill config.json cebsApi.clientId / clientSecret' }
 
     $pw = Test-PlaywrightInstalled
     if ($pw.ok) { Add-Ok ("Playwright MCP: " + $pw.why) }
@@ -186,7 +186,7 @@ function Show-Config {
     foreach ($l in $miss) { Write-Output ("  MISSING: $l") }
     if ($miss.Count) {
         Write-Output 'SETUP: INCOMPLETE'
-        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); fill config.json (passwords and tokens as named), .\tools\Set-Credentials.ps1 (VersionOne token), .\tools\Enable-PlaywrightMcp.ps1 -Install. Never invent, guess, or type credentials, and never read config.json or local\secrets\ into the chat.'
+        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); fill the named fields in config.json; .\tools\Enable-PlaywrightMcp.ps1 -Install and refresh MCP servers. Never invent, guess, or type credentials, and never read config.json or local\secrets\ into the chat.'
     } else {
         Write-Output 'SETUP: OK'
     }

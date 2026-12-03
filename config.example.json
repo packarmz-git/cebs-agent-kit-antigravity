@@ -1,6 +1,6 @@
 {
   "kitVersion": "1.1.23",
-  "_readme": "Kit defaults, read automatically; do not copy or edit. Your own settings go in config.json, which you copy from config.template.json yourself (the kit never creates it). config.json is gitignored and is not repo content: each user keeps their own. Load order: config.example.json (kit defaults) < config.json < local\\config.json. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login can also be saved encrypted with .\\tools\\Set-Credentials.ps1; the VersionOne token is entered there (DPAPI in local\\secrets\\v1.json). versionOne.token and pegaLogin in the file are also accepted.",
+  "_readme": "Kit defaults, read automatically; do not copy or edit. Your own settings go in config.json, which you copy from config.template.json yourself (the kit never creates it). config.json is gitignored and is not repo content: each user keeps their own. Load order: config.example.json (kit defaults) < config.json < local\\config.json. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login is config.json pegaLogin.username / pegaLogin.password; the VersionOne token is config.json versionOne.token.",
 
   "pegaApp": "",
   "pegaHost": "",
@@ -44,7 +44,7 @@
     "L1": "https://u1144489.test.cloud.fedex.com:23212/prweb/"
   },
 
-  "_pegaLogin": "Primary place for the Pega username and password is your local config.json (this example leaves them empty). .\\tools\\Set-Credentials.ps1 can also store them encrypted (DPAPI, local\\secrets\\pega.json). Tools read the file first, then the encrypted store.",
+  "_pegaLogin": "Primary place for the Pega username and password is your local config.json pegaLogin (this example leaves them empty). Tools read the file first, then a leftover encrypted store if present.",
   "pegaLogin": { "username": "", "password": "" },
 
   "_dynatrace": "Non-prod NPE-FEC-FullStack (3rd-gen, Grail). Tenant and pcf-fedex-eai segment are kit defaults (non-secret). Fill platformToken in your config.json (scopes storage:logs:read, storage:events:read, storage:buckets:read). classicToken is an Environment API v2 token on the matching .live.dynatrace.com host. Grail query:execute sends filterSegments. hosts is an optional Dynatrace host name per CEBS env.",
@@ -63,7 +63,7 @@
     "hosts": { "L1": "", "L2": "", "L3": "", "L4": "", "L5": "", "L6": "" }
   },
 
-  "_versionOne": "baseUrl is a kit default. Prefer .\\tools\\Set-Credentials.ps1 for the personal access token (V1 > avatar > Applications), stored DPAPI in local\\secrets\\v1.json. token here is only a fallback; leave it empty in this example.",
+  "_versionOne": "baseUrl is a kit default. The personal access token belongs in your local config.json versionOne.token (V1 > avatar > Applications). Leave token empty in this example.",
   "versionOne": { "baseUrl": "https://www19.v1host.com/FedEx/", "token": "" },
 
   "_octane": "ALM Octane is UI-only (no API access). baseUrl / sharedSpaceId / workspaceId are for Playwright navigation: https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006. The user signs in via SSO in the Edge window. Skill octane-browser, workflow /octane. No clientId or clientSecret.",

@@ -2387,6 +2387,11 @@ function Clear-V1TokenStored {
     }
 }
 function Get-UserSecret([string]$n) {
+    # config.json first (placeholders count as unset). Silent read-only fallback: env, then DPAPI store.
+    try {
+        $v = Get-UserSecretFromFile $n
+        if ($v) { return $v }
+    } catch { }
     foreach ($sc in @('Process', 'User')) {
         $v = $null; try { $v = [Environment]::GetEnvironmentVariable($n, $sc) } catch { }
         if ($v) { return $v }
@@ -2398,7 +2403,7 @@ function Get-UserSecret([string]$n) {
             if ($s.token) { return $s.token }
         } catch { }
     }
-    try { return (Get-UserSecretFromFile $n) } catch { return '' }
+    return ''
 }
 function Get-DbEnvDefaults {
     # Non-secret L1/L3/L4/L6 read-only connect strings and user. Password is never defaulted.
@@ -2533,11 +2538,21 @@ function Get-PegaLoginFromConfig {
 function Get-PegaCreds {
     param([string]$envName = '', [switch]$Exact)
     $r = @{ user = ''; password = ''; _failed = @() }
+    # config.json pegaLogin is primary. Silent read-only fallback: existing DPAPI store (no writes, no prompts).
+    if (-not $Exact) {
+        try {
+            $f = Get-PegaLoginFromConfig
+            if ($f.user) { $r.user = $f.user }
+            if ($f.password) { $r.password = $f.password }
+        } catch { }
+    }
+    if ($r.user -and $r.password) { return $r }
     $st = $null
     try { $st = Read-PegaCredStore } catch { $st = $null }
     function Unlock-Pega($src, $into) {
         if ($null -eq $src) { return }
         foreach ($k in @('user', 'password')) {
+            if ($into[$k]) { continue }
             $raw = ''
             if ($src -is [hashtable] -and $src.Contains($k)) { $raw = [string]$src[$k] }
             elseif ($src.PSObject.Properties[$k]) { $raw = [string]$src.$k }
@@ -2551,14 +2566,6 @@ function Get-PegaCreds {
     if ($null -ne $st) {
         if ($envName -and $st.Contains($envName)) { Unlock-Pega $st[$envName] $r }
         elseif (-not $Exact) { Unlock-Pega $st $r }
-    }
-    # config.json pegaLogin is the primary place; it wins when set. DPAPI fills gaps.
-    if (-not $Exact) {
-        try {
-            $f = Get-PegaLoginFromConfig
-            if ($f.user) { $r.user = $f.user; $r._failed = @($r._failed | Where-Object { $_ -ne 'user' }) }
-            if ($f.password) { $r.password = $f.password; $r._failed = @($r._failed | Where-Object { $_ -ne 'password' }) }
-        } catch { }
     }
     return $r
 }

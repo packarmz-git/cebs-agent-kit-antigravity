@@ -7,7 +7,7 @@
 - Epic / portfolio AC field: `Custom_AcceptanceCriteriaPortfolioItem`
 - Field discovery (fast; meta.v1 is slow): https://www19.v1host.com/FedEx/rest-1.v1/Data/AttributeDefinition?where=AssetType.Name='Story'&sel=Name&find=Accept&findin=Name
 - Timebox (sprint) name format: `CEBS - CY26 - PI.05.01`
-- Personal access token: V1 -> avatar -> Applications (assumed location - confirm on first use). Stored ONLY as the user env var V1_TOKEN (tools\Setup-Tokens.ps1).
+- Personal access token: V1 -> avatar -> Applications (assumed location - confirm on first use). Stored in config.json versionOne.token.
 - Item page: https://www19.v1host.com/FedEx/assetdetail.v1?oid=Story:<oid>
 
 ## Pega (dev / test only - never Prod)
@@ -28,6 +28,6 @@
 
 ## Dynatrace
 - Environment (non-prod): NPE-FEC-FullStack https://luh09093.apps.dynatrace.com (config `dtBaseUrl`; 3rd-gen platform, Grail logs; Logs app /ui/apps/dynatrace.logs/, Notebooks /ui/apps/dynatrace.notebooks/). Classic API host: https://luh09093.live.dynatrace.com. Per env override: URL list 'Dynatrace L1'..'Dynatrace L6'.
-- Credentials (personal access tokens are disabled for now): classic DT_TOKEN (entities.read, problems.read, logs.read, events.read), platform DT_PLATFORM_TOKEN or OAuth client DT_CLIENT_ID + DT_CLIENT_SECRET (storage:logs:read, storage:events:read, storage:buckets:read) via tools\Setup-Tokens.ps1 -Name DT | DTPLATFORM | DTOAUTH. None -> browser fallback.
+- Credentials (personal access tokens are disabled for now): classic DT_TOKEN (entities.read, problems.read, logs.read, events.read), platform DT_PLATFORM_TOKEN or OAuth client DT_CLIENT_ID + DT_CLIENT_SECRET (storage:logs:read, storage:events:read, storage:buckets:read) via config.json dynatrace.platformToken / classicToken (or OAuth client fields). None -> browser fallback.
 - Hosts per env (Dynatrace host names of the app servers): local\config.json `dtHosts` (not known yet - default is the Pega URL host).
 - Test check: tools\Dynatrace.ps1 Check / `Get-DtTestErrors` (skill dynatrace-test-check).

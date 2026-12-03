@@ -66,33 +66,24 @@ Optional: also register a daily update task (07:00, this Windows user, no admin)
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
 ```
 
-Then open `config.json` (your own copy of `config.template.json`) and fill in any settings you already know, such as host or URL fields. Leave a value blank if you are unsure; the agent will ask for Pega URLs the first time they are needed. **Never put tokens, passwords, or other secrets in `config.json`.**
+Then open `config.json` (your own copy of `config.template.json`) and fill in any settings you already know, such as host or URL fields, plus the secret placeholders (Pega login, VersionOne token, Oracle passwords, Dynatrace tokens). Leave a value as a placeholder if you are unsure; the agent will ask for Pega URLs the first time they are needed. Secrets belong only in your local `config.json` (gitignored; never commit it).
 
 ## 4. Local config (`config.json`)
 
 `config.json` is not repo content. Each user keeps their own (gitignored). Copy `config.template.json` to `config.json` yourself; the kit never creates it. `Setup-Workspace.ps1` and `Kit-Health.ps1 -Config` only tell you when it is missing. Because `config.json` is gitignored, `git pull` and the daily update never overwrite it. Replace each `<CAPS>` placeholder with your own value; any placeholder you leave is treated as not set. The tracked example already has the known non-secret defaults (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Open `config.json` and fill only the empty secrets:
 
-- Pega login: `pegaLogin.username` and `pegaLogin.password` (this is the primary place). You can also run `.\tools\Set-Credentials.ps1` to store an encrypted copy (DPAPI).
+- Pega login: `pegaLogin.username` and `pegaLogin.password`
+- VersionOne personal access token: `versionOne.token` (create it in V1 > avatar > Applications)
 - Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Override `connect` or `user` only if yours differ. Add a Pega URL under `environments.<env>.pegaUrl` when you have one (L2-L6 are not in the kit defaults).
 - Dynatrace platform token (`dynatrace.platformToken`)
 - Optional: CEBS API client fields if you use those tools. Octane is UI-only (no API key): the agent opens `https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006` in the Playwright Edge window and you sign in via SSO.
 
-The VersionOne personal access token is usually entered with `.\tools\Set-Credentials.ps1` (V1 > avatar > Applications; stored DPAPI in `local\secrets\v1.json`). `config.json` `versionOne.token` is also accepted as a fallback.
+There is no prompting script. Edit `config.json` directly.
 
 If the copy did not run, do it yourself:
 
 ```powershell
 copy config.template.json config.json
-```
-
-Then (recommended for the VersionOne token, optional for an encrypted Pega login):
-
-```powershell
-.\tools\Set-Credentials.ps1
-```
-
-```powershell
-.\tools\Set-Credentials.ps1 -List
 ```
 
 To confirm what is still missing (no secret values are printed):
@@ -107,11 +98,11 @@ To confirm what is still missing (no secret values are printed):
 .\tools\Db-Query.ps1 -Check
 ```
 
-A leftover `credentials.json` from an earlier kit is still read as a fallback; move those values into `config.json` when you can. Tokens can also be stored as Windows user environment variables with `.\tools\Setup-Tokens.ps1` (or `/setup-tokens`).
+A leftover `credentials.json` from an earlier kit is still read as a fallback; move those values into `config.json` when you can.
 
 ## 5. Playwright browser
 
-Antigravity's built-in browser may be disabled, so this kit uses its **own local Playwright MCP server** to drive Microsoft Edge. It opens a separate Edge window. You sign in to Pega there yourself; the agents never type credentials.
+Antigravity's built-in browser may be disabled, so this kit uses its **own local Playwright MCP server** to drive Microsoft Edge. Antigravity starts that server itself; the agent just calls a browser tool and the Edge window opens, maximized, at the real window size. The window stays usable while it sits behind your other windows (no focus needed except when you sign in). You sign in to Pega there yourself; the agents never type credentials.
 
 From the kit folder (`cebs-agent-kit-antigravity`):
 
@@ -149,7 +140,7 @@ The agent reads `GEMINI.md` and appends durable user-specific notes there (prefe
 
 In Antigravity: **File > Open Folder** and choose the `cebs-agent-kit-antigravity` folder you cloned.
 
-Start a **new conversation** and describe the task (for example: "Take story B-1234567 through intake"). There are no role or persona files; Antigravity's built-in agent uses the skills and the knowledge base. Type `/` in the conversation to list workflows (`/run-story`, `/setup-tokens`, `/update-kit`, and others).
+Start a **new conversation** and describe the task (for example: "Take story B-1234567 through intake"). There are no role or persona files; Antigravity's built-in agent uses the skills and the knowledge base. Type `/` in the conversation to list workflows (`/run-story`, `/update-kit`, and others).
 
 The always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md` make a brand-new chat fully capable without prior conversation memory. The agent runs `.\tools\Kit-Health.ps1 -Config` at the start of a conversation and asks you to finish any `MISSING` items (it never invents or types credentials). Work can continue in the same chat (context accumulates there). Open a new chat when you want a clean side task.
 
@@ -178,6 +169,6 @@ In a conversation you can also run `/update-kit`.
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
 - **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
-- **Tokens or VersionOne / API access.** For VersionOne, run `.\tools\Set-Credentials.ps1` in your terminal (or set `config.json` `versionOne.token`). For Dynatrace or the CEBS API, fill `config.json`. Octane has no API key (UI in the Playwright browser). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
+- **Tokens or VersionOne / API access.** Fill `config.json`: `versionOne.token` for VersionOne, `dynatrace.platformToken` for Dynatrace, `cebsApi` for the CEBS API, `pegaLogin` for the Pega username and password. Octane has no API key (UI in the Playwright browser). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
 - **Database connection not set.** Fill `config.json` `environments.<env>.db.password` for L1, L3, L4 or L6 (connect strings and user are already defaulted). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
 - **Agents suddenly stop and mention PAUSED.** An empty file named `STOP` in the kit folder pauses every agent. Delete that file to continue.

@@ -36,7 +36,7 @@ Ask the user only for what no source has (an env, a URL, a yes/no) - one questio
 | Rule XML export | current rule source in an env (batch many rules) | 10-60 s | env URL; a Pega session | `Export-Rules.ps1 -Env <L?> -NoItem -Rules "<C>\|<N>\|<T>","<C>\|<N2>\|<T>" -Review` | `EXPORT: OK <folder>` / `EXPORT: NEEDS-SIGNIN env= signin=` (exit 4) / `EXPORT: NEEDS-URL env=` (exit 3) |
 | Database (read-only L1-L6) | counts, states, row values, who has what | 1-10 s | DB connection (popup once) | `Db-Query.ps1 -Env <L?> -Sql "select ..."` | table; `REFUSED` / `BLOCKED: no DB connection` (exit 3) |
 | API spec (local Swagger) | endpoints, request / response shape, examples | ~1 s | `local\api-spec\` | `Api-Spec.ps1 Find -Query <x>` / `Example -Query <operationId>` | `SYNTHETIC:` when no example |
-| API call (test envs) | live API behaviour | 2-10 s | client id / secret (Setup-Tokens -Name API) | `Api-Case.ps1 -Env <env> -Operation <id> -BodyFile <json> -DryRun` first | `REFUSED:` |
+| API call (test envs) | live API behaviour | 2-10 s | client id / secret (`config.json` `cebsApi`) | `Api-Case.ps1 -Env <env> -Operation <id> -BodyFile <json> -DryRun` first | `REFUSED:` |
 | Tracer | what ran at runtime, failures, slow rules | 5-30 s | a tracer file | `Analyze-Tracer.ps1 -Path latest [-Rule <name>] [-Query <x>]` | summary report |
 | VersionOne | story / defect text, AC, sprint | 2-5 s | V1 token | `V1.ps1 Get-Item -Number <ID>` | - |
 | Kit history | what changed in the kit | ~1 s | - | `git log --oneline -- <path>` | - |

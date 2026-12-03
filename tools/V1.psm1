@@ -2,8 +2,8 @@
 # Import:  Import-Module .\tools\V1.psm1 -Force      CLI wrapper for agents: tools\V1.ps1 <Command> ...
 #
 # Auth order (first that works):
-#   1. Bearer token from V1_TOKEN (the user creates it in V1 > user menu > Applications and saves it with
-#        .\tools\Set-Credentials.ps1, DPAPI local/secrets/v1.json - NEVER in chat, NEVER logged)
+#   1. Bearer token from config.json versionOne.token (the user creates it in V1 > user menu > Applications and pastes it there;
+#        config.json versionOne.token - NEVER in chat, NEVER logged)
 #   2. Browser session: the agent opens the printed REST URL with browser_navigate in the Playwright browser
 #      (1.1.14; never the built-in browser tools) - the browser holds the V1 cookies - saves the XML to a file and passes it with -XmlFile.
 #   3. -UseDefaultCredentials (Windows SSO) as a last try (cloud-hosted V1 usually rejects it).
@@ -16,7 +16,7 @@ Add-Type -AssemblyName System.Web -ErrorAction SilentlyContinue
 $script:V1Types = @{ 'B' = 'Story'; 'S' = 'Story'; 'D' = 'Defect'; 'E' = 'Epic'; 'TK' = 'Task'; 'AT' = 'Test'; 'RT' = 'RegressionTest' }
 
 function Get-V1Token {
-    # Process / User env first, then DPAPI local/secrets/v1.json (Set-Credentials.ps1), then config.json versionOne.token. Never printed or written anywhere.
+    # config.json versionOne.token first, then process/user env, then a leftover DPAPI store if present. Never printed or written anywhere.
     return (Get-UserSecret 'V1_TOKEN')
 }
 
@@ -423,7 +423,7 @@ function Test-V1Auth {
     #>
     param([int]$TimeoutSec = 20)
     $tok = (Get-V1Token)
-    if (-not $tok) { return [pscustomobject]@{ status = 'missing'; detail = 'V1_TOKEN is not set. Run .\tools\Set-Credentials.ps1 in your terminal (never paste a token into chat).' } }
+    if (-not $tok) { return [pscustomobject]@{ status = 'missing'; detail = 'V1_TOKEN is not set. Fill config.json versionOne.token (V1 > avatar > Applications; never paste a token into chat).' } }
     try { $url = Get-V1RestUrl (New-V1Query 'Member' "IsSelf='true'" @('Name')) } catch { return [pscustomobject]@{ status = 'error'; detail = $_.Exception.Message } }
     try {
         $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec $TimeoutSec -Headers @{ Authorization = ('Bearer ' + $tok); Accept = 'application/xml' }
@@ -432,7 +432,7 @@ function Test-V1Auth {
         return [pscustomobject]@{ status = 'invalid'; detail = 'V1 answered but returned no member for this token.' }
     } catch {
         $t = Get-V1ErrText $_
-        if ($t -match '\b40[13]\b') { return [pscustomobject]@{ status = 'invalid'; detail = "V1 rejected V1_TOKEN ($t). Create a new personal token in V1 > avatar > Applications and run .\tools\Set-Credentials.ps1." } }
+        if ($t -match '\b40[13]\b') { return [pscustomobject]@{ status = 'invalid'; detail = "V1 rejected V1_TOKEN ($t). Create a new personal token in V1 > avatar > Applications and put it in config.json versionOne.token." } }
         return [pscustomobject]@{ status = 'error'; detail = "V1 not reachable: $t" }
     }
 }

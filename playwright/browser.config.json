@@ -1,0 +1,15 @@
+{
+  "browser": {
+    "launchOptions": {
+      "args": [
+        "--start-maximized",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--disable-background-timer-throttling"
+      ]
+    },
+    "contextOptions": {
+      "viewport": null
+    }
+  }
+}

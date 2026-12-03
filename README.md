@@ -86,12 +86,11 @@ Add the server (pick one):
 - **Already there:** the workspace carries `.agent/mcp_config.json`. In Antigravity open the Agent panel > `...` > **MCP Servers** >
   **Manage MCP Servers** and check that `playwright` is listed and enabled; refresh it if not.
 - **Paste:** MCP Servers > Manage MCP Servers > **View raw config**, merge in the content of `playwright/mcp_config.json`, save, refresh.
-- **Script:** `.\tools\Enable-PlaywrightMcp.ps1 -Install` merges the entry into the Antigravity MCP config that exists (a `.bak-<stamp>`
-  backup is written first, other servers are kept). `-Write` only writes `playwright\mcp_config.local.json` with absolute profile
-  and download folders for you to paste. `-Browser chrome` switches the browser.
-- **Two roles in parallel:** `-Install -PerRole` (or `-Write -PerRole`) adds disabled `playwright-<role>` servers, each with its own
-  browser profile; enable one per extra role. Keep the whole workspace under Antigravity's 100-MCP-tool limit - leave unused servers off.
-- If `npx` is not found by Antigravity, use `playwright/mcp_config.windows-cmd.json` (`cmd /c npx ...`).
+- **Script:** `.\tools\Enable-PlaywrightMcp.ps1 -Install` merges the single `playwright` entry into the Antigravity MCP config that exists (a `.bak-<stamp>`
+  backup is written first, other servers are kept). `-Write` only writes `playwright\mcp_config.local.json` with absolute profile,
+  download, and `playwright\browser.config.json` paths for you to paste. `-Browser chrome` switches the browser.
+- Antigravity starts that server itself. The Edge window launches maximized at the real window size (no fixed viewport) and stays
+  usable while it sits behind other windows. If `npx` is not found by Antigravity, use `playwright/mcp_config.windows-cmd.json` (`cmd /c npx ...`).
 
 Test it with `/browser-check` (read-only): the agent opens the saved Pega URL, looks, searches Dev Studio and reports a count.
 The first time an agent needs an environment it asks for that env's Pega URL once and saves it in `local/config.json`.
@@ -101,21 +100,21 @@ Rule exports land in Downloads, `.playwright-mcp\` or the temp folder; `Export-R
 
 Nothing secret is in this package. Your local `config.json` (Pega URLs, DB, tokens, Pega login) stays on your machine (gitignored; not repo content).
 
-Copy `config.template.json` to `config.json` (the kit never creates it; Setup and Kit-Health only tell you if it is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Fill only the empty secrets (Pega login, Oracle passwords, Dynatrace tokens). Run `.\tools\Set-Credentials.ps1` for the VersionOne token (DPAPI); `config.json` `versionOne.token` is also accepted.
+Copy `config.template.json` to `config.json` (the kit never creates it; Setup and Kit-Health only tell you if it is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Replace the `<CAPS>` placeholders with your secrets (Pega login, VersionOne token, Oracle passwords, Dynatrace tokens, optional CEBS API client). There is no prompting script; edit the file.
 
 | What | Where it lives | Set with |
 |---|---|---|
 | Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `config.json` (`environments.<env>.db.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `config.json`; `.\tools\Db-Query.ps1 -Check` shows status |
-| Dynatrace (NPE tenant and `pcf-fedex-eai` segment are kit defaults; fill platform token) | `config.json` (`dynatrace.platformToken`), or user environment variables | fill `config.json`, or `.\tools\Setup-Tokens.ps1 -Name DTPLATFORM` (none = browser fallback). Queries send `filterSegments` on `query:execute`. |
-| V1 personal access token | `local/secrets/v1.json`, encrypted for your Windows user (DPAPI). Optional fallback: `config.json` (`versionOne.token`) or user environment variables | `.\tools\Set-Credentials.ps1` in your terminal |
+| Dynatrace (NPE tenant and `pcf-fedex-eai` segment are kit defaults; fill platform token) | `config.json` (`dynatrace.platformToken`), or leftover user environment variables | fill `config.json` (none = browser fallback). Queries send `filterSegments` on `query:execute`. |
+| V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | fill `config.json` `versionOne.token` (V1 > avatar > Applications) |
 | Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). You sign in via SSO. |
-| CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or user environment variables / `local/secrets/api.json` | fill `config.json`, or `-Name API -ApiEnv L3` (optional) |
-| Pega login (username + password) | `config.json` `pegaLogin` (primary). Optional encrypted copy: `local/secrets/pega.json` (DPAPI) | fill `config.json`, or `.\tools\Set-Credentials.ps1` in your terminal (`-List` / `-Test`). Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
+| CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | fill `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.<env>`) |
+| Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
 | Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
 
-`.\tools\Set-Credentials.ps1 -List` shows the saved Pega login and VersionOne token (masked). `.\tools\Kit-Health.ps1 -Config` reports what is still missing (no secret values). `.\tools\Setup-Tokens.ps1 -Check` still lists tokens from the environment or from `config.json`. Never paste a token or password into a conversation.
+`.\tools\Kit-Health.ps1 -Config` reports what is still missing (no secret values). Never paste a token or password into a conversation.
 
 ## 6. Starting a role and using the kit
 
@@ -144,7 +143,6 @@ The skill catalog is [docs/SKILLS-INDEX.md](docs/SKILLS-INDEX.md) (kept current 
 | `/review-export` | Review the latest rule export |
 | `/rule-export` | Export Pega rules as XML (Export-Rules) and review them, for an item or ad hoc |
 | `/run-story` | Run a story end to end in this conversation |
-| `/setup-tokens` | Check personal V1 / Dynatrace tokens |
 | `/octane` | Open ALM Octane in the Playwright Edge window and do a named UI task |
 | `/split-dev-tasks` | Write the PR plan and split balanced tasks |
 | `/story-intake` | First-run checks, intake of a VersionOne story or defect (AC, files, confirmed decisions), then the intake gate |

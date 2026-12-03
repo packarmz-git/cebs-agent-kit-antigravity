@@ -8,13 +8,9 @@
         "db-query",
         "pega-portal-browser"
       ],
-      "workflows": [
-        "setup-tokens"
-      ],
+      "workflows": [],
       "tools": [
         "Kit-Health.ps1",
-        "Set-Credentials.ps1",
-        "Setup-Tokens.ps1",
         "Enable-PlaywrightMcp.ps1"
       ],
       "kb": [
@@ -36,20 +32,16 @@
       "kb": []
     },
     {
-      "task": "Fill local config.json, save a Pega login or VersionOne token, or check setup",
+      "task": "Fill local config.json (Pega login, VersionOne token, passwords) or check setup",
       "skills": [
         "db-query",
         "dynatrace-test-check",
         "pega-portal-browser"
       ],
-      "workflows": [
-        "setup-tokens"
-      ],
+      "workflows": [],
       "tools": [
         "Kit-Health.ps1",
-        "Set-Credentials.ps1",
-        "Db-Query.ps1",
-        "Setup-Tokens.ps1"
+        "Db-Query.ps1"
       ],
       "kb": [
         "22",
@@ -57,7 +49,7 @@
       ]
     },
     {
-      "task": "First-run setup, V1 token (Set-Credentials) or team, or intake of a VersionOne story or defect",
+      "task": "First-run setup, V1 token (config.json versionOne.token) or team, or intake of a VersionOne story or defect",
       "skills": [
         "intake",
         "versionone",
@@ -66,16 +58,13 @@
       "workflows": [
         "story-intake",
         "new-work-item",
-        "setup-tokens",
         "sync-sprint-from-v1"
       ],
       "tools": [
         "Kit-Health.ps1",
         "V1.ps1",
         "Memory.ps1",
-        "Pipeline.ps1",
-        "Setup-Tokens.ps1",
-        "Set-Credentials.ps1"
+        "Pipeline.ps1"
       ],
       "kb": [
         "00",
@@ -341,17 +330,13 @@
       ]
     },
     {
-      "task": "Personal config (config.json: env URLs, Pega login, VersionOne token via Set-Credentials or config, Dynatrace / CEBS API tokens)",
+      "task": "Personal config (config.json: env URLs, Pega login, VersionOne token, Dynatrace / CEBS API tokens)",
       "skills": [
         "versionone"
       ],
-      "workflows": [
-        "setup-tokens"
-      ],
+      "workflows": [],
       "tools": [
-        "Kit-Health.ps1",
-        "Setup-Tokens.ps1",
-        "Set-Credentials.ps1"
+        "Kit-Health.ps1"
       ],
       "kb": [
         "21"

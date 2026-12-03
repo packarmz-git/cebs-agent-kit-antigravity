@@ -24,4 +24,4 @@ Environment: NPE-FEC-FullStack https://luh09093.apps.dynatrace.com (`config.json
 5. Read the summary: `!` lines match the test ids - related to the test. Problems and top error signatures follow. Cite `<item>\dynatrace\dt-*.md` as evidence when it explains a Fail; related errors on a Fail -> Defects with the report path.
 
 ## Credentials (the user / a Dynatrace admin; never in chat)
-Preferred: the user fills `config.json` `dynatrace.platformToken` (optional `classicToken` / OAuth client). Tenant URL and segment are kit defaults. That file is gitignored; never read it into chat. Optional fallback: `.\tools\Setup-Tokens.ps1 -Name DT` (classic: entities.read, problems.read, logs.read, events.read) | `-Name DTPLATFORM` | `-Name DTOAUTH` (storage:logs:read, storage:events:read, storage:buckets:read). Exit 4 = rejected (401) or missing scope (403, named).
+Preferred: the user fills `config.json` `dynatrace.platformToken` (optional `classicToken` / OAuth client). Tenant URL and segment are kit defaults. That file is gitignored; never read it into chat. Exit 4 = rejected (401) or missing scope (403, named).

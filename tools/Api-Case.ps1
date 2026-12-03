@@ -6,8 +6,8 @@
     URL). Unknown -> exit 3 with the question to ask the user once (config apiEnvs.<env>.suggestBaseUrl is only a suggestion).
   - Never Prod: Prod host patterns are always refused; the host must be on allowedHosts / webAllowedHosts (a new host is
     added only with the user's OK: tools\Memory.ps1 Url -Set ... -AllowHost).
-  - Credentials: user env vars CEBS_API_CLIENT_ID_<env> / CEBS_API_CLIENT_SECRET_<env>, falling back to CEBS_API_CLIENT_ID /
-    CEBS_API_CLIENT_SECRET (tools\Setup-Tokens.ps1 -Name API [-ApiEnv L3]). Never printed, logged or saved.
+  - Credentials: fill config.json cebsApi.clientId / clientSecret (or cebsApi.<env>). Silent fallback: leftover env vars
+    or local\secrets\api.json if already present. Never printed, logged or prompted.
   - Token request style per env (config apiEnvs.<env>.tokenRequest): form (default) | basic | json - match the spec's
     auth/token definition (<apiPortalPath>\openapi\paths\token.yaml).
   - -Operation <operationId> finds the path + method in <apiPortalPath>\openapi (or pass -Path and -Method).
@@ -46,21 +46,21 @@ function Need-Url([string]$name, [string]$suggest, [string]$what) {
 }
 $base = Need-Url "CEBS API $Env" (EC 'suggestBaseUrl') "base URL of the case API in $Env$(if ((EC 'apim' 'true') -eq 'False') { ', non-APIM (direct Pega)' })"
 # token URL (1.1.12): saved URL list, else local\secrets\api.json, else the spec's securitySchemes / securityDefinitions
-# tokenUrl for this env; still missing -> asked in the secure popup below (pre-filled from the spec when it has one)
+# tokenUrl for this env; still missing -> fill config.json environments.<env>.api.tokenUrl
 # 1.1.16: -Reset needs -ConfirmReset (the user only); the store keeps .bak1..bak3
 if ($Reset -and -not $ConfirmReset) { Write-Output "REFUSED: -Reset deletes the saved $Env API credentials. Only the user resets them, in their own terminal: add -ConfirmReset (a copy stays in local\secrets\api.json.bak1). Agents never run it."; exit 2 }
 try {
-    if ($Reset) { Clear-ApiCreds $Env; Write-Output "Saved API credentials for $Env cleared (previous store kept as local\secrets\api.json.bak1) - the secure popup asks again." }
+    if ($Reset) { Clear-ApiCreds $Env; Write-Output "Saved API credentials for $Env cleared (previous store kept as local\secrets\api.json.bak1). Fill config.json cebsApi (or cebsApi.$Env)." }
     $fc = Get-ApiCreds $Env
 } catch { Write-Output $_.Exception.Message; exit 3 }
-if (@($fc._failed).Count) { Write-Output "DECRYPT FAILED: the saved $Env API credentials ($(@($fc._failed) -join ', ')) are in local\secrets\api.json but cannot be decrypted by this Windows user (DPAPI). They are NOT missing and nothing was changed. The user re-enters them: tools\Api-Case.ps1 -Env $Env ... -Reset -ConfirmReset (own terminal)."; exit 3 }
+if (@($fc._failed).Count) { Write-Output "DECRYPT FAILED: leftover $Env API credentials ($(@($fc._failed) -join ', ')) in local\secrets\api.json cannot be decrypted by this Windows user. Fill config.json cebsApi.clientId / clientSecret (or cebsApi.$Env) instead."; exit 3 }
 $tokUrl = ''; $tf = Find-RegistryUrl "CEBS API $Env token"; if ($tf -and $tf.entry.url) { $tokUrl = ([string]$tf.entry.url).TrimEnd('/') }
 if (-not $tokUrl -and $fc -and $fc.PSObject.Properties['tokenUrl'] -and $fc.tokenUrl) { $tokUrl = [string]$fc.tokenUrl }
 $specTok = ''
 try {
     $tu = @(& "$PSScriptRoot\Get-ApiTokenUrl.ps1" -Env $Env -BaseUrl $base 2>$null)
     if ($LASTEXITCODE -eq 0 -and $tu.Count) { $specTok = [string]$tu[-1] }
-} catch { Write-Output "NOTE: Get-ApiTokenUrl failed ($($_.Exception.Message)) - will use registry / popup." }
+} catch { Write-Output "NOTE: Get-ApiTokenUrl failed ($($_.Exception.Message)) - will use the URL registry or config.json." }
 
 if (-not $tokUrl -and $specTok -and -not $Reset) { $tokUrl = $specTok; Write-Output "Token URL from the spec (securitySchemes tokenUrl, $Env): $tokUrl" }
 function Test-CallUrl([string]$u) {
@@ -124,32 +124,15 @@ function Get-Cred([string]$b) {
     foreach ($n in @("${b}_$Env", $b)) { foreach ($sc in @('Process', 'User')) { $v = $null; try { $v = [Environment]::GetEnvironmentVariable($n, $sc) } catch { }; if ($v) { return @{ name = $n; value = $v } } } }
     return $null
 }
-# credentials (1.1.12): local\secrets\api.json (per env, secret protected), else the old env vars (migrated into the file),
-# else the secure popup for exactly the missing ones. Values are never printed.
+# credentials: config.json first (cebsApi / cebsApi.<env>), then leftover env vars or DPAPI store. No prompts, no writes. Values are never printed.
 $cid = $null; $csec = $null
-if ($fc.clientId) { $cid = @{ name = "local\secrets\api.json ($Env)"; value = $fc.clientId } }
-if ($fc.clientSecret) { $csec = @{ name = "local\secrets\api.json ($Env)"; value = $fc.clientSecret } }
-if (-not $Reset) {
-    $mig = @{}
-    if (-not $cid) { $c0 = Get-Cred 'CEBS_API_CLIENT_ID'; if ($c0) { $cid = $c0; $mig.clientId = $c0.value } }
-    if (-not $csec) { $c0 = Get-Cred 'CEBS_API_CLIENT_SECRET'; if ($c0) { $csec = $c0; $mig.clientSecret = $c0.value } }
-    if ($mig.Count) { try { Set-ApiCreds $Env $mig } catch { Write-Output $_.Exception.Message; exit 3 }; Write-Output "API credentials for $Env moved from environment variables into local\secrets\api.json (values not shown)." }
-}
-if (-not $cid) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_ID_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_ID' }; if ($v) { $cid = @{ name = "config.json ($Env)"; value = $v } } }
-if (-not $csec) { $v = Get-UserSecretFromFile ("CEBS_API_CLIENT_SECRET_" + $Env); if (-not $v) { $v = Get-UserSecretFromFile 'CEBS_API_CLIENT_SECRET' }; if ($v) { $csec = @{ name = "config.json ($Env)"; value = $v } } }
-$miss = @(); if (-not $cid) { $miss += 'clientId' }; if (-not $csec) { $miss += 'clientSecret' }; if (-not $tokUrl) { $miss += 'tokenUrl' }
-if ($miss.Count) {
-    Write-Output "Opening the secure popup for $Env ($($miss -join ', '))..."
-    $ans = Read-ApiCredDialog $Env $miss $specTok
-    if ($ans) {
-        $sv = @{}; foreach ($k in $miss) { if ($ans.ContainsKey($k) -and $ans[$k]) { $sv[$k] = $ans[$k] } }
-        if ($sv.Count) { try { Set-ApiCreds $Env $sv } catch { Write-Output $_.Exception.Message; exit 3 }; Write-Output "Saved for $Env in local\secrets\api.json: $(@($sv.Keys) -join ', ') (values not shown)." }
-        if ($sv.clientId) { $cid = @{ name = "local\secrets\api.json ($Env)"; value = $sv.clientId } }
-        if ($sv.clientSecret) { $csec = @{ name = "local\secrets\api.json ($Env)"; value = $sv.clientSecret } }
-        if ($sv.tokenUrl) { $tokUrl = $sv.tokenUrl.TrimEnd('/'); Test-CallUrl $tokUrl }
-    }
-}
-if (-not $tokUrl) { Write-Output "BLOCKED: no token URL for $Env (none in the spec, popup cancelled). Run again to get the popup, or ask the user (API credentials: contact Marshal Packard (marshal.packard@fedex.com))."; exit 3 }
+$v = Get-UserSecret ("CEBS_API_CLIENT_ID_" + $Env); if (-not $v) { $v = Get-UserSecret 'CEBS_API_CLIENT_ID' }
+if ($v) { $cid = @{ name = "config.json ($Env)"; value = $v } }
+elseif ($fc.clientId) { $cid = @{ name = "local\secrets\api.json ($Env)"; value = $fc.clientId } }
+$v = Get-UserSecret ("CEBS_API_CLIENT_SECRET_" + $Env); if (-not $v) { $v = Get-UserSecret 'CEBS_API_CLIENT_SECRET' }
+if ($v) { $csec = @{ name = "config.json ($Env)"; value = $v } }
+elseif ($fc.clientSecret) { $csec = @{ name = "local\secrets\api.json ($Env)"; value = $fc.clientSecret } }
+if (-not $tokUrl) { Write-Output "BLOCKED: no token URL for $Env (none in the spec or config.json environments.$Env.api.tokenUrl). Ask the user to fill that field (API credentials: contact Marshal Packard (marshal.packard@fedex.com))."; exit 3 }
 $style = (EC 'tokenRequest' 'form').ToLowerInvariant(); $scope = EC 'tokenScope'
 $redReq = [ordered]@{
     env = $Env; operation = $Operation; source = $src; method = $Method; url = $url
@@ -167,10 +150,10 @@ function ConvertTo-RedactedJson($o, [string[]]$extra) {
 if ($DryRun) {
     Write-Output "[Api-Case] DRY RUN - nothing sent ($Env)"
     Write-Output (ConvertTo-RedactedJson $redReq @())
-    if (-not $cid -or -not $csec) { Write-Output "NOTE: API credentials for $Env are not set - the secure popup asks on the next run." }
+    if (-not $cid -or -not $csec) { Write-Output "NOTE: API credentials for $Env are not set - fill config.json cebsApi.clientId / clientSecret (or cebsApi.$Env)." }
     exit 0
 }
-if (-not $cid -or -not $csec) { Write-Output "BLOCKED: API credentials for $Env are not set. Run the same command again for the secure popup (the user re-enters saved ones with -Reset -ConfirmReset); never paste them in chat. No credentials yet: contact Marshal Packard (marshal.packard@fedex.com)."; exit 4 }
+if (-not $cid -or -not $csec) { Write-Output "BLOCKED: API credentials for $Env are not set. Fill config.json cebsApi.clientId / clientSecret (or cebsApi.$Env); never paste them in chat. No credentials yet: contact Marshal Packard (marshal.packard@fedex.com)."; exit 4 }
 
 # ---- token
 $secrets = @($cid.value, $csec.value)
