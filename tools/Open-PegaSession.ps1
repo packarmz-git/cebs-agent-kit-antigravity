@@ -11,15 +11,15 @@
        (same stop-and-wait as Dynatrace / Octane).
   -External: open Microsoft Edge with the agent's own profile folder (.sessions\<agent>) instead (1.1.8 behaviour);
     -InPrivate for a throw-away window, -PrintOnly prints the Edge command line.
-  URL (1.1.14): -Env L1..L6 = that env's saved Pega URL; none saved = a popup asks once and saves it in local\config.json
-  (no desktop / cancelled: exit 3 + an ASK line - the agent asks you in chat, then tools\Memory.ps1 Pega-Url -Env <L?> -Url ..).
+  URL (1.1.33): -Env L1..L6 = that env's Pega URL from config\environments.json (shared). If it is missing, exit 3 + an ASK line
+  (the kit owner adds it to the shared file, or a personal test uses tools\Memory.ps1 Pega-Url -Env <L?> -Url .. / localOverrides).
   No -Env = the default env (pegaEnv). No host is hardcoded in the kit.
   Production hosts (config.prodHostPatterns) and hosts outside the allowlist are refused in every mode.
   This script prints the URL only; it never asks for or stores credentials. The agent signs in in Playwright with config.json pegaLogin (Get-ConfigValue.ps1) on the non-LDAP /prweb/ URL when a sign-in page appears. If a resolved URL contains /PRWebLDAP1/, it is rewritten to /prweb/ first.
 .EXAMPLE
   .\tools\Open-PegaSession.ps1
   .\tools\Open-PegaSession.ps1 -Url portal
-  .\tools\Open-PegaSession.ps1 -Env L3   # that env's saved URL; asked once (popup) when new
+  .\tools\Open-PegaSession.ps1 -Env L3   # that env's URL from config\environments.json
   .\tools\Open-PegaSession.ps1 -Agent pegadev -External
   .\tools\Open-PegaSession.ps1 -Agent qa -External -InPrivate
   .\tools\Open-PegaSession.ps1 -List
@@ -36,7 +36,7 @@ if ($List) {
 }
 $key = Resolve-AgentKey $Agent
 if (-not $key) { Write-Error "Unknown agent '$Agent'. Known: $($script:CebsAgents.Keys -join ', ')"; exit 1 }
-# 1.1.14: no hardcoded host - the env's saved Pega URL (asked once: popup or chat, saved in local\config.json pegaUrls)
+# 1.1.33: no hardcoded host - the env's Pega URL from config\environments.json (localOverrides for a personal test)
 switch ($Url.ToLower()) {
     'devstudio' { $Url = $(if ($Env) { Resolve-PegaEnvUrl $Env } else { [string]$cfg.devStudioUrl }) }
     'portal' { $Url = $(if ($Env) { Resolve-PegaEnvUrl $Env } else { [string]$cfg.pegaPortalUrl }) }

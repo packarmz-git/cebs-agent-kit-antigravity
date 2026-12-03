@@ -101,6 +101,26 @@ function Show-Config {
         }
     }
 
+    $sf = Join-Kit 'config\environments.json'
+    if (-not (Test-Path -LiteralPath $sf)) {
+        Add-Missing 'config/environments.json is missing (shared, git-tracked URLs). Restore it from git. Do not copy URLs into config.json. Never edit that file locally; the kit owner updates it and /update-kit picks up the change.'
+    } else {
+        try { $null = [System.IO.File]::ReadAllText($sf) | ConvertFrom-Json; Add-Ok 'config/environments.json present (shared URLs)' }
+        catch {
+            $tn = $_.Exception.GetType().Name
+            Add-Missing ("config/environments.json is not valid JSON ($tn) - restore it from git. Do not paste the contents into chat.")
+        }
+    }
+    foreach ($cn in @('config.json', 'local\config.json')) {
+        $cp = Join-Kit $cn
+        if (-not (Test-Path -LiteralPath $cp)) { continue }
+        try {
+            $cj = [System.IO.File]::ReadAllText($cp) | ConvertFrom-Json
+            $stale = @(Get-StaleUrlKeyList $cj $cn)
+            if ($stale.Count) { Add-Opt $script:KitUrlIgnoreNote }
+        } catch { }
+    }
+
     $userCfg = Get-KitUserConfigFile
     $legacy = Get-LegacyCredentialFile
     if ($userCfg) {
@@ -216,7 +236,7 @@ function Show-Config {
     foreach ($l in $miss) { Write-Output ("  MISSING: $l") }
     if ($miss.Count) {
         Write-Output 'SETUP: INCOMPLETE'
-        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); fill the named fields in config.json; .\tools\Enable-PlaywrightMcp.ps1 -Install and refresh MCP servers. The agent has standing permission to use any value already set in config.json (Get-ConfigValue.ps1) without asking, including to sign in to Pega. Never invent or guess values, and never echo a credential in the chat.'
+        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); if config/environments.json is missing, restore it from git (never copy URLs into config.json); fill the named secret fields in config.json; .\tools\Enable-PlaywrightMcp.ps1 -Install and refresh MCP servers. The agent has standing permission to use any value already set in config.json (Get-ConfigValue.ps1) without asking, including to sign in to Pega. Never invent or guess values, and never echo a credential in the chat.'
     } else {
         Write-Output 'SETUP: OK'
     }

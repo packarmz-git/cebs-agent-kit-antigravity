@@ -66,16 +66,16 @@ Optional: also register a daily update task (07:00, this Windows user, no admin)
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
 ```
 
-Then open `config.json` (your own copy of `config.template.json`) and fill in any settings you already know, such as host or URL fields, plus the secret placeholders (Pega login, VersionOne token, Oracle passwords). Leave a value as a placeholder if you are unsure; the agent will ask for Pega URLs the first time they are needed. Secrets belong only in your local `config.json` (gitignored; never commit it).
+Then open `config.json` (your own copy of `config.template.json`) and fill in the secret placeholders (Pega login, VersionOne token, Oracle passwords). Leave a value as a placeholder if you are unsure. Environment URLs live in `config/environments.json` (shared, git-tracked; `/update-kit` picks up changes; never edit it locally). Secrets belong only in your local `config.json` (gitignored; never commit it).
 
 ## 4. Local config (`config.json`)
 
-`config.json` is not repo content. Each user keeps their own (gitignored). Copy `config.template.json` to `config.json` yourself; the kit never creates it. `Setup-Workspace.ps1` and `Kit-Health.ps1 -Config` only tell you when it is missing. Because `config.json` is gitignored, `git pull` and the daily update never overwrite it. Replace each `<CAPS>` placeholder with your own value; any placeholder you leave is treated as not set. The tracked example already has the known non-secret defaults (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Open `config.json` and fill only the empty secrets:
+`config.json` is not repo content. Each user keeps their own (gitignored). Copy `config.template.json` to `config.json` yourself; the kit never creates it. `Setup-Workspace.ps1` and `Kit-Health.ps1 -Config` only tell you when it is missing. Because `config.json` is gitignored, `git pull` and the daily update never overwrite it. Replace each `<CAPS>` placeholder with your own value; any placeholder you leave is treated as not set. Environment URLs, Oracle connect/user, Dynatrace tenant/segment, Octane, the VersionOne base URL and allowed hosts live in `config/environments.json` (maintained centrally; never edit it locally). Open `config.json` and fill only the empty secrets:
 
 - Pega login: `pegaLogin.username` and `pegaLogin.password`. Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each.
 - Pega application alias: `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL). Exports need it. The template placeholder is `<PEGA_APP_ALIAS>`.
 - VersionOne personal access token: `versionOne.token` (create it in V1 > avatar > Applications)
-- Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Override `connect` or `user` only if yours differ. Add a Pega URL under `environments.<env>.pegaUrl` when you have one (L2-L6 are not in the kit defaults). Prefer the non-LDAP form (`.../prweb/`); the LDAP form (`.../prweb/PRWebLDAP1/`) is also accepted. The agent signs in with `pegaLogin` on the non-LDAP form (it rewrites `/PRWebLDAP1/` when opening). Use LDAP only if needed; the agent then hands the window to you to log in.
+- Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Connect strings and user names come from `config/environments.json`. For a personal URL or host test, use `localOverrides` in `config.json` (not a top-level URL key; those are ignored). The agent signs in with `pegaLogin` on the non-LDAP `/prweb/` form from the shared file (it rewrites `/PRWebLDAP1/` when opening). Use LDAP only if needed; the agent then hands the window to you to log in.
 - Optional: CEBS API client fields if you use those tools. Dynatrace and Octane are UI-only in the kit Playwright browser (no API token required): the agent opens the site, stops on the sign-in page, and waits for you to log in and say you are done.
 
 There is no prompting script. Edit `config.json` directly.
@@ -122,7 +122,7 @@ To test, start a new conversation and send this prompt:
 open L1 Dev Studio in the browser and take a screenshot
 ```
 
-The first time, the agent may ask for the L1 Pega URL (prefer the non-LDAP `/prweb/` form; it saves the answer). If Edge shows a Pega username/password page on `/prweb/`, the agent signs in with `config.json` `pegaLogin`. Complete any MFA or SSO prompt yourself and tell the agent to continue. If the agent hands you an LDAP / SSO Pega page, log in in the Edge window and say when you are done.
+Pega URLs come from `config/environments.json` (L1 is already set). If Edge shows a Pega username/password page on `/prweb/`, the agent signs in with `config.json` `pegaLogin`. Complete any MFA or SSO prompt yourself and tell the agent to continue. If the agent hands you an LDAP / SSO Pega page, log in in the Edge window and say when you are done.
 
 ## 6. Personal memory (`GEMINI.md`)
 
@@ -172,5 +172,5 @@ In a conversation, run `/update-kit`. It pulls and then has the agent re-read th
 - **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
 - **Tokens or VersionOne / API access.** Fill `config.json`: `versionOne.token` for VersionOne, `cebsApi` for the CEBS API, `pegaLogin` for the Pega username and password. Dynatrace and Octane have no API key (UI in the Playwright browser, with a login handoff). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
-- **Database connection not set.** Fill `config.json` `environments.<env>.db.password` for L1, L3, L4 or L6 (connect strings and user are already defaulted). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
+- **Database connection not set.** Fill `config.json` `environments.<env>.db.password` for L1, L3, L4 or L6 (connect strings and user come from `config/environments.json`). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
 - **Agents suddenly stop and mention PAUSED.** An empty file named `STOP` in the kit folder pauses every agent. Delete that file to continue.

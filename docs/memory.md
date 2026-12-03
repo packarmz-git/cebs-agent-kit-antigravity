@@ -23,6 +23,6 @@ Work-item context, journals and task lists are still managed by `.\tools\Memory.
 - `Check -Agent <you> -To <X>` ("check with X", 1.1.14): read-only report on another agent - status, its tasks, last actions,
   unread / STEER count. It never marks X's inbox read or changes anything of X's.
 - `Gotcha -Agent <key> -Text "<trap> -> <do this>"`: shared gotchas, auto-loaded in the brief (max 60 / 1,500 chars);
-  team list `kb/howto/gotchas.md` via `Share-Learnings`. `Pega-Url [-Env L?]`: per-env Pega URLs, asked once, in local\config.json.
+  team list `kb/howto/gotchas.md` via `Share-Learnings`. `Pega-Url [-Env L?]`: per-env Pega URLs from `config/environments.json` (shared); `-Url` writes a personal `localOverrides` entry only.
 - `Edit-Task` / `Claim-Task -IgnoreDepends -Reason ..`: see the dev-tasks skill.
 - No text-content refusal filter. Secrets in tool output are still redacted via Hide-Secrets.

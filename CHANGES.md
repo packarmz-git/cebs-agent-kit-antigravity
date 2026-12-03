@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.32
+# CEBS Agent Kit - Antigravity package 1.1.33
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.33
+
+- Environment URLs and other non-secret endpoints live in `config/environments.json` (shared, git-tracked). The kit owner edits and pushes that file; `/update-kit` picks up the change for everyone. Users never edit it locally. `Get-KitConfig` loads it first and treats it as authoritative for Pega `/prweb/` URLs (non-LDAP and LDAP), CEBS API URLs, Oracle connect/user, Dynatrace tenant and segment, Octane, the VersionOne base URL, and allowed hosts. `config.json` holds only secrets and per-user fields (`pegaLogin`, `pegaApp`, passwords, tokens). URL keys still listed in `config.json` or `local/config.json` are ignored (one warning). An explicit `localOverrides` block is allowed for a personal test. `Kit-Health.ps1 -Config` checks that the shared file exists and no longer treats missing URLs in `config.json` as a setup gap. Documented in SETUP, README, orientation, team memory, `pega-portal-browser`, and `/update-kit`.
 
 ## 1.1.32
 

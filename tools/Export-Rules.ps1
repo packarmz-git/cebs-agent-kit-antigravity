@@ -7,7 +7,7 @@
   .../PRAuth/..., with a query): only its origin, context root and app alias are used (Get-PegaExportUrl in _Common), so path
   segments are never doubled. <app> = -App, else the alias in the env URL, else config pegaApp. config exportUrlForm
   'servlet' = <origin>/prweb/PRServlet?pyActivity=... instead. The exact URL is printed as EXPORT: URL (and 'Export URL: ...').
-  Host (1.1.14, nothing hardcoded): -Env L1..L6 = that env's saved Pega URL (asked once by popup when new), else -PegaHost,
+  Host (1.1.33): -Env L1..L6 = that env's Pega URL from config\environments.json, else -PegaHost,
   else the default env (pegaEnv). None known -> exit 3 + an ASK line (ask the user which env / its URL once).
   RuleList = one rule per line:  Class|RuleName|RuleClass[|RuleSet[|Version]]   (no spaces; exact Applies-To class; * = INVALID ENTRY)
   How the URL is opened:

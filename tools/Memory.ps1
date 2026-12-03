@@ -43,9 +43,10 @@
                   Url -Set -Name "Pega L6" -Url https://... [-Agent qa] [-Text note] [-Share] [-AllowHost]
                   https preferred; user:pass@ is refused and token-like query values are stripped. -Share also writes kb\urls.md
                   (tracked, maintainer PR); -AllowHost adds the host to local\config.json webAllowedHosts - only after the user confirmed.
-    Pega-Url      [-Env L1] [-Url https://..] [-Set] [-MakeDefault] [-NoPopup]   (1.1.14) per-env Pega URL, asked once, saved in
-                  local\config.json pegaUrls (git-ignored), reused; its host is allowed (never Prod). -Env without a saved URL opens a
-                  popup (exit 3 + an ASK line when there is no desktop / cancelled: ask the user in chat, then pass -Url). No -Env = list.
+    Pega-Url      [-Env L1] [-Url https://..] [-Set] [-MakeDefault] [-NoPopup]   (1.1.33) per-env Pega URL from
+                  config\environments.json (shared, git-tracked). -Url writes a personal localOverrides entry in local\config.json
+                  (this PC only; the kit owner updates the shared file for everyone). -Env without a URL prints the shared value, or
+                  asks (exit 3 + an ASK line: ask the kit owner to add it to config\environments.json, or pass -Url for a personal override). No -Env = list.
     Gotcha        -Agent qa -Text "click the radio input, not its label" [-Tag pega-ui] [-Supersedes "old text"]   (1.1.14) shared
                   UI gotchas (local\gotchas.json): auto-loaded in the memory brief (capped), mirrored to local\learn-outbox\gotchas.md
                   for Share-Learnings. No -Text = list.
@@ -922,13 +923,13 @@ $((@($v1Links | ForEach-Object { "- $_" })) -join "`n")
         if ($Url -and -not $Env) { throw 'Pega-Url -Url needs -Env L1..L6.' }
         if ($Env) {
             $u = ''
-            if ($Url) { try { $u = Set-PegaEnvUrl $Env $Url -MakeDefault:$MakeDefault } catch { [Console]::Error.WriteLine('[Pega-Url] ' + $_.Exception.Message); exit 2 }; Write-Output "[Pega-Url] $Env saved in local\config.json (host allowed; reused from now on)."; Write-Output $u; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] bot login uses the non-LDAP /prweb/ form:"; Write-Output $bot }; break }
+            if ($Url) { try { $u = Set-PegaEnvUrl $Env $Url -MakeDefault:$MakeDefault } catch { [Console]::Error.WriteLine('[Pega-Url] ' + $_.Exception.Message); exit 2 }; Write-Output "[Pega-Url] $Env saved as a personal localOverrides entry in local\config.json (this PC only). Shared URLs live in config\environments.json."; Write-Output $u; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] bot login uses the non-LDAP /prweb/ form:"; Write-Output $bot }; break }
             $u = Get-PegaEnvUrl $Env
             if ($u -and -not $Set) { if ($MakeDefault) { [void](Set-PegaEnvUrl $Env $u -MakeDefault); Write-Output "[Pega-Url] $Env is now the default environment." }; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] $Env bot URL (non-LDAP /prweb/ form, rewritten from /PRWebLDAP1/):"; Write-Output $bot } else { Write-Output $u }; break }
             $a = $null; if (-not $NoPopup) { $a = Read-PegaUrlDialog $Env $u }
             if (-not $a) { Write-Output (Get-PegaUrlAsk $Env); exit 3 }
             try { $u = Set-PegaEnvUrl $Env $a -MakeDefault:$MakeDefault } catch { [Console]::Error.WriteLine('[Pega-Url] ' + $_.Exception.Message); exit 2 }
-            Write-Output "[Pega-Url] $Env saved in local\config.json (host allowed; reused from now on)."; Write-Output $u; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] bot login uses the non-LDAP /prweb/ form:"; Write-Output $bot }; break
+            Write-Output "[Pega-Url] $Env saved as a personal localOverrides entry in local\config.json (this PC only). Shared URLs live in config\environments.json."; Write-Output $u; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] bot login uses the non-LDAP /prweb/ form:"; Write-Output $bot }; break
         }
         $c = Get-KitConfig
         if (-not $c.pegaUrls -or -not @($c.pegaUrls.PSObject.Properties).Count) { Write-Output (Get-PegaUrlAsk ''); exit 3 }
@@ -998,7 +999,7 @@ $((@($v1Links | ForEach-Object { "- $_" })) -join "`n")
             try { $r = Set-RegistryUrl -Name $Name -Url $Url -AddedBy $by -Note $Text } catch { [Console]::Error.WriteLine('[Url] ' + $_.Exception.Message); exit 2 }
             Write-Output "[Url] saved '$($r.name)' = $($r.url) (memory\shared\urls.json, addedBy $by)$(if ($r.notes.Count) { '; ' + ($r.notes -join '; ') })"
             if ($Share) { Add-KbUrl $r.name $r.url; Write-Output "[Url] also written to kb\urls.md - commit it through a maintainer PR." }
-            if ($AllowHost) { if (Add-WebAllowedHost $r.host) { Write-Output "[Url] host $($r.host) added to local\config.json webAllowedHosts (user confirmed)." } else { Write-Output "[Url] host $($r.host) is already on webAllowedHosts." } }
+            if ($AllowHost) { if (Add-WebAllowedHost $r.host) { Write-Output "[Url] host $($r.host) added to local\config.json localOverrides.webAllowedHosts (user confirmed; personal)." } else { Write-Output "[Url] host $($r.host) is already on webAllowedHosts." } }
             elseif (-not $r.allowed) { Write-Output "[Url] HOST NOT ALLOWED YET: $($r.host) is not on the browser/fetch allowlist. Ask the user to confirm it is a test/dev (non-Prod) site, then: tools\Memory.ps1 Url -Set -Name `"$($r.name)`" -Url `"$($r.url)`" -AllowHost" }
             break
         }

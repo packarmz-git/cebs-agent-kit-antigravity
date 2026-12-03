@@ -1,0 +1,81 @@
+{
+  "_readme": "Shared, git-tracked environment endpoints. The kit owner edits this file and pushes; /update-kit picks up the change for everyone. Users never edit it locally and never put secrets here. Get-KitConfig loads this file first and treats it as authoritative for URLs and hosts. config.json holds only secrets and per-user fields (pegaLogin, pegaApp, passwords, tokens). A URL still listed in config.json is ignored (one warning). For a personal test, use config.json localOverrides.",
+  "pegaEnvDefault": "L1",
+  "environments": {
+    "L1": {
+      "pegaUrl": "https://u1144489.test.cloud.fedex.com:23212/prweb/",
+      "pegaUrlLdap": "https://u1144489.test.cloud.fedex.com:23212/prweb/PRWebLDAP1/",
+      "api": { "baseUrl": "", "tokenUrl": "", "apim": false, "tokenRequest": "form", "tokenScope": "" },
+      "db": { "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_SB_56_S1,cn=OracleContext", "user": "CASEEBS_DEV_RO_APP" }
+    },
+    "L2": {
+      "pegaUrl": "",
+      "pegaUrlLdap": "",
+      "api": { "baseUrl": "", "tokenUrl": "", "apim": false, "tokenRequest": "form", "tokenScope": "" },
+      "db": { "connect": "", "user": "" }
+    },
+    "L3": {
+      "pegaUrl": "",
+      "pegaUrlLdap": "",
+      "api": { "baseUrl": "https://custsvcl3.gtest.fedex.com:8443", "tokenUrl": "https://custsvcl3.gtest.fedex.com:8443/auth/oauth/v2/token", "apim": true, "tokenRequest": "form", "tokenScope": "" },
+      "db": { "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CASEEBS_SB_01,cn=OracleContext", "user": "CASEEBS_DEV_RO_APP" }
+    },
+    "L4": {
+      "pegaUrl": "",
+      "pegaUrlLdap": "",
+      "api": { "baseUrl": "https://custsvcl4.gtest.fedex.com", "tokenUrl": "https://custsvcl4.gtest.fedex.com/auth/oauth/v2/token", "apim": true, "tokenRequest": "form", "tokenScope": "" },
+      "db": { "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_PERM_01_ATL_S1,cn=OracleContext", "user": "CASEEBS_DEV_RO_APP" }
+    },
+    "L5": {
+      "pegaUrl": "",
+      "pegaUrlLdap": "",
+      "api": { "baseUrl": "", "tokenUrl": "", "apim": false, "tokenRequest": "form", "tokenScope": "" },
+      "db": { "connect": "", "user": "" }
+    },
+    "L6": {
+      "pegaUrl": "",
+      "pegaUrlLdap": "",
+      "api": { "baseUrl": "https://custsvcl6.g.fedex.com", "tokenUrl": "https://custsvcl6.g.fedex.com/auth/oauth/v2/token", "apim": true, "tokenRequest": "form", "tokenScope": "" },
+      "db": { "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/cebs_dev_26_s1,cn=OracleContext", "user": "CASEEBS_DEV_RO_APP" }
+    }
+  },
+  "_pegaUrls": "Bot login uses environments.*.pegaUrl (non-LDAP /prweb/). environments.*.pegaUrlLdap is the company SSO form of the same host. L1 is from KB-01 (as of 2026-10-09). Add L3/L4/L6 Pega URLs here when known; do not invent hosts.",
+  "dynatrace": {
+    "tenantUrl": "https://luh09093.apps.dynatrace.com",
+    "environmentName": "NPE-FEC-FullStack",
+    "accountUuid": "",
+    "segmentName": "pcf-fedex-eai",
+    "segmentId": "lwSJGCYMwZt",
+    "segmentVariable": "label",
+    "segmentValue": "3534799",
+    "hosts": { "L1": "", "L2": "", "L3": "", "L4": "", "L5": "", "L6": "" }
+  },
+  "octane": {
+    "baseUrl": "https://almoctane-ams.saas.microfocus.com",
+    "sharedSpaceId": "642011",
+    "workspaceId": "6006"
+  },
+  "versionOne": {
+    "baseUrl": "https://www19.v1host.com/FedEx/"
+  },
+  "_allowedHosts": "Hosts the kit tools may reach (glob, host or host:port). Pega URL hosts and the L3/L4/L6 CEBS API hosts are also added automatically. Bare Production custsvc.fedex.com is never allowed.",
+  "allowedHosts": [
+    "u1144489.test.cloud.fedex.com",
+    "custsvcl3.gtest.fedex.com",
+    "custsvcl4.gtest.fedex.com",
+    "custsvcl6.g.fedex.com"
+  ],
+  "webAllowedHosts": [
+    "www19.v1host.com",
+    "almoctane-ams.saas.microfocus.com",
+    "docs.pega.com",
+    "localhost",
+    "127.0.0.1"
+  ],
+  "_prodHostPatterns": "Host name patterns that mark a production host; the kit tools do not use such hosts. The LDAP directory host eusoud.prod.fedex.com is not checked (never-Prod uses the resolved database host).",
+  "prodHostPatterns": [
+    "prod",
+    "prd",
+    "production"
+  ]
+}

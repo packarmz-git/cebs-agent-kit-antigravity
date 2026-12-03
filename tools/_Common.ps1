@@ -52,8 +52,164 @@ function Get-UserHome {
     return $HOME
 }
 
+function Get-SharedEnvPath { return (Join-Kit 'config\environments.json') }
+$script:KitUrlWarnShown = $false
+$script:KitUrlIgnoreNote = 'config.json (or local\config.json) has URL/host keys that are ignored; URLs live in config\environments.json. Use localOverrides for a personal test.'
+function Test-SharedEndpointTopKey([string]$name) {
+    $keys = @('pegaHost', 'devStudioUrl', 'pegaPortalUrl', 'pegaUrls', 'allowedHosts', 'webAllowedHosts', 'prodHostPatterns', 'apiEnvs', 'dtBaseUrl', 'dtEnvironmentName', 'dtAccountUuid', 'dtSegmentName', 'dtSegmentId', 'dtSegmentVariable', 'dtSegmentValue', 'dtHosts', 'v1BaseUrl', 'octane')
+    return ($keys -contains $name)
+}
+function Get-StaleUrlKeyList($obj, [string]$prefix) {
+    $out = New-Object System.Collections.Generic.List[string]
+    if ($null -eq $obj) { return $out }
+    foreach ($p in $obj.PSObject.Properties) {
+        $name = [string]$p.Name
+        if ($name -like '_*' -or $name -eq 'localOverrides') { continue }
+        $path = $(if ($prefix) { $prefix + '.' + $name } else { $name })
+        if (Test-SharedEndpointTopKey $name) {
+            if ($null -ne $p.Value -and [string]$p.Value) { $out.Add($path) }
+            continue
+        }
+        if ($name -eq 'environments' -and $null -ne $p.Value) {
+            foreach ($en in $p.Value.PSObject.Properties) {
+                if ($en.Name -like '_*' -or $null -eq $en.Value) { continue }
+                $ev = $en.Value
+                $ep = $path + '.' + $en.Name
+                foreach ($k in @('pegaUrl', 'pegaUrlLdap')) {
+                    if ($ev.PSObject.Properties[$k] -and (Get-CredProp $ev $k)) { $out.Add($ep + '.' + $k) }
+                }
+                if ($ev.PSObject.Properties['api'] -and $null -ne $ev.api) {
+                    foreach ($k in @('baseUrl', 'tokenUrl', 'tokenRequest', 'tokenScope')) {
+                        if (Get-CredProp $ev.api $k) { $out.Add($ep + '.api.' + $k) }
+                    }
+                    if ($ev.api.PSObject.Properties['apim'] -and $null -ne $ev.api.apim) { $out.Add($ep + '.api.apim') }
+                }
+                if ($ev.PSObject.Properties['db'] -and $null -ne $ev.db) {
+                    foreach ($k in @('connect', 'user')) {
+                        if (Get-CredProp $ev.db $k) { $out.Add($ep + '.db.' + $k) }
+                    }
+                }
+            }
+            continue
+        }
+        if ($name -eq 'versionOne' -and $null -ne $p.Value -and (Get-CredProp $p.Value 'baseUrl')) { $out.Add($path + '.baseUrl') }
+        if ($name -eq 'dynatrace' -and $null -ne $p.Value) {
+            foreach ($k in @('tenantUrl', 'environmentName', 'accountUuid', 'segmentName', 'segmentId', 'segmentVariable', 'segmentValue', 'hosts')) {
+                if ($p.Value.PSObject.Properties[$k] -and $null -ne $p.Value.$k -and [string]$p.Value.$k) { $out.Add($path + '.' + $k) }
+            }
+        }
+    }
+    return $out
+}
+function Merge-UserEnvSecrets($cfg, $userEnvs) {
+    if ($null -eq $userEnvs) { return }
+    if (-not $cfg.Contains('environments') -or $null -eq $cfg.environments) { $cfg['environments'] = [pscustomobject]@{} }
+    foreach ($en in $userEnvs.PSObject.Properties) {
+        if ($en.Name -like '_*' -or $null -eq $en.Value) { continue }
+        $pwd = ''
+        if ($en.Value.PSObject.Properties['db'] -and $null -ne $en.Value.db) { $pwd = Get-CredProp $en.Value.db 'password' }
+        if (-not $pwd) { continue }
+        $cur = $null
+        if ($cfg.environments.PSObject.Properties[$en.Name]) { $cur = $cfg.environments.($en.Name) }
+        if ($null -eq $cur) {
+            $cfg.environments | Add-Member -NotePropertyName $en.Name -NotePropertyValue ([pscustomobject]@{ db = [pscustomobject]@{ password = $pwd } }) -Force
+        } elseif (-not $cur.PSObject.Properties['db'] -or $null -eq $cur.db) {
+            $cur | Add-Member -NotePropertyName db -NotePropertyValue ([pscustomobject]@{ password = $pwd }) -Force
+        } else {
+            $cur.db | Add-Member -NotePropertyName password -NotePropertyValue $pwd -Force
+        }
+    }
+}
+function Merge-SecretObject($cfg, [string]$key, $src, [string[]]$fields) {
+    if ($null -eq $src) { return }
+    $cur = $null
+    if ($cfg.Contains($key)) { $cur = $cfg[$key] }
+    if ($null -eq $cur) { $cur = [pscustomobject]@{}; $cfg[$key] = $cur }
+    foreach ($f in $fields) {
+        $v = Get-CredProp $src $f
+        if ($v) { $cur | Add-Member -NotePropertyName $f -NotePropertyValue $v -Force }
+    }
+}
+function Add-UniqueHosts($list, $more) {
+    $ah = @($list)
+    foreach ($h in @($more)) {
+        $s = [string]$h
+        if ($s -and -not (Test-HostInList $s $ah)) { $ah += $s }
+    }
+    return $ah
+}
+function Merge-LocalOverrides($cfg, $ov) {
+    if ($null -eq $ov) { return }
+    foreach ($p in $ov.PSObject.Properties) {
+        $name = [string]$p.Name
+        if ($name -like '_*' -or $null -eq $p.Value) { continue }
+        if ($name -eq 'environments') {
+            if (-not $cfg.Contains('environments') -or $null -eq $cfg.environments) { $cfg['environments'] = [pscustomobject]@{} }
+            foreach ($en in $p.Value.PSObject.Properties) {
+                if ($en.Name -like '_*' -or $null -eq $en.Value) { continue }
+                $cur = $null
+                if ($cfg.environments.PSObject.Properties[$en.Name]) { $cur = $cfg.environments.($en.Name) }
+                if ($null -eq $cur) {
+                    $cfg.environments | Add-Member -NotePropertyName $en.Name -NotePropertyValue $en.Value -Force
+                    continue
+                }
+                foreach ($k in $en.Value.PSObject.Properties) {
+                    if ($k.Name -like '_*') { continue }
+                    if ($k.Name -in @('api', 'db') -and $null -ne $k.Value) {
+                        $sub = $null
+                        if ($cur.PSObject.Properties[$k.Name]) { $sub = $cur.($k.Name) }
+                        if ($null -eq $sub) { $cur | Add-Member -NotePropertyName $k.Name -NotePropertyValue $k.Value -Force; continue }
+                        foreach ($sk in $k.Value.PSObject.Properties) {
+                            if ($sk.Name -like '_*') { continue }
+                            $sub | Add-Member -NotePropertyName $sk.Name -NotePropertyValue $sk.Value -Force
+                        }
+                    } else {
+                        $cur | Add-Member -NotePropertyName $k.Name -NotePropertyValue $k.Value -Force
+                    }
+                }
+            }
+            continue
+        }
+        if ($name -in @('allowedHosts', 'webAllowedHosts')) {
+            $cfg[$name] = @(Add-UniqueHosts @($cfg[$name]) @($p.Value))
+            continue
+        }
+        if ($name -in @('dynatrace', 'octane', 'versionOne') -and $null -ne $p.Value) {
+            $cur = $null
+            if ($cfg.Contains($name)) { $cur = $cfg[$name] }
+            if ($null -eq $cur) { $cfg[$name] = $p.Value; continue }
+            foreach ($k in $p.Value.PSObject.Properties) {
+                if ($k.Name -like '_*') { continue }
+                $cur | Add-Member -NotePropertyName $k.Name -NotePropertyValue $k.Value -Force
+            }
+            continue
+        }
+        $cfg[$name] = $p.Value
+    }
+}
+function Merge-UserCebsApi($cfg, $src) {
+    if ($null -eq $src) { return }
+    $cur = $null
+    if ($cfg.Contains('cebsApi')) { $cur = $cfg['cebsApi'] }
+    if ($null -eq $cur) { $cur = [pscustomobject]@{}; $cfg['cebsApi'] = $cur }
+    foreach ($f in @('clientId', 'clientSecret')) {
+        $v = Get-CredProp $src $f
+        if ($v) { $cur | Add-Member -NotePropertyName $f -NotePropertyValue $v -Force }
+    }
+    foreach ($en in @('L1', 'L2', 'L3', 'L4', 'L5', 'L6')) {
+        if (-not $src.PSObject.Properties[$en] -or $null -eq $src.$en) { continue }
+        $block = $src.$en
+        $has = $false
+        $h = [ordered]@{}
+        foreach ($f in @('clientId', 'clientSecret')) {
+            $v = Get-CredProp $block $f
+            if ($v) { $h[$f] = $v; $has = $true }
+        }
+        if ($has) { $cur | Add-Member -NotePropertyName $en -NotePropertyValue ([pscustomobject]$h) -Force }
+    }
+}
 function Get-KitConfig {
-    # config.json overrides config.example.json; missing keys get defaults.
+    # 1.1.33: shared config\environments.json is authoritative for URLs and hosts.
     $cfg = [ordered]@{
         pegaHost       = ''
         pegaApp        = ''
@@ -113,22 +269,53 @@ function Get-KitConfig {
         dbDriverVersion = '19.18.0'
         ruleLookupView = 'pr4_rule_vw'
     }
+    # 1.1.33: config\environments.json is authoritative for URLs and hosts.
+    # config.example.json supplies non-URL kit defaults. config.json / local\config.json supply
+    # secrets and per-user fields only. URL keys in those files are ignored (one warning)
+    # unless they are under localOverrides (personal testing).
+    $shared = $null
+    $sf = Get-SharedEnvPath
+    if (Test-Path -LiteralPath $sf) {
+        try { $shared = [System.IO.File]::ReadAllText($sf) | ConvertFrom-Json } catch { throw "Cannot parse config\environments.json: $($_.Exception.Message)" }
+        foreach ($p in $shared.PSObject.Properties) {
+            if ($p.Name -like '_*' -or $p.Name -eq 'pegaEnvDefault') { continue }
+            $cfg[$p.Name] = $p.Value
+        }
+    }
+    $ignored = New-Object System.Collections.Generic.List[string]
+    $overrides = @()
     foreach ($name in @('config.example.json', 'config.json', 'local\config.json')) {
         $f = Join-Kit $name
-        if (Test-Path -LiteralPath $f) {
-            try { $j = [System.IO.File]::ReadAllText($f) | ConvertFrom-Json } catch { throw "Cannot parse ${name}: $($_.Exception.Message)" }
+        if (-not (Test-Path -LiteralPath $f)) { continue }
+        try { $j = [System.IO.File]::ReadAllText($f) | ConvertFrom-Json } catch { throw "Cannot parse ${name}: $($_.Exception.Message)" }
+        if ($name -eq 'config.example.json') {
             foreach ($p in $j.PSObject.Properties) {
                 if ($p.Name -like '_*') { continue }
-                # 1.1.15: the kit version comes only from config.example.json (a copied config.json kept 1.1.0 on Marshal-PC)
-                if ($p.Name -eq 'kitVersion' -and $name -ne 'config.example.json') { continue }
-                if ($p.Name -eq 'pegaUrls' -and $p.Value -and $cfg['pegaUrls']) {
-                    # 1.1.14: per-env URLs merge key by key (a URL saved in local\config.json never hides another env's URL)
-                    $mu = [ordered]@{}; foreach ($src in @($cfg['pegaUrls'], $p.Value)) { foreach ($q in $src.PSObject.Properties) { if ([string]$q.Value) { $mu[$q.Name] = [string]$q.Value } } }
-                    $cfg['pegaUrls'] = [pscustomobject]$mu; continue
-                }
+                if (Test-SharedEndpointTopKey $p.Name) { continue }
+                if ($p.Name -in @('environments', 'dynatrace', 'versionOne', 'octane', 'localOverrides')) { continue }
                 $cfg[$p.Name] = $p.Value
             }
+            continue
         }
+        foreach ($k in @(Get-StaleUrlKeyList $j $name)) { $ignored.Add($k) }
+        if ($j.PSObject.Properties['localOverrides'] -and $null -ne $j.localOverrides) { $overrides += ,$j.localOverrides }
+        foreach ($p in $j.PSObject.Properties) {
+            if ($p.Name -like '_*') { continue }
+            if ($p.Name -eq 'kitVersion') { continue }
+            if ($p.Name -eq 'localOverrides') { continue }
+            if (Test-SharedEndpointTopKey $p.Name) { continue }
+            if ($p.Name -eq 'environments') { Merge-UserEnvSecrets $cfg $p.Value; continue }
+            if ($p.Name -eq 'versionOne') { Merge-SecretObject $cfg 'versionOne' $p.Value @('token'); continue }
+            if ($p.Name -eq 'dynatrace') { Merge-SecretObject $cfg 'dynatrace' $p.Value @('platformToken', 'classicToken', 'oauthClientId', 'oauthClientSecret'); continue }
+            if ($p.Name -eq 'octane') { continue }
+            if ($p.Name -eq 'cebsApi') { Merge-UserCebsApi $cfg $p.Value; continue }
+            $cfg[$p.Name] = $p.Value
+        }
+    }
+    foreach ($ov in $overrides) { Merge-LocalOverrides $cfg $ov }
+    if ($null -ne $shared -and -not [string]$cfg['pegaEnv']) {
+        $d = Get-CredProp $shared 'pegaEnvDefault'
+        if ($d) { $cfg['pegaEnv'] = $d }
     }
     # Fold environments / versionOne / dynatrace sections into the older flat keys when those keys are empty.
     if ($cfg.Contains('environments') -and $null -ne $cfg.environments) {
@@ -174,7 +361,7 @@ function Get-KitConfig {
         }
     }
     # Older copied config.json may still have a retired placeholder in pegaHost / devStudioUrl; drop those.
-    # An explicit environments.*.pegaUrl / pegaUrls entry is kept (including the real L1 host from KB-01).
+    # Shared and localOverrides environments.*.pegaUrl / pegaUrls entries are kept (including the real L1 host from KB-01).
     foreach ($n in @('pegaHost', 'devStudioUrl', 'pegaPortalUrl')) { if ([string]$cfg[$n] -and (Test-RetiredPegaHost (Get-UrlHost ([string]$cfg[$n])))) { $cfg[$n] = '' } }
     $ah = @(@($cfg.allowedHosts) | Where-Object { $_ -and -not (Test-RetiredPegaHost ([string]$_)) })
     if ($cfg.pegaUrls) {
@@ -192,6 +379,10 @@ function Get-KitConfig {
         if ($h -and -not (Test-IsDeniedProdHost $h $cfg.prodHostPatterns) -and -not (Test-HostInList $h $ah)) { $ah += $h }
     }
     $cfg.allowedHosts = $ah
+    if ($ignored.Count -and -not $script:KitUrlWarnShown) {
+        $script:KitUrlWarnShown = $true
+        Write-Warning $script:KitUrlIgnoreNote
+    }
     return $cfg
 }
 function Test-RetiredPegaHost([string]$h) {
@@ -200,7 +391,7 @@ function Test-RetiredPegaHost([string]$h) {
     return ((Get-Sha $h) -eq $script:RetiredPegaHostSha)
 }
 
-# ---- 1.1.14: per-env Pega URLs (asked once, saved locally, reused) -------------------------------------------------------
+# ---- 1.1.33: per-env Pega URLs come from config\environments.json (shared). localOverrides is a personal test only. ----
 $script:PegaEnvNames = @('L1', 'L2', 'L3', 'L4', 'L5', 'L6')
 function Get-PegaEnvUrl([string]$envName) {
     $c = Get-KitConfig
@@ -220,18 +411,27 @@ function Test-PegaUrlText([string]$u) {
     return ''
 }
 function Set-PegaEnvUrl([string]$envName, [string]$url, [switch]$MakeDefault) {
-    # Saves the URL in local\config.json pegaUrls.<env> (git-ignored, per person); the first saved env becomes the default.
+    # 1.1.33: personal test only. Writes local\config.json localOverrides.environments.<env>.pegaUrl.
+    # Shared URLs live in config\environments.json (the kit owner edits and pushes).
     if ($script:PegaEnvNames -notcontains $envName) { throw "Unknown environment '$envName' (L1-L6)." }
     $url = ([string]$url).Trim()
     $why = Test-PegaUrlText $url; if ($why) { throw "REFUSED: $why." }
     $lp = Join-Kit 'local\config.json'
     $j = [ordered]@{}
     if (Test-Path -LiteralPath $lp) { $o = [System.IO.File]::ReadAllText($lp) | ConvertFrom-Json; foreach ($pp in $o.PSObject.Properties) { $j[$pp.Name] = $pp.Value } }
-    $pu = [ordered]@{}; if ($j.Contains('pegaUrls') -and $j['pegaUrls']) { foreach ($pp in $j['pegaUrls'].PSObject.Properties) { $pu[$pp.Name] = [string]$pp.Value } }
-    $pu[$envName] = $url; $j['pegaUrls'] = [pscustomobject]$pu
+    $ov = [ordered]@{}
+    if ($j.Contains('localOverrides') -and $j['localOverrides']) { foreach ($pp in $j['localOverrides'].PSObject.Properties) { $ov[$pp.Name] = $pp.Value } }
+    $envs = [ordered]@{}
+    if ($ov.Contains('environments') -and $ov['environments']) { foreach ($pp in $ov['environments'].PSObject.Properties) { $envs[$pp.Name] = $pp.Value } }
+    $ent = [ordered]@{}
+    if ($envs.Contains($envName) -and $envs[$envName]) { foreach ($pp in $envs[$envName].PSObject.Properties) { $ent[$pp.Name] = $pp.Value } }
+    $ent['pegaUrl'] = $url
+    $envs[$envName] = [pscustomobject]$ent
+    $ov['environments'] = [pscustomobject]$envs
+    $j['localOverrides'] = [pscustomobject]$ov
     $cur = [string](Get-KitConfig).pegaEnv
     if ($MakeDefault -or (-not ($j.Contains('pegaEnv') -and [string]$j['pegaEnv']) -and -not $cur)) { $j['pegaEnv'] = $envName }
-    Write-TextFile $lp (([pscustomobject]$j) | ConvertTo-Json -Depth 6)
+    Write-TextFile $lp (([pscustomobject]$j) | ConvertTo-Json -Depth 8)
     return $url
 }
 function Read-PegaUrlDialog([string]$envName, [string]$suggest) {
@@ -242,7 +442,7 @@ function Read-PegaUrlDialog([string]$envName, [string]$suggest) {
     try { Add-Type -AssemblyName System.Windows.Forms, System.Drawing -ErrorAction Stop; if (-not [System.Windows.Forms.SystemInformation]::UserInteractive) { return $null } } catch { return $null }
     [System.Windows.Forms.Application]::EnableVisualStyles()
     $f = New-Object System.Windows.Forms.Form; $f.Text = "CEBS Agent Kit - Pega URL ($envName)"; $f.TopMost = $true; $f.StartPosition = 'CenterScreen'; $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
-    $h = New-Object System.Windows.Forms.Label; $h.Text = "Pega URL for $envName (prefer the non-LDAP form, e.g. https://<host>:<port>/prweb/ or .../prweb/app/<App>/; the LDAP form .../prweb/PRWebLDAP1/ is also accepted). Saved only on this PC in local\config.json and reused; never Prod. No user name or password in the URL."; $h.SetBounds(14, 10, 470, 54)
+    $h = New-Object System.Windows.Forms.Label; $h.Text = "Personal override for $envName (this PC only). Prefer the non-LDAP form, e.g. https://<host>:<port>/prweb/ or .../prweb/app/<App>/. Shared URLs live in config\environments.json; the kit owner updates that file. Never Prod. No user name or password in the URL."; $h.SetBounds(14, 10, 470, 54)
     $t = New-Object System.Windows.Forms.TextBox; $t.SetBounds(14, 68, 470, 24); if ($suggest) { $t.Text = $suggest }
     $ok = New-Object System.Windows.Forms.Button; $ok.Text = 'Save'; $ok.SetBounds(308, 104, 84, 30); $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
     $cn = New-Object System.Windows.Forms.Button; $cn.Text = 'Cancel'; $cn.SetBounds(400, 104, 84, 30); $cn.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
@@ -250,8 +450,14 @@ function Read-PegaUrlDialog([string]$envName, [string]$suggest) {
     try { if ($f.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return $null }; return $t.Text.Trim() } finally { $f.Dispose() }
 }
 function Get-PegaUrlAsk([string]$envName) {
-    if (-not $envName) { return "ASK: no Pega environment URL is saved yet. Ask the user which environment (L1-L6) to open, then run tools\Memory.ps1 Pega-Url -Env <L1-L6> (a popup asks for the URL once). Never guess a host." }
-    return "ASK: no Pega URL saved for $envName. Ask the user once for the $envName Pega URL (prefer the non-LDAP form, e.g. https://<host>:<port>/prweb/ or .../prweb/app/<App>/; .../prweb/PRWebLDAP1/ is also accepted), then: tools\Memory.ps1 Pega-Url -Env $envName -Url <the URL they gave>. Never guess a host."
+    $sf = 'config\environments.json'
+    if (-not (Test-Path -LiteralPath (Get-SharedEnvPath))) {
+        return "ASK: $sf is missing (shared, git-tracked URLs). Restore it from git. Never copy URLs into config.json; never edit $sf locally."
+    }
+    if (-not $envName) {
+        return "ASK: no Pega URL is set in $sf. Ask the kit owner to add the environment URL there and run /update-kit, or for a personal test add localOverrides.environments.<L?>.pegaUrl in config.json. Never guess a host."
+    }
+    return "ASK: no Pega URL for $envName in $sf. Ask the kit owner to add environments.$envName.pegaUrl (prefer the non-LDAP /prweb/ form; .../prweb/PRWebLDAP1/ is also accepted) and run /update-kit, or for a personal test: tools\Memory.ps1 Pega-Url -Env $envName -Url <the URL> (saves a localOverrides entry on this PC only). Never guess a host."
 }
 function Resolve-PegaEnvUrl([string]$envName, [switch]$NoPopup) {
     # Saved URL for the env (or the default env when -Env is empty); none -> the popup asks once and saves; '' = still unknown.
@@ -971,6 +1177,7 @@ function Test-AllowedHost([string]$u, [switch]$Web) {
     # hosts for browser/fetch with -Web. Anything else (Prod or unknown) is refused. prodHostPatterns is an extra deny list.
     # 1.1.27: kit-default L1/L3/L4/L6 CEBS API hosts are known non-Prod and pre-allowed (also merged into allowedHosts in Get-KitConfig).
     # 1.1.32: this is a host check, so both Pega URL forms on an allowed host (.../prweb/ and .../prweb/PRWebLDAP1/) are accepted.
+    # 1.1.33: allowedHosts and prodHostPatterns come from config\environments.json (plus hosts derived from those URLs, and localOverrides).
     $h = Get-UrlHost $u
     if (-not $h) { return $true }
     $cfg = Get-KitConfig
@@ -1802,18 +2009,22 @@ function Set-RegistryUrl([string]$Name, [string]$Url, [string]$AddedBy = 'user',
     return [pscustomobject]@{ name = $n; url = $s.url; notes = $s.notes; host = $hst; allowed = (Test-AllowedHost $s.url -Web) }
 }
 function Add-WebAllowedHost([string]$hst) {
-    # Adds a host to local\config.json webAllowedHosts (per person). Only after the user confirmed .
+    # 1.1.33: adds a host to local\config.json localOverrides.webAllowedHosts (per person). Only after the user confirmed.
     $h = ([string]$hst).Trim().ToLowerInvariant()
     if ($h -notmatch '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$') { throw "Bad host '$hst'." }
     $cfg = Get-KitConfig
     if (Test-IsDeniedProdHost $h $cfg.prodHostPatterns) { throw "REFUSED: '$h' matches a Prod host pattern." }
+    if (Test-HostInList $h $cfg.webAllowedHosts) { return $false }
     $lp = Join-Kit 'local\config.json'
     $j = [ordered]@{}
     if (Test-Path -LiteralPath $lp) { $o = [System.IO.File]::ReadAllText($lp) | ConvertFrom-Json; foreach ($pp in $o.PSObject.Properties) { $j[$pp.Name] = $pp.Value } }
-    $list = @(); if ($j.Contains('webAllowedHosts')) { $list = @($j['webAllowedHosts']) } else { $list = @($cfg.webAllowedHosts) }
+    $ov = [ordered]@{}
+    if ($j.Contains('localOverrides') -and $j['localOverrides']) { foreach ($pp in $j['localOverrides'].PSObject.Properties) { $ov[$pp.Name] = $pp.Value } }
+    $list = @(); if ($ov.Contains('webAllowedHosts')) { $list = @($ov['webAllowedHosts']) }
     if (@($list | Where-Object { ([string]$_).ToLowerInvariant() -eq $h }).Count) { return $false }
-    $j['webAllowedHosts'] = @($list + $h)
-    Write-TextFile $lp (([pscustomobject]$j) | ConvertTo-Json -Depth 6)
+    $ov['webAllowedHosts'] = @($list + $h)
+    $j['localOverrides'] = [pscustomobject]$ov
+    Write-TextFile $lp (([pscustomobject]$j) | ConvertTo-Json -Depth 8)
     return $true
 }
 function Add-KbUrl([string]$name, [string]$url) {

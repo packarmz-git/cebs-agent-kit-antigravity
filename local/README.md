@@ -12,6 +12,6 @@ Everything here is yours: the kit never overwrites it, and it is not meant to be
 | `local/api-spec` | `.\tools\Sync-ApiPortal.ps1` - link (junction) to the API portal's `openapi\` folder so agents read the CEBS API spec in the workspace (the spec stays on your PC) |
 | `local/flow-overrides.log` | `.\tools\Pipeline.ps1 Override` - flow rules you overrode (written by the tool) |
 | `local/browser-flows/<name>.js` | the pega-portal-browser skill - saved see-and-click flows; agents save and re-learn them; they win over `tools/browser-flows/` |
-| `local/config.json` `pegaUrls` | per-environment Pega URLs, asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
+| `local/config.json` `localOverrides` | optional personal URL or host overrides for testing (`.\tools\Memory.ps1 Pega-Url -Url`). Shared URLs live in `config/environments.json`; do not put them here as top-level keys. |
 
 A host an agent needs that is not on the allow list is added only after you confirm it (`.\tools\Memory.ps1 Url -AllowHost`).

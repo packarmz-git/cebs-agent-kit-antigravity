@@ -1,134 +1,31 @@
 {
+  "_readme": "Your private file. Copy this to config.json in the kit folder (gitignored; the kit never creates it). URLs and hosts live in config/environments.json (shared, git-tracked; /update-kit picks up changes; never edit that file locally). Fill only secrets and per-user fields here. Replace each <CAPS> placeholder; any placeholder you leave is treated as not set. Never commit config.json.",
   "_pegaApp": "Your Pega application alias (the part after /prweb/app/ in the Dev Studio URL). Exports need it. Replace the placeholder; change it if yours differs.",
   "pegaApp": "<PEGA_APP_ALIAS>",
   "pegaEnv": "L1",
-  "environments": {
-    "L1": {
-      "pegaUrl": "https://u1144489.test.cloud.fedex.com:23212/prweb/",
-      "api": {
-        "baseUrl": "",
-        "tokenUrl": "",
-        "apim": false,
-        "tokenRequest": "form",
-        "tokenScope": ""
-      },
-      "db": {
-        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_SB_56_S1,cn=OracleContext",
-        "user": "CASEEBS_DEV_RO_APP",
-        "password": "<DB_L1_PASSWORD>"
-      }
-    },
-    "L2": {
-      "pegaUrl": "",
-      "api": {
-        "baseUrl": "",
-        "tokenUrl": "",
-        "apim": false,
-        "tokenRequest": "form",
-        "tokenScope": ""
-      },
-      "db": {
-        "connect": "",
-        "user": "",
-        "password": "<DB_L2_PASSWORD>"
-      }
-    },
-    "L3": {
-      "pegaUrl": "",
-      "api": {
-        "baseUrl": "https://custsvcl3.gtest.fedex.com:8443",
-        "tokenUrl": "https://custsvcl3.gtest.fedex.com:8443/auth/oauth/v2/token",
-        "apim": true,
-        "tokenRequest": "form",
-        "tokenScope": ""
-      },
-      "db": {
-        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CASEEBS_SB_01,cn=OracleContext",
-        "user": "CASEEBS_DEV_RO_APP",
-        "password": "<DB_L3_PASSWORD>"
-      }
-    },
-    "L4": {
-      "pegaUrl": "",
-      "api": {
-        "baseUrl": "https://custsvcl4.gtest.fedex.com",
-        "tokenUrl": "https://custsvcl4.gtest.fedex.com/auth/oauth/v2/token",
-        "apim": true,
-        "tokenRequest": "form",
-        "tokenScope": ""
-      },
-      "db": {
-        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_PERM_01_ATL_S1,cn=OracleContext",
-        "user": "CASEEBS_DEV_RO_APP",
-        "password": "<DB_L4_PASSWORD>"
-      }
-    },
-    "L5": {
-      "pegaUrl": "",
-      "api": {
-        "baseUrl": "",
-        "tokenUrl": "",
-        "apim": false,
-        "tokenRequest": "form",
-        "tokenScope": ""
-      },
-      "db": {
-        "connect": "",
-        "user": "",
-        "password": "<DB_L5_PASSWORD>"
-      }
-    },
-    "L6": {
-      "pegaUrl": "",
-      "api": {
-        "baseUrl": "https://custsvcl6.g.fedex.com",
-        "tokenUrl": "https://custsvcl6.g.fedex.com/auth/oauth/v2/token",
-        "apim": true,
-        "tokenRequest": "form",
-        "tokenScope": ""
-      },
-      "db": {
-        "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/cebs_dev_26_s1,cn=OracleContext",
-        "user": "CASEEBS_DEV_RO_APP",
-        "password": "<DB_L6_PASSWORD>"
-      }
-    }
-  },
-  "_pegaLogin": "One shared pegaLogin (your xxxxx_Bot operator). Create that operator in each env you use (L1, L3, L4, L6) with the same password, or the default password install, so this one login works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with this login on the non-LDAP /prweb/ URL.",
+  "_pegaLogin": "One shared pegaLogin (your xxxxx_Bot operator). Create that operator in each env you use (L1, L3, L4, L6) with the same password, or the default password install, so this one login works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with this login on the non-LDAP /prweb/ URL from config/environments.json.",
   "pegaLogin": {
     "username": "<PEGA_USERNAME>",
     "password": "<PEGA_PASSWORD>"
   },
+  "_environments": "Passwords only. Oracle connect strings and user names come from config/environments.json. Do not put Pega or API URLs here (they are ignored). For a personal URL test, use localOverrides.",
+  "environments": {
+    "L1": { "db": { "password": "<DB_L1_PASSWORD>" } },
+    "L3": { "db": { "password": "<DB_L3_PASSWORD>" } },
+    "L4": { "db": { "password": "<DB_L4_PASSWORD>" } },
+    "L6": { "db": { "password": "<DB_L6_PASSWORD>" } }
+  },
+  "_dynatrace": "Tokens only if you still use them; the kit Dynatrace check is the Playwright UI flow (no API token required). Tenant, segment and hosts live in config/environments.json.",
   "dynatrace": {
-    "tenantUrl": "https://luh09093.apps.dynatrace.com",
-    "environmentName": "NPE-FEC-FullStack",
-    "accountUuid": "",
-    "segmentName": "pcf-fedex-eai",
-    "segmentId": "lwSJGCYMwZt",
-    "segmentVariable": "label",
-    "segmentValue": "3534799",
     "platformToken": "<DYNATRACE_PLATFORM_TOKEN>",
     "classicToken": "<DYNATRACE_CLASSIC_TOKEN>",
     "oauthClientId": "<DYNATRACE_OAUTH_CLIENT_ID>",
-    "oauthClientSecret": "<DYNATRACE_OAUTH_CLIENT_SECRET>",
-    "hosts": {
-      "L1": "",
-      "L2": "",
-      "L3": "",
-      "L4": "",
-      "L5": "",
-      "L6": ""
-    }
+    "oauthClientSecret": "<DYNATRACE_OAUTH_CLIENT_SECRET>"
   },
   "versionOne": {
-    "baseUrl": "https://www19.v1host.com/FedEx/",
     "token": "<V1_TOKEN>"
   },
-  "octane": {
-    "baseUrl": "https://almoctane-ams.saas.microfocus.com",
-    "sharedSpaceId": "642011",
-    "workspaceId": "6006"
-  },
+  "_cebsApi": "Optional OAuth2 client for Api-Case.ps1. API base and token URLs live in config/environments.json. Fill clientId / clientSecret here (or the L1 / L3 / L4 / L6 objects to override one env).",
   "cebsApi": {
     "clientId": "<CEBS_API_CLIENT_ID>",
     "clientSecret": "<CEBS_API_CLIENT_SECRET>",
@@ -148,5 +45,6 @@
       "clientId": "<CEBS_API_L6_CLIENT_ID>",
       "clientSecret": "<CEBS_API_L6_CLIENT_SECRET>"
     }
-  }
+  },
+  "_localOverrides": "Optional. Personal URL or host overrides for testing on this PC only. Leave this out unless you need one. Example: { \"environments\": { \"L3\": { \"pegaUrl\": \"https://host/prweb/\" } } }."
 }

@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.32)
+# CEBS Agent Kit - Antigravity edition (1.1.33)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -101,7 +101,7 @@ Rule exports land in Downloads, `<kit>\tmp\downloads`, `.playwright-mcp\` or the
 
 Nothing secret is in this package. Your local `config.json` (Pega URLs, DB, tokens, Pega login) stays on your machine (gitignored; not repo content).
 
-Copy `config.template.json` to `config.json` (the kit never creates it; Setup and Kit-Health only tell you if it is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Replace the `<CAPS>` placeholders with your secrets (Pega login, VersionOne token, Oracle passwords, optional CEBS API client). Dynatrace and Octane are used in the Playwright UI (no API token required). There is no prompting script; edit the file.
+Copy `config.template.json` to `config.json` (the kit never creates it; Setup and Kit-Health only tell you if it is missing). That file is yours alone. Environment URLs and other non-secret endpoints live in `config/environments.json` (shared, git-tracked; `/update-kit` picks up changes; never edit it locally). Replace the `<CAPS>` placeholders in `config.json` with your secrets (Pega login, VersionOne token, Oracle passwords, optional CEBS API client). Dynatrace and Octane are used in the Playwright UI (no API token required). There is no prompting script; edit the file.
 
 | What | Where it lives | Set with |
 |---|---|---|
@@ -113,7 +113,7 @@ Copy `config.template.json` to `config.json` (the kit never creates it; Setup an
 | Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with it on the non-LDAP `/prweb/` URL without asking; MFA / SSO device prompts stay yours. Use the LDAP `/prweb/PRWebLDAP1/` form only if needed; the agent then hands the window to you. |
 | Pega application alias | `config.json` `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL) | fill `config.json`; placeholders count as unset. Exports need it. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
-| Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`). Prefer the non-LDAP `/prweb/` form; both `/prweb/` and `/prweb/PRWebLDAP1/` are accepted. |
+| Pega URLs and other env endpoints | `config/environments.json` (shared, git-tracked) | maintained centrally; `/update-kit` picks up changes; never edit it locally. Prefer the non-LDAP `/prweb/` form; both `/prweb/` and `/prweb/PRWebLDAP1/` are accepted. A URL still listed in `config.json` is ignored. For a personal test, use `localOverrides`. |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
 
 `.\tools\Kit-Health.ps1 -Config` reports what is still missing (no secret values). Never paste a token or password into a conversation.
@@ -186,7 +186,7 @@ All work is on the **test environments L1-L6**. Production hosts are refused by 
 | Team-wide rules, fixes, behavior tweaks | `memory/TEAM-MEMORY.md` (commit and push) | everyone, after they update the kit |
 | New or changed skills, role rules, workflows, tools, KB, usage docs | `.agent/`, `tools/`, `kb/`, `README.md`, `docs/` (commit and push) | everyone, after they update the kit |
 | Your personal notes and local rules (auto-loaded every chat) | `GEMINI.md` at the workspace root (created from `GEMINI.example.md`; optional global `~/.gemini/GEMINI.md`) | only you; gitignored |
-| Tokens, Pega URLs, work items, personal memory, dashboard, feedback | `config.json`, `GEMINI.md`, `local/`, `work/`, `memory/` (except `TEAM-MEMORY.md`), `dashboard/`, `feedback/outbox` | only you; gitignored |
+| Tokens, work items, personal memory, dashboard, feedback | `config.json`, `GEMINI.md`, `local/`, `work/`, `memory/` (except `TEAM-MEMORY.md`), `dashboard/`, `feedback/outbox` | only you; gitignored |
 
 Do not put secrets in any repo-managed file, including `TEAM-MEMORY.md`.
 

@@ -11,7 +11,7 @@
 - Item page: https://www19.v1host.com/FedEx/assetdetail.v1?oid=Story:<oid>
 
 ## Pega (dev / test only - never Prod)
-- Per environment (L1-L6), asked once and saved on your PC (1.1.14; nothing hardcoded): `tools\Memory.ps1 Pega-Url -Env <L?>` -> local\config.json `pegaUrls`
+- Per environment (L1-L6): `config/environments.json` `environments.<env>.pegaUrl` (shared, git-tracked; `/update-kit` picks up changes; never edit it locally). `tools\Memory.ps1 Pega-Url -Env <L?>` prints the shared URL; `-Url` writes a personal `localOverrides` entry only.
 - Rule export: <env Pega URL up to /prweb>/app/<pegaApp>/?pyActivity=%40baseclass.ExportRuleXMLBatch&RuleList=<url-encoded Class|Name|RuleClass lines>
 - Export-Rules builds that URL from any saved shape (`https://host:port`, `/prweb`, `/PRWeb/`, `/prweb/app/<alias>/...`,
   `/prweb/PRServlet`, `/prweb/PRAuth/...`, with query / hash): origin + `/prweb/app/<alias>/?pyActivity=...`; the alias is

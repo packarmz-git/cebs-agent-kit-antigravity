@@ -203,7 +203,7 @@ foreach ($line in $files) {
     $path = $line
     if ($line -match '^[A-Z]\s+(.+)$') { $path = $Matches[1] }
     $path = $path -replace '\\', '/'
-    if ($path -like '.agent/*' -or $path -like 'kb/*' -or $path -like 'tools/*' -or $path -like 'templates/*' -or $path -like 'docs/*' -or $path -like 'tools/context-map.json' -or $path -eq 'config.example.json' -or $path -eq 'Setup-Workspace.ps1') {
+    if ($path -like '.agent/*' -or $path -like 'kb/*' -or $path -like 'tools/*' -or $path -like 'templates/*' -or $path -like 'docs/*' -or $path -like 'config/*' -or $path -eq 'config.example.json' -or $path -eq 'Setup-Workspace.ps1') {
         $needLight = $true
         break
     }
