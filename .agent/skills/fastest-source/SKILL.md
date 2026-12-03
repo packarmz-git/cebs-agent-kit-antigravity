@@ -33,7 +33,7 @@ Ask the user only for what no source has (an env, a URL, a yes/no) - one questio
 | Exports on disk | a rule's saved XML (steps, sets, whens, params) as of that export | ~1 s | an earlier export | `Review-RuleExport.ps1 -Path latest [-Rule <name>]` | report + `.facts.json` |
 | KB | documented design, rule chains, toggles, how-tos | ~2 s | - | `Search-KB.ps1 -Query "<words>" [-Doc NN]` | hits with [KB-NN p.N] |
 | Work item files | AC, plan, scope, decisions, journal | ~1 s | the item ID | read `work\<ID>\...`; `V1.ps1 Get-Item -Number <ID>` when not local | - |
-| Rule XML export | current rule source in an env (batch many rules) | 10-60 s | env URL; a Pega session | `Export-Rules.ps1 -Env <L?> -NoItem -Rules "<C>\|<N>\|<T>","<C>\|<N2>\|<T>" -Review` | `EXPORT: OK <folder>` / `EXPORT: NEEDS-SIGNIN env= signin=` (exit 4) / `EXPORT: NEEDS-URL env=` (exit 3) |
+| Rule XML export | current rule source in an env (batch many rules) | 10-60 s | env URL; a Pega session in Playwright; `config.json` `pegaApp` | `Export-Rules.ps1 -Env <L?> -NoItem -Rules "<C>\|<N>\|<T>","<C>\|<N2>\|<T>"` (prints URL; `browser_navigate`, then `-WaitOnly -Review`) | `EXPORT: URL` / `EXPORT: OK <folder>` / `EXPORT: NEEDS-SIGNIN` / `EXPORT: NEEDS-APP` / `EXPORT: NEEDS-URL` / `EXPORT: TIMEOUT` |
 | Database (read-only L1-L6) | counts, states, row values, who has what | 1-10 s | DB connection (popup once) | `Db-Query.ps1 -Env <L?> -Sql "select ..."` | table; `REFUSED` / `BLOCKED: no DB connection` (exit 3) |
 | API spec (local Swagger) | endpoints, request / response shape, examples | ~1 s | `local\api-spec\` | `Api-Spec.ps1 Find -Query <x>` / `Example -Query <operationId>` | `SYNTHETIC:` when no example |
 | API call (test envs) | live API behaviour | 2-10 s | client id / secret (`config.json` `cebsApi`) | `Api-Case.ps1 -Env <env> -Operation <id> -BodyFile <json> -DryRun` first | `REFUSED:` |
@@ -43,7 +43,9 @@ Ask the user only for what no source has (an env, a URL, a yes/no) - one questio
 | Browser | what a screen shows, UI flow, things no script exposes | 30 s+ | your playwright running; sign-in | `browser_navigate` | page snapshot |
 
 ## Fallbacks
-- `EXPORT: NEEDS-SIGNIN` -> say "Export needs a Pega sign-in, opening the browser for you", `Export-Rules.ps1 -Env <L?> -SignIn`, wait, re-run the SAME export. No browsing in Pega.
+- `EXPORT: URL` -> `browser_navigate` in Playwright; if a Pega login appears, sign in with `pegaLogin` (Get-ConfigValue; never echo values) and navigate the export URL again, then `-WaitOnly`.
+- `EXPORT: NEEDS-SIGNIN` / `EXPORT: SIGNIN-URL` -> sign in in Playwright with `pegaLogin`, then `browser_navigate` the export URL and `-WaitOnly`. Do not open the Windows default browser.
+- `EXPORT: NEEDS-APP` -> ask the user to fill `config.json` `pegaApp` (the alias after `/prweb/app/` in the Dev Studio URL).
 - `EXPORT: TIMEOUT` -> NOT a sign-in (never `-SignIn`): `-ZipPath <file>` / `-WaitOnly`, or show the user the printed URL (rule-export skill).
 - `EXPORT: NEEDS-URL` -> ask that env's URL once (`Memory.ps1 Pega-Url -Env <L?>`), re-run.
 - Rule NOT FOUND in `_summary.txt` -> check class / type in the app map or KB, retry once with `*` as the class; then Dev Studio search (last resort, say why).
@@ -63,7 +65,7 @@ Answer as soon as the source settles the question; cite it (export file, [KB-NN 
 confirmations, no context loading, no separate conversation for a lookup. Unsure on one detail? Say what you checked and what is open.
 
 ## Worked examples
-- **What does rule X do?** Export on disk and fresh -> read it. Else `Export-Rules.ps1 -Env <L?> -NoItem -Rules "*|X|<Type>" -Review`, read the review, answer. No browser.
+- **What does rule X do?** Export on disk and fresh -> read it. Else `Export-Rules.ps1 -Env <L?> -NoItem -Rules "<AppliesToClass>|X|<Type>"` (exact class, not `*`), `browser_navigate` the printed URL, then `-WaitOnly -Review`, read the review, answer.
 - **Where does property Y get set?** App primer / KB -> the entry-point data transform or activity of that case type / flow.
  Export it (and the rules it calls, batched), follow the SETs / steps outward until Y is set. Property search only as a last resort.
 - **How many cases are in state Z?** `Db-Query.ps1 -Env <L?> -Sql "select pystatuswork, count(*) from <work table> where pystatuswork = 'Z' group by pystatuswork"` (table name from the KB / app map; unsure = `describe`).

@@ -20,6 +20,7 @@ tmp/
 .sessions/
 .playwright-mcp/
 playwright/mcp_config.local.json
+playwright/browser.config.local.json
 dashboard/*
 !dashboard/.gitkeep
 feedback/outbox/

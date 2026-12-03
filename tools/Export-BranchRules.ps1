@@ -14,6 +14,9 @@
        plus index.md (NEW / CHANGED / UNCHANGED / AFTER-ONLY). Optional Review-RuleExport -CompareTo
        when both sides exist (-Review).
   -AfterOnly skips the base export. -ListOnly stops after writing the rule lists (no browser export).
+  Default (Antigravity): each Export-Rules batch prints EXPORT: URL and this script exits with BRANCH: URL
+  so the agent can browser_navigate in the Playwright Edge window, then re-run with -WaitOnly (do not open
+  the Windows default browser). -OpenDefaultBrowser is the manual one-step open-and-wait path.
   Env: -Env for Pega export; -DbEnv for the DB list (defaults to -Env). Ask the user when neither is set.
   Large branches: -MaxRules caps the list (default 500); -BatchSize caps rules per Export-Rules call (40).
   Never Prod. Never writes to the DB. Pure ASCII / Windows PowerShell 5.1.
@@ -32,6 +35,8 @@ param(
     [switch]$ListOnly,
     [switch]$Review,
     [switch]$UrlOnly,
+    [switch]$WaitOnly,
+    [switch]$OpenDefaultBrowser,
     [int]$MaxRules = 500,
     [int]$BatchSize = 40,
     [string]$Agent
@@ -174,14 +179,36 @@ foreach ($a in $rules) {
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $safeBranch = ($branchId -replace '[^A-Za-z0-9_-]', '_')
 if ($Item) { $root = Get-ItemSubDir $Item 'exports' } else { $root = Ensure-Dir (Join-Kit 'work\_shared\exports') }
-$outDir = Ensure-Dir (Join-Path $root ("branch-$safeBranch-$stamp"))
-$afterList = Join-Path $outDir 'rules-after.txt'
-$beforeList = Join-Path $outDir 'rules-before.txt'
+$pendingDir = ''
+if ($WaitOnly) {
+    $ptr = Join-Path $root '_last_branch_export.txt'
+    if (Test-Path -LiteralPath $ptr) {
+        $cand = ([System.IO.File]::ReadAllText($ptr)).Trim()
+        if ($cand -and (Test-Path -LiteralPath (Join-Path $cand '_export_state.txt'))) { $pendingDir = $cand }
+    }
+    if (-not $pendingDir) { Fail 'NO-PENDING' 'No pending branch export to wait on. Run Export-BranchRules without -WaitOnly first (it prints BRANCH: URL). After browser_navigate, re-run with -WaitOnly.' }
+}
 $afLines = @($pairs | ForEach-Object { $_.after } | Select-Object -Unique)
 $bfLines = @($pairs | Where-Object { $_.before } | ForEach-Object { $_.before } | Select-Object -Unique)
-[System.IO.File]::WriteAllLines($afterList, $afLines)
-if (-not $AfterOnly) { [System.IO.File]::WriteAllLines($beforeList, $bfLines) }
-Out-Line "BRANCH: LIST after=$($afLines.Count) before=$($bfLines.Count) dir=$outDir"
+if ($pendingDir) {
+    $outDir = $pendingDir
+    $root = Split-Path $outDir -Parent
+    $afterList = Join-Path $outDir 'rules-after.txt'
+    $beforeList = Join-Path $outDir 'rules-before.txt'
+    if (Test-Path -LiteralPath $afterList) { $afLines = @([System.IO.File]::ReadAllLines($afterList) | Where-Object { $_.Trim() }) }
+    if (Test-Path -LiteralPath $beforeList) { $bfLines = @([System.IO.File]::ReadAllLines($beforeList) | Where-Object { $_.Trim() }) }
+    Out-Line "BRANCH: RESUME $outDir"
+} else {
+    $outDir = Ensure-Dir (Join-Path $root ("branch-$safeBranch-$stamp"))
+    $afterList = Join-Path $outDir 'rules-after.txt'
+    $beforeList = Join-Path $outDir 'rules-before.txt'
+    [System.IO.File]::WriteAllLines($afterList, $afLines)
+    if (-not $AfterOnly) { [System.IO.File]::WriteAllLines($beforeList, $bfLines) }
+    Write-TextFile (Join-Path $root '_last_branch_export.txt') $outDir
+$statePath = Join-Path $outDir '_export_state.txt'
+if (Test-Path -LiteralPath $statePath) { Remove-Item -LiteralPath $statePath -Force }
+    Out-Line "BRANCH: LIST after=$($afLines.Count) before=$($bfLines.Count) dir=$outDir"
+}
 
 # index draft
 $idx = New-Object System.Collections.Generic.List[string]
@@ -202,40 +229,158 @@ foreach ($p in $pairs) {
 
 if ($ListOnly) {
     Out-Line "BRANCH: OK LIST-ONLY $outDir"
-    Out-Line "Next: re-run without -ListOnly to export (opens ExportRuleXMLBatch via Export-Rules.ps1)."
+    Out-Line "Next: re-run without -ListOnly to export (Export-Rules prints the URL for Playwright; then -WaitOnly)."
     exit 0
 }
 
-function Invoke-ExportBatches([string[]]$lines, [string]$tag) {
-    if (-not $lines.Count) { return @{ code = 0; dirs = @() } }
+function Write-ExportState([string]$waiting, [string]$tag, [int]$batch, [string[]]$afterDirs, [string[]]$beforeDirs) {
+    $lines = @(
+        "waiting=$waiting",
+        "tag=$tag",
+        "batch=$batch",
+        ('afterDirs=' + $(if ($afterDirs) { ($afterDirs -join '|') } else { '' })),
+        ('beforeDirs=' + $(if ($beforeDirs) { ($beforeDirs -join '|') } else { '' }))
+    )
+    [System.IO.File]::WriteAllLines((Join-Path $outDir '_export_state.txt'), $lines)
+    Write-TextFile (Join-Path $root '_last_branch_export.txt') $outDir
+}
+function Read-ExportState {
+    $p = Join-Path $outDir '_export_state.txt'
+    $h = @{ waiting = '0'; tag = 'after'; batch = '1'; afterDirs = ''; beforeDirs = '' }
+    if (Test-Path -LiteralPath $p) {
+        foreach ($l in [System.IO.File]::ReadAllLines($p)) {
+            if ($l -match '^([^=]+)=(.*)$') { $h[$Matches[1]] = $Matches[2] }
+        }
+    }
+    return $h
+}
+function Split-DirList([string]$s) {
+    if (-not $s) { return @() }
+    return @($s.Split('|') | Where-Object { $_ })
+}
+function Invoke-OneExport([string]$rf, [switch]$Wait, [switch]$PrintUrlOnly) {
     $ex = Join-Path $PSScriptRoot 'Export-Rules.ps1'
-    $dirs = New-Object System.Collections.Generic.List[string]
-    $n = 0
-    for ($i = 0; $i -lt $lines.Count; $i += $BatchSize) {
-        $n++
-        $chunk = @($lines[$i..([Math]::Min($i + $BatchSize - 1, $lines.Count - 1))])
-        $rf = Join-Path $outDir ("$tag-batch-$n.txt")
-        [System.IO.File]::WriteAllLines($rf, $chunk)
+    if ($Wait) {
+        $qa = @('-WaitOnly')
+        if ($Item) { $qa += @('-Item', $Item) } else { $qa += '-NoItem' }
+    } else {
         $qa = @('-Env', $exportEnv, '-RulesFile', $rf, '-DbEnv', $db)
         if ($Item) { $qa += @('-Item', $Item) } else { $qa += '-NoItem' }
-        if ($UrlOnly) { $qa += '-UrlOnly' }
-        if ($Agent) { $qa += @('-Agent', $Agent) }
-        Out-Line "BRANCH: EXPORT $tag batch $n/$([Math]::Ceiling($lines.Count / [double]$BatchSize)) ($($chunk.Count) rules)"
-        $o = @(& $ex @qa 2>&1 | ForEach-Object { [string]$_ })
-        $qc = $LASTEXITCODE
-        $o | ForEach-Object { Out-Line $_ }
-        $m = [regex]::Match(($o -join "`n"), '(?m)^EXPORT: OK\s+(.+)$')
-        if ($m.Success) { [void]$dirs.Add($m.Groups[1].Value.Trim()) }
-        if ($qc -ne 0) { return @{ code = $qc; dirs = @($dirs); out = $o } }
+        if ($PrintUrlOnly -or $UrlOnly) { $qa += '-UrlOnly' }
+        if ($OpenDefaultBrowser) { $qa += '-OpenDefaultBrowser' }
+    }
+    if ($Agent) { $qa += @('-Agent', $Agent) }
+    $o = @(& $ex @qa 2>&1 | ForEach-Object { [string]$_ })
+    $qc = $LASTEXITCODE
+    $o | ForEach-Object { Out-Line $_ }
+    $joined = $o -join "`n"
+    $ok = [regex]::Match($joined, '(?m)^EXPORT: OK\s+(.+)$')
+    $urlM = [regex]::Match($joined, '(?m)^EXPORT: URL\s+(.+)$')
+    if (-not $urlM.Success) { $urlM = [regex]::Match($joined, '(?m)^Export URL(?: \(for Playwright\))?:\s+(\S+)') }
+    return @{
+        code = $qc
+        dir  = $(if ($ok.Success) { $ok.Groups[1].Value.Trim() } else { '' })
+        url  = $(if ($urlM.Success) { $urlM.Groups[1].Value.Trim() } else { '' })
+        out  = $o
+    }
+}
+function Pause-ForUrl([string]$url, [string]$tag, [int]$n, [int]$total, [string[]]$afterDirs, [string[]]$beforeDirs) {
+    Write-ExportState '1' $tag $n $afterDirs $beforeDirs
+    Out-Line "BRANCH: URL $url"
+    Out-Line "BRANCH: WAIT $tag batch $n/$total"
+    Out-Line "Open this URL in the Playwright Edge window (browser_navigate). If a Pega login appears, sign in with config.json pegaLogin (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values), then browser_navigate the export URL again."
+    $cmd = ".\tools\Export-BranchRules.ps1 -Branch $Branch -Env $exportEnv -DbEnv $db -WaitOnly"
+    if ($Item) { $cmd += " -Item $Item" } else { $cmd += ' -NoItem' }
+    if ($AfterOnly) { $cmd += ' -AfterOnly' }
+    if ($Review) { $cmd += ' -Review' }
+    Out-Line "Then re-run: $cmd"
+    exit 0
+}
+function Invoke-ExportBatches([string[]]$lines, [string]$tag, [int]$startBatch, [string[]]$startDirs, [switch]$ResumeWait) {
+    if (-not $lines.Count) { return @{ code = 0; dirs = @() } }
+    $dirs = New-Object System.Collections.Generic.List[string]
+    foreach ($d in @($startDirs)) { if ($d) { [void]$dirs.Add($d) } }
+    $total = [Math]::Ceiling($lines.Count / [double]$BatchSize)
+    $n0 = [Math]::Max(1, $startBatch)
+    $waitNext = [bool]$ResumeWait
+    for ($n = $n0; $n -le $total; $n++) {
+        $i = ($n - 1) * $BatchSize
+        $chunk = @($lines[$i..([Math]::Min($i + $BatchSize - 1, $lines.Count - 1))])
+        $rf = Join-Path $outDir ("$tag-batch-$n.txt")
+        if (-not (Test-Path -LiteralPath $rf)) { [System.IO.File]::WriteAllLines($rf, $chunk) }
+        $waitThis = $waitNext -and ($n -eq $n0)
+        Out-Line "BRANCH: EXPORT $tag batch $n/$total ($($chunk.Count) rules)$(if ($waitThis) { ' (waiting)' } else { '' })"
+        if ($UrlOnly) {
+            $r = Invoke-OneExport $rf -PrintUrlOnly
+            if ($r.code -ne 0) { return @{ code = $r.code; dirs = @($dirs); out = $r.out } }
+            continue
+        }
+        if ($waitThis) {
+            $r = Invoke-OneExport $rf -Wait
+            if ($r.dir) { [void]$dirs.Add($r.dir) }
+            if ($r.code -ne 0) { return @{ code = $r.code; dirs = @($dirs); out = $r.out } }
+            $waitNext = $false
+            continue
+        }
+        if ($OpenDefaultBrowser) {
+            $r = Invoke-OneExport $rf
+            if ($r.dir) { [void]$dirs.Add($r.dir) }
+            if ($r.code -ne 0) { return @{ code = $r.code; dirs = @($dirs); out = $r.out } }
+            continue
+        }
+        $r = Invoke-OneExport $rf
+        if ($r.dir) { [void]$dirs.Add($r.dir); continue }
+        if ($r.code -ne 0) { return @{ code = $r.code; dirs = @($dirs); out = $r.out } }
+        $url = $r.url
+        if ($url) {
+            $stNow = Read-ExportState
+            $ad = $(if ($tag -eq 'after') { @($dirs) } else { Split-DirList $stNow.afterDirs })
+            $bd = $(if ($tag -eq 'before') { @($dirs) } else { Split-DirList $stNow.beforeDirs })
+            Pause-ForUrl $url $tag $n $total $ad $bd
+        }
+        return @{ code = 6; dirs = @($dirs); out = $r.out }
     }
     return @{ code = 0; dirs = @($dirs) }
 }
 
-$afterRun = Invoke-ExportBatches $afLines 'after'
+if ($UrlOnly) {
+    $afterRun = Invoke-ExportBatches $afLines 'after' 1 @()
+    $beforeRun = @{ code = 0; dirs = @() }
+    if (-not $AfterOnly -and $bfLines.Count) { $beforeRun = Invoke-ExportBatches $bfLines 'before' 1 @() }
+    Out-Line "BRANCH: URL-ONLY $outDir"
+    Out-Line "Open each EXPORT: URL in the Playwright Edge window (browser_navigate), then run Export-Rules -WaitOnly / Export-BranchRules -WaitOnly as printed."
+    exit 0
+}
+
+$st = @{ waiting = '0'; tag = 'after'; batch = '1'; afterDirs = ''; beforeDirs = '' }
+if ($WaitOnly -or $pendingDir) { $st = Read-ExportState }
+$afterStart = 1; $afterDirs0 = @(); $afterWait = $false
+$beforeStart = 1; $beforeDirs0 = @(); $beforeWait = $false
+$skipAfter = $false
+if ($WaitOnly) {
+    $bn = 1
+    if ($st.batch -match '^\d+$') { $bn = [int]$st.batch }
+    if ($st.tag -eq 'before') {
+        $skipAfter = $true
+        $afterDirs0 = Split-DirList $st.afterDirs
+        $beforeStart = $bn
+        $beforeDirs0 = Split-DirList $st.beforeDirs
+        $beforeWait = ($st.waiting -eq '1')
+    } else {
+        $afterStart = $bn
+        $afterDirs0 = Split-DirList $st.afterDirs
+        $afterWait = ($st.waiting -eq '1')
+    }
+}
+if ($skipAfter) {
+    $afterRun = @{ code = 0; dirs = @($afterDirs0) }
+} else {
+    $afterRun = Invoke-ExportBatches $afLines 'after' $afterStart $afterDirs0 -ResumeWait:$afterWait
+}
 if ($afterRun.code -ne 0) { Fail 'EXPORT-FAIL' "AFTER export failed (exit $($afterRun.code)). See BRANCH/EXPORT lines above." }
 $beforeRun = @{ code = 0; dirs = @() }
 if (-not $AfterOnly -and $bfLines.Count) {
-    $beforeRun = Invoke-ExportBatches $bfLines 'before'
+    $beforeRun = Invoke-ExportBatches $bfLines 'before' $beforeStart $beforeDirs0 -ResumeWait:$beforeWait
     if ($beforeRun.code -ne 0) { Out-Line "BRANCH: WARN BEFORE export failed (exit $($beforeRun.code)) - keeping AFTER; before.xml may be missing." }
 }
 

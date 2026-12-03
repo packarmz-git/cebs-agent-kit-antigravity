@@ -50,7 +50,7 @@ You do everything a standard Pega developer does **without asking per action**: 
 ### Done when (your share of stage `build`)
 - [ ] your tasks are `done`, your locks released, every save/check-in logged
 - [ ] rules checked in; `<item>/dev/rule-list.txt` lists them (`Class|RuleName|RuleClass|RuleSet|Version`)
-- [ ] export done: open the URL from `.\tools\Export-Rules.ps1 -Item <ID> -UrlOnly` in your `playwright` window (`browser_navigate`), then `.\tools\Export-Rules.ps1 -Item <ID> -WaitOnly -Review` -> `<item>/exports/` + review facts
+- [ ] export done: run `.\tools\Export-Rules.ps1 -Item <ID>` (prints the URL); `browser_navigate` it in your `playwright` window (sign in with `pegaLogin` if needed); then `.\tools\Export-Rules.ps1 -Item <ID> -WaitOnly -Review` -> `<item>/exports/` + review facts
 - [ ] when ALL tasks are done: `.\tools\Pipeline.ps1 Check -Id <ID> -Stage build` -> GATE PASS (checks the latest export: every rule-list rule found, none still checked out, saved after the build started)
 
 ### Revisions from CodeReview

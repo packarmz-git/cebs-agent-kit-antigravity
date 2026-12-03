@@ -1,20 +1,23 @@
 <#
 .SYNOPSIS
-  Export Pega rules as XML through the browser (ExportRuleXMLBatch URL), wait for the zip in Downloads, extract to work\<ID>\exports\.
+  Export Pega rules as XML (ExportRuleXMLBatch URL printed for Playwright; -WaitOnly watches Downloads / tmp\downloads), extract to work\<ID>\exports\.
 .DESCRIPTION
   Builds  <origin>/prweb/app/<app>/?pyActivity=%40baseclass.ExportRuleXMLBatch&RuleList=<URL-encoded list>
   1.1.15: the saved env URL may be any shape (https://host:port, .../prweb, .../prweb/app/<App>/..., .../PRServlet,
   .../PRAuth/..., with a query): only its origin, context root and app alias are used (Get-PegaExportUrl in _Common), so path
   segments are never doubled. <app> = -App, else the alias in the env URL, else config pegaApp. config exportUrlForm
-  'servlet' = <origin>/prweb/PRServlet?pyActivity=... instead. The exact URL opened is printed ("Export URL (opened): ...").
+  'servlet' = <origin>/prweb/PRServlet?pyActivity=... instead. The exact URL is printed as EXPORT: URL (and 'Export URL: ...').
   Host (1.1.14, nothing hardcoded): -Env L1..L6 = that env's saved Pega URL (asked once by popup when new), else -PegaHost,
   else the default env (pegaEnv). None known -> exit 3 + an ASK line (ask the user which env / its URL once).
-  RuleList = one rule per line:  Class|RuleName|RuleClass[|RuleSet[|Version]]   (no spaces; * = any class)
-  How the URL is opened (1.1.14):
-    -UrlOnly, then the agent opens the URL with browser_navigate in the Playwright browser (signed in to that
-                   env), so the download uses that session. The built-in browser tools are off in this kit. Then:
-    -WaitOnly      waits for a NEW export zip (newer than -SinceMinutes).
-  1.1.15/1.1.19: watches Downloads, <kit>\.playwright-mcp\, %TEMP%\.playwright-mcp\, and %TEMP%\playwright*\ (shallow); accepts RuleExports[-_]*.zip and GUID/extensionless files whose first bytes are PK; checks
+  RuleList = one rule per line:  Class|RuleName|RuleClass[|RuleSet[|Version]]   (no spaces; exact Applies-To class; * = INVALID ENTRY)
+  How the URL is opened:
+    Default (Antigravity): print the export URL and exit (same as -UrlOnly). The agent opens it with
+                   browser_navigate in the Playwright Edge window (the only signed-in browser), then runs -WaitOnly.
+    -UrlOnly       same as the default: print the URL, do not wait, do not open a browser.
+    -WaitOnly      waits for a NEW export zip (newer than -SinceMinutes) after the agent opened the URL.
+    -OpenDefaultBrowser  Start-Process the URL in the Windows default browser and wait (manual use only; that
+                   browser is usually not signed in, so exports often TIMEOUT).
+  Watches Downloads, <kit>\tmp\downloads (Playwright output/downloads dir), <kit>\.playwright-mcp\, %TEMP%\.playwright-mcp\, and %TEMP%\playwright*\; accepts RuleExports[-_]*.zip and any new file whose first bytes are PK\x03\x04 (GUID / no extension, including in Downloads); skips partial .crdownload/.tmp/.partial/.download; checks
   every -PollSec (config exportPollSec, 2 s, max 10), returns as soon as the zip is complete (same size on two checks and
   opens as a zip), prints a progress line about every 10 s, and stops with EXPORT: TIMEOUT after -NoStartSec (config
   exportNoStartSec, 45 s; 0 = off) when no download has started at all. -TimeoutSec (180) stays the hard limit.
@@ -22,16 +25,17 @@
     -Agent <name> -External  opens it in that agent's external Edge profile (.sessions\<agent>, Open-PegaSession.ps1 -External).
   Playwright may save the download elsewhere: if the tool result names a saved file, or no zip arrives in Downloads, run
   -ZipPath <file> (ask the user where it went when unsure).
-    (default)      Start-Process in your default browser (manual use).
+    (default)      print the URL for Playwright (do not launch the Windows default browser).
   Rules marked 'new' in <item>\architecture\rules-inventory.md are skipped with a warning until the journal shows they were
   created or saved (Log-Change) - there is nothing to export yet. A major-only story version (RS:03-56) fills the ruleset
   name only; the exact version is resolved at code review.
   Result (1.1.14, machine-readable last lines): EXPORT: OK <folder> (exit 0) | EXPORT: NEEDS-SIGNIN env=<env> signin=<url>
   (exit 4: Pega sent its sign-in page) | EXPORT: TIMEOUT env=<env> url=<export URL> (1.1.15, exit 5: no zip - NOT a sign-in;
-  never run -SignIn for it) | EXPORT: NEEDS-URL env=<env> (exit 3). -SignIn opens the env's Pega
-  sign-in page in the default browser (EXPORT: SIGNIN-OPENED); after a sign-in (fill config.json pegaLogin in the Playwright window with Get-ConfigValue.ps1; MFA still needs the user), re-run the same export command.
-  This script never sees, asks for, or stores credentials. It polls Downloads / .playwright-mcp / %TEMP%\playwright* for a NEW
-  RuleExports[-_]*.zip or a PK (zip) blob (Playwright GUID names), normalizes to RuleExports_<stamp>.zip, extracts to
+  never run -SignIn for it) | EXPORT: NEEDS-URL env=<env> (exit 3) | EXPORT: NEEDS-APP (exit 3: fill config.json pegaApp).
+  -SignIn prints the env URL for the Playwright window (use -OpenDefaultBrowser only to Start-Process it). If a Pega login
+  appears, the agent fills config.json pegaLogin with Get-ConfigValue.ps1, then browser_navigate the export URL again.
+  This script never sees, asks for, or stores credentials. It polls Downloads / tmp\downloads / .playwright-mcp / %TEMP%\playwright* for a NEW
+  RuleExports[-_]*.zip or a PK\x03\x04 blob (GUID names, any watched folder), normalizes to RuleExports_<stamp>.zip, extracts to
   work\<ID>\exports\<zipname>\ (-NoItem = work\_shared\exports\), writes _last_export.txt, logs the journal and prints _summary.txt.
   Rules default to work\<ID>\dev\rule-list.txt (written by Pega Dev Lead / Pega Dev at handoff).
   Only hosts on config.allowedHosts (Pega dev/test) are used; anything else is refused.
@@ -53,8 +57,9 @@
   .\tools\Export-Rules.ps1 -WaitOnly -Review -Item B-1234567   # after opening that URL in the Playwright browser
   .\tools\Export-Rules.ps1 -Agent codereview -Review # open in CodeReview's own Edge profile
   .\tools\Export-Rules.ps1 -Env L3 -NoItem -Rules "*|SetCreateStageData|Rule-Obj-Model" -Review   # "export rule X": run this first
-  .\tools\Export-Rules.ps1 -Env L3 -SignIn   # after EXPORT: NEEDS-SIGNIN
-  .\tools\Export-Rules.ps1 -ZipPath C:\Users\me\Downloads\RuleExports_20261103-011759.zip   # just extract an existing zip
+  .\tools\Export-Rules.ps1 -Env L3 -SignIn   # prints the env URL for Playwright after EXPORT: NEEDS-SIGNIN
+  .\tools\Export-Rules.ps1 -OpenDefaultBrowser -Item B-1234567   # manual: open in the Windows default browser and wait
+  .\tools\Export-Rules.ps1 -ZipPath C:\Users\me\Downloads\RuleExports_20261103-011759.zip   # extract an existing zip (or a GUID / extensionless PK file)
 #>
 param(
     [string[]]$Rules,
@@ -73,6 +78,7 @@ param(
     [string]$Agent,
     [switch]$External,
     [switch]$SignIn,
+    [switch]$OpenDefaultBrowser,
     [int]$PollSec = 0,
     [int]$NoStartSec = -1,
     [switch]$Resolve,
@@ -101,10 +107,17 @@ function Get-ExportEnvUrl {
 }
 function Get-ExportRoot { $eu = Get-ExportEnvUrl; if (-not $eu) { return '' }; return (Get-PegaUrlParts $eu).Root }
 function Get-ExportApp {
-    # -App > the app alias in the saved env URL (/app/<alias>/) > config pegaApp
+    # -App > the app alias in the saved env URL (/app/<alias>/) > config pegaApp (placeholders count as unset)
     if ($AppArg) { return $AppArg }
-    $eu = Get-ExportEnvUrl; if ($eu) { $a = (Get-PegaUrlParts $eu).App; if ($a) { return $a } }
-    return [string]$cfg.pegaApp
+    $eu = Get-ExportEnvUrl; if ($eu) { $a = (Get-PegaUrlParts $eu).App; if ($a -and -not (Test-CredPlaceholder $a)) { return $a } }
+    $cfgApp = [string]$cfg.pegaApp
+    if (Test-CredPlaceholder $cfgApp) { return '' }
+    return $cfgApp
+}
+function Out-NeedsApp {
+    Write-Output "EXPORT: NEEDS-APP env=$envLabel"
+    Write-Output 'Fill config.json pegaApp with your Pega application alias (the part after /prweb/app/ in your Dev Studio URL). Exports need it. Then re-run.'
+    exit 3
 }
 $script:ExportUrl = ''
 $envLabel = $(if ($Env) { $Env } elseif ([string]$cfg.pegaEnv) { [string]$cfg.pegaEnv } else { 'default' })
@@ -112,22 +125,30 @@ function Out-Timeout([string]$why, [string]$dirs) {
     # 1.1.15: no zip is NOT proof of a missing sign-in (the user is often signed in; the zip may have gone to another folder,
     #   or the tab shows an error). Only Out-NeedsSignIn (a sign-in page came back) asks for a sign-in.
     Write-Output "EXPORT: TIMEOUT env=$envLabel url=$(if ($script:ExportUrl) { $script:ExportUrl } else { '-' })"
-    Write-Output "No RuleExports zip $why in: $dirs. Do NOT ask the user to sign in and do NOT run -SignIn (that is only for EXPORT: NEEDS-SIGNIN). Look at the export tab (or ask the user in one line what it shows): a saved RuleExports_*.zip elsewhere -> Export-Rules.ps1 -ZipPath <file>; still downloading -> Export-Rules.ps1 -WaitOnly; a Pega sign-in page -> fill config.json pegaLogin in that same window (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values), then re-run the export; 'Resource Requested' / an error page -> report the URL above (config exportUrlForm 'servlet' builds <origin>/prweb/PRServlet?pyActivity=... instead)."
+    Write-Output "No RuleExports zip $why in: $dirs. Do NOT treat TIMEOUT as a missing sign-in. Look at the Playwright tab: a saved zip or a GUID / extensionless file -> Export-Rules.ps1 -ZipPath <file> (PK magic bytes are enough); still downloading -> Export-Rules.ps1 -WaitOnly; a Pega sign-in page -> fill config.json pegaLogin in that window (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values), then browser_navigate the export URL again and run -WaitOnly; 'Resource Requested' / an error page -> report the URL above (or fill config.json pegaApp if the URL used /PRServlet because the app alias was missing)."
     exit 5
 }
 function Out-NeedsSignIn([string]$why) {
     $rt = Get-ExportRoot
     Write-Output "EXPORT: NEEDS-SIGNIN env=$envLabel signin=$(if ($rt) { $rt + '/' } else { '-' })"
-    Write-Output "Pega answered the export with its sign-in page ($why). Sign in in the Playwright window: run .\tools\Get-ConfigValue.ps1 -Path pegaLogin.username and -Path pegaLogin.password, type those values into the form (never echo them), submit, then re-run this same export command. MFA / SSO device prompts still go to the user. (Zip saved somewhere else? -ZipPath <file>.)"
+    Write-Output "Pega answered the export with its sign-in page ($why). In the Playwright window, sign in with config.json pegaLogin (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username and -Path pegaLogin.password; never echo the values), then browser_navigate the export URL again and run .\tools\Export-Rules.ps1 -WaitOnly. MFA / SSO device prompts still go to the user. (Zip saved somewhere else? -ZipPath <file>.)"
     exit 4
 }
 if ($SignIn) {
     $rt = Get-ExportRoot
     if (-not $rt) { Write-Output "EXPORT: NEEDS-URL env=$envLabel"; Write-Output (Get-PegaUrlAsk $Env); exit 3 }
     Assert-NotProd $rt
-    Open-InBrowser ($rt + '/')
-    Write-Output "EXPORT: SIGNIN-OPENED env=$envLabel url=$rt/"
-    Write-Output 'Sign in in that window with config.json pegaLogin (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values). MFA / SSO device prompts still go to the user. Then re-run the export command (the same window keeps the session).'
+    $su = $rt + '/'
+    if ($OpenDefaultBrowser) {
+        Open-InBrowser $su
+        Write-Output "EXPORT: SIGNIN-OPENED env=$envLabel url=$su"
+        Write-Output 'Opened in the Windows default browser (-OpenDefaultBrowser). Prefer the Playwright window: sign in with config.json pegaLogin (Get-ConfigValue.ps1; never echo the values), then re-run the export.'
+        exit 0
+    }
+    Write-Output "EXPORT: SIGNIN-URL env=$envLabel url=$su"
+    Write-Output "Open this URL with browser_navigate in the Playwright window: $su"
+    Write-Output 'If a Pega login appears, sign in with config.json pegaLogin (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values). MFA / SSO device prompts still go to the user. Then browser_navigate the export URL again and run -WaitOnly.'
+    Write-Output $su
     exit 0
 }
 if (-not $NoItem -and -not $Item -and $Agent) { $Item = Get-CurrentItem $Agent }
@@ -158,7 +179,7 @@ function Save-Zip([string]$zip) {
     if (Test-Path -LiteralPath $sum) { Write-Host '--- _summary.txt'; Get-Content -LiteralPath $sum | ForEach-Object { Write-Host $_ } }
     $nf = @(); if (Test-Path -LiteralPath $sum) { $nf = @(Get-Content -LiteralPath $sum | Where-Object { $_ -match 'NOT FOUND' }) }
     if ($nf.Count) {
-        Write-Host "WARNING: $($nf.Count) rule(s) NOT FOUND - check class / rule type / name (try * for class)."
+        Write-Host "WARNING: $($nf.Count) rule(s) NOT FOUND - ExportRuleXMLBatch matches the exact Applies-To class (no inheritance); a wildcard * returns INVALID ENTRY. Find the defining class (Dev Studio search, or a DB lookup on pr4_rule / the rule tables by pyRuleName with the db-query skill) and retry with that class. Example: EBSCreateCase is defined on FedEx-EBS-Work, not on the PackageResearch class."
         Write-Output ("NOT FOUND: $($nf.Count) - NEXT: tools\Export-Rules.ps1 -Resolve" + $(if ($Item) { " -Item $Item" } else { ' -NoItem' }) + $(if ($DbEnv) { " -DbEnv $DbEnv" } elseif ($Env) { " -DbEnv $Env" } else { ' -DbEnv <L1..L6>' }) + ' (read-only DB lookup of the real key, then the export again)')
     }
     $nx = @(Get-ChildItem -LiteralPath $dest -Recurse -File -Filter '*.xml' -ErrorAction SilentlyContinue).Count
@@ -175,13 +196,16 @@ function Save-Zip([string]$zip) {
     }
 }
 
-# 1.1.15/1.1.19: where an export zip can land. Downloads; <kit>\.playwright-mcp and %TEMP%\.playwright-mcp; and
-#   %TEMP%\playwright* (Playwright artifacts, e.g. playwright-artifacts-*). Names: RuleExports_*.zip, RuleExports-*.zip
-#   (hyphen), or a GUID / extensionless file whose first bytes are PK (zip). Save-Zip normalizes to RuleExports_<stamp>.zip.
+# Where an export zip can land: user Downloads; <kit>\tmp\downloads (Playwright downloadsPath/outputDir); <kit>\.playwright-mcp
+#   and %TEMP%\.playwright-mcp; and %TEMP%\playwright*. Names: RuleExports[-_]*.zip, or any new file whose first bytes
+#   are PK\x03\x04 (GUID / no extension). Partial .crdownload/.tmp/.partial/.download are skipped. Save-Zip normalizes
+#   to RuleExports_<stamp>.zip.
 function Get-ExportDirs {
     $d = New-Object System.Collections.Generic.List[string]
     $temp = [System.IO.Path]::GetTempPath().TrimEnd('\', '/')
-    foreach ($x in @($downloads, (Join-Kit '.playwright-mcp'), (Join-Path $temp '.playwright-mcp'))) {
+    $kitDl = Join-Kit 'tmp\downloads'
+    try { [void](Ensure-Dir $kitDl) } catch { }
+    foreach ($x in @($downloads, $kitDl, (Join-Kit '.playwright-mcp'), (Join-Path $temp '.playwright-mcp'))) {
         if ($x -and -not $d.Contains($x) -and (Test-Path -LiteralPath $x)) { $d.Add($x) }
     }
     if (Test-Path -LiteralPath $temp) {
@@ -196,9 +220,9 @@ function Test-ZipMagic([string]$p) {
         $fs = [System.IO.File]::Open($p, 'Open', 'Read', 'ReadWrite')
         try {
             if ($fs.Length -lt 4) { return $false }
-            $b = New-Object byte[] 2
-            $n = $fs.Read($b, 0, 2)
-            return ($n -eq 2 -and $b[0] -eq 0x50 -and $b[1] -eq 0x4B)
+            $b = New-Object byte[] 4
+            $n = $fs.Read($b, 0, 4)
+            return ($n -eq 4 -and $b[0] -eq 0x50 -and $b[1] -eq 0x4B -and $b[2] -eq 0x03 -and $b[3] -eq 0x04)
         } finally { $fs.Dispose() }
     } catch { return $false }
 }
@@ -231,7 +255,7 @@ function Get-ExportCandidateFiles([datetime]$since, $before) {
             if ($f.Name -match '(?i)\.(crdownload|partial|tmp|download)$') { continue }
             $named = ($f.Name -match '(?i)RuleExports[-_].*\.zip$')
             $pk = $false
-            if (-not $named -and $isPw -and $f.Length -ge 22) { $pk = Test-ZipMagic $f.FullName }
+            if (-not $named -and $f.Length -ge 22) { $pk = Test-ZipMagic $f.FullName }
             if ($named -or $pk) { [void]$cands.Add($f) }
         }
     }
@@ -267,10 +291,10 @@ function Get-ExportHtmlKind([string]$p) {
 }
 function Wait-ExportZip([datetime]$since, $before) {
     # Returns the first NEW export zip (newer than $since, not in $before) whose size is stable and that opens as a zip.
-    # Matches RuleExports[-_]*.zip anywhere watched, plus PK blobs under playwright* folders (GUID / no extension).
+    # Matches RuleExports[-_]*.zip or any new PK\x03\x04 file (GUID / no extension) in every watched folder.
     $t0 = Get-Date; $last = @{}; $nextProg = 10
     $sa = $(if ($NoStartSec -gt 0) { [Math]::Min($NoStartSec, $TimeoutSec) } else { 0 })
-    Write-Host ("Watching for RuleExports[-_]*.zip / Playwright PK blobs newer than {0} in {1} - every {2} s, up to {3} s{4} ..." -f $since.ToString('HH:mm:ss'), ((Get-ExportDirs) -join ' ; '), $PollSec, $TimeoutSec, $(if ($sa) { " (stops after $sa s if no download starts)" } else { '' }))
+    Write-Host ("Watching for RuleExports[-_]*.zip / PK\x03\x04 blobs (incl. GUID names) newer than {0} in {1} - every {2} s, up to {3} s{4} ..." -f $since.ToString('HH:mm:ss'), ((Get-ExportDirs) -join ' ; '), $PollSec, $TimeoutSec, $(if ($sa) { " (stops after $sa s if no download starts)" } else { '' }))
     while ($true) {
         $el = ((Get-Date) - $t0).TotalSeconds
         $dirs = Get-ExportDirs
@@ -296,13 +320,22 @@ function Wait-ExportZip([datetime]$since, $before) {
     }
 }
 
-if ($ZipPath) { Save-Zip (Resolve-Path -LiteralPath $ZipPath).ProviderPath; exit 0 }
+if ($ZipPath) {
+    if (-not (Test-Path -LiteralPath $ZipPath)) { Write-Output "EXPORT: NOT-A-ZIP $ZipPath (file not found)."; exit 3 }
+    $zp = (Resolve-Path -LiteralPath $ZipPath).ProviderPath
+    if (-not (Test-ZipMagic $zp)) { Write-Output "EXPORT: NOT-A-ZIP $zp (first bytes are not PK\x03\x04; extension-less GUID downloads are OK if they are zips)."; exit 3 }
+    Save-Zip $zp
+    exit 0
+}
 
-# 1.1.15: -WaitOnly only WAITS for a zip from a URL you already opened. Called together with -Rules / -RulesFile (an agent on
-#   Marshal-PC did), 1.1.14 ignored the rules, opened nothing and waited for a zip that was never requested. With rules the
-#   call now builds the URL, prints it, opens it and waits - the normal one-step export.
-if ($WaitOnly -and ($Rules -or $RulesFile)) {
-    Write-Host 'NOTE: -WaitOnly was given with -Rules/-RulesFile: building the export URL, opening it and waiting (one step). Use -WaitOnly alone only after you opened the URL yourself (-UrlOnly + browser_navigate).'
+# -WaitOnly waits for a zip from a URL already opened in Playwright. With -Rules / -RulesFile and no
+#   -OpenDefaultBrowser, print the URL and exit so the agent can browser_navigate first, then run -WaitOnly alone.
+if ($WaitOnly -and ($Rules -or $RulesFile) -and -not $OpenDefaultBrowser) {
+    Write-Host 'NOTE: -WaitOnly was given with -Rules/-RulesFile: the URL will be printed. Open it with browser_navigate in Playwright, then run -WaitOnly alone.'
+    $WaitOnly = $false
+}
+if ($WaitOnly -and ($Rules -or $RulesFile) -and $OpenDefaultBrowser) {
+    Write-Host 'NOTE: -WaitOnly with -Rules and -OpenDefaultBrowser: building the export URL, opening it in the default browser, and waiting (one step).'
     $WaitOnly = $false
 }
 if ($WaitOnly) {
@@ -440,18 +473,25 @@ $envUrl = Get-ExportEnvUrl
 $root = $(if ($envUrl) { (Get-PegaUrlParts $envUrl).Root } else { '' })
 if (-not $root) { Write-Output "EXPORT: NEEDS-URL env=$envLabel"; Write-Output (Get-PegaUrlAsk $Env); exit 3 }
 $App = Get-ExportApp
+if (-not $App -and [string]$cfg.exportUrlForm -ne 'servlet') { Out-NeedsApp }
 Assert-NotProd $root
 $url = Get-PegaExportUrl $envUrl $App $ruleList ([string]$cfg.exportUrlForm)
 $script:ExportUrl = $url
 Write-Host "Rules ($($clean.Count)):"; foreach ($c in $clean) { Write-Host "  $c" }
 Write-Host "Export URL: $url"
-if ($UrlOnly) { Write-Host 'Open it with browser_navigate in the Playwright browser (signed in to this env). Then: tools\Export-Rules.ps1 -Item <ID> -WaitOnly (or -ZipPath <saved file>)'; Write-Output $url; exit 0 }
+$openHint = 'Open this URL with browser_navigate in the Playwright window (the only signed-in browser). If a Pega login appears, sign in with config.json pegaLogin (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values), then browser_navigate this export URL again. Then: tools\Export-Rules.ps1' + $(if ($Item) { " -Item $Item" } else { ' -NoItem' }) + ' -WaitOnly (or -ZipPath <saved file, including a GUID / extension-less PK download>).'
+if ($UrlOnly -or -not $OpenDefaultBrowser) {
+    Write-Host $openHint
+    Write-Output $url
+    Write-Output ("EXPORT: URL $url")
+    exit 0
+}
 
 $before = Get-ExportBeforeSnapshot
 $t0 = Get-Date
 if ($Agent -and $External) { & (Join-Path $PSScriptRoot 'Open-PegaSession.ps1') -Agent $Agent -Url $url -External | Out-Null; Write-Host "Opened in the external Edge profile of $Agent." }
 else { Open-InBrowser $url }
-Write-Output "Export URL (opened): $url"
+Write-Output "Export URL (opened in the default browser): $url"
 $found = Wait-ExportZip $t0.AddSeconds(-2) $before
 Write-Host "Downloaded: $found"
 Save-Zip $found

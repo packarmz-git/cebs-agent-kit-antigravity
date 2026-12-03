@@ -88,13 +88,14 @@ Add the server (pick one):
 - **Paste:** MCP Servers > Manage MCP Servers > **View raw config**, merge in the content of `playwright/mcp_config.json`, save, refresh.
 - **Script:** `.\tools\Enable-PlaywrightMcp.ps1 -Install` merges the single `playwright` entry into the Antigravity MCP config that exists (a `.bak-<stamp>`
   backup is written first, other servers are kept). `-Write` only writes `playwright\mcp_config.local.json` with absolute profile,
-  download, and `playwright\browser.config.json` paths for you to paste. `-Browser chrome` switches the browser.
+  `tmp\downloads`, and `playwright\browser.config.local.json` paths for you to paste (`downloadsPath` / `outputDir` resolved at
+  `-Install`; the tracked `browser.config.json` is not rewritten). `-Browser chrome` switches the browser.
 - Antigravity starts that server itself. The Edge window launches maximized at the real window size (no fixed viewport) and stays
   usable while it sits behind other windows. If `npx` is not found by Antigravity, use `playwright/mcp_config.windows-cmd.json` (`cmd /c npx ...`).
 
 Test it with `/browser-check` (read-only): the agent opens the saved Pega URL, looks, searches Dev Studio and reports a count.
 The first time an agent needs an environment it asks for that env's Pega URL once and saves it in `local/config.json`.
-Rule exports land in Downloads, `.playwright-mcp\` or the temp folder; `Export-Rules.ps1` finds them.
+Rule exports land in Downloads, `<kit>\tmp\downloads`, `.playwright-mcp\` or the temp folder (GUID / extension-less PK files included); `Export-Rules.ps1` finds them. The default export prints the URL for the Playwright window and does not open the Windows default browser.
 
 ## 5. Local config and tokens
 
@@ -110,6 +111,7 @@ Copy `config.template.json` to `config.json` (the kit never creates it; Setup an
 | Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). You sign in via SSO. |
 | CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | fill `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.<env>`) |
 | Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. The agent uses these to sign in without asking; MFA / SSO device prompts stay yours. |
+| Pega application alias | `config.json` `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL) | fill `config.json`; placeholders count as unset. Exports need it. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
 | Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |

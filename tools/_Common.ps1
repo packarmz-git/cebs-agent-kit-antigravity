@@ -4,6 +4,11 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::S
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 $script:KitRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
+$script:KitCredPath = ''
+$script:KitCredCache = $null
+$script:DecisionKeys = [ordered]@{}
+$script:DecisionRequired = @()
+$script:DbConnectForms = ''
 # Test isolation: Test-Kit sets CEBS_TEST_ROOT to its temp copy; a tool that resolves to any other kit folder refuses to run.
 function ConvertTo-CebsCanonPath([string]$p) {
     # Full path, no trailing slash, 8.3 short segments (3707566~1, RUNNER~1) expanded to their long names. Compare case-insensitively.

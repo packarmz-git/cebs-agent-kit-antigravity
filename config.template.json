@@ -1,5 +1,6 @@
 {
-  "pegaApp": "",
+  "_pegaApp": "Your Pega application alias (the part after /prweb/app/ in the Dev Studio URL). Exports need it. Replace the placeholder; change it if yours differs.",
+  "pegaApp": "<PEGA_APP_ALIAS>",
   "pegaEnv": "L1",
   "environments": {
     "L1": {

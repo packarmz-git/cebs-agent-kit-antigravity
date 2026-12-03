@@ -12,7 +12,9 @@
         "--browser",
         "msedge",
         "--config",
-        "playwright/browser.config.json"
+        "playwright/browser.config.json",
+        "--output-dir",
+        "tmp/downloads"
       ]
     }
   }

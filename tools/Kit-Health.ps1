@@ -71,7 +71,14 @@ function Show-Health {
             if ($cj.PSObject.Properties['kitVersion'] -and [string]$cj.kitVersion -ne $ev) {
                 $hi.Add("note: $cn has a stale kitVersion $($cj.kitVersion) - ignored (the kit version is $ev, from config.example.json); delete that line")
             }
-        } catch { $hp.Add("$cn is not valid JSON - fix it (tools read the defaults meanwhile)") }
+        } catch {
+            $tn = $_.Exception.GetType().Name
+            if ($tn -match 'Json' -or $_.Exception.Message -match '(?i)JSON|cannot be converted') {
+                $hp.Add("$cn is not valid JSON ($tn) - fix the file (a trailing comma is a common cause); do not paste the contents into chat")
+            } else {
+                $hp.Add("$cn could not be read ($tn) - fix the file or permissions; do not paste the contents into chat")
+            }
+        }
     }
     Write-Output ("Kit health (kit {0}):" -f $(if ($ev) { $ev } else { '?' }))
     foreach ($l in $hi) { Write-Output ("  $l") }
@@ -84,7 +91,14 @@ function Show-Config {
         Add-Missing 'config.json is missing. Copy config.template.json to config.json in the kit folder and replace the <CAPS> placeholders with your own values (the kit never creates this file for you).'
     } else {
         try { $null = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json; Add-Ok 'config.json present' }
-        catch { Add-Missing 'config.json is not valid JSON - fix the file (a trailing comma is a common cause), or replace it with a fresh copy of config.template.json' }
+        catch {
+            $tn = $_.Exception.GetType().Name
+            if ($tn -match 'Json' -or $_.Exception.Message -match '(?i)JSON|cannot be converted') {
+                Add-Missing ("config.json is not valid JSON ($tn) - fix the file (a trailing comma is a common cause), or replace it with a fresh copy of config.template.json. Do not paste the contents into chat.")
+            } else {
+                Add-Missing ("config.json could not be read ($tn) - fix the file or permissions. Do not paste the contents into chat.")
+            }
+        }
     }
 
     $userCfg = Get-KitUserConfigFile
@@ -94,11 +108,27 @@ function Show-Config {
             $null = Read-KitCredentials
             Add-Ok ("config.json present (" + (Get-RelKit $userCfg) + ")")
         } catch {
-            Add-Missing ("config.json is not valid JSON (" + (Get-RelKit $userCfg) + ") - fix the file (a trailing comma is a common cause). Do not paste the contents into chat.")
+            $tn = $_.Exception.GetType().Name
+            if ($tn -match 'Json' -or $_.Exception.Message -match '(?i)JSON|cannot be converted') {
+                Add-Missing ("config.json is not valid JSON (" + (Get-RelKit $userCfg) + ", $tn) - fix the file (a trailing comma is a common cause). Do not paste the contents into chat.")
+            } else {
+                Add-Missing ("config.json could not be read (" + (Get-RelKit $userCfg) + ", $tn) - fix the file or permissions. Do not paste the contents into chat.")
+            }
         }
     }
     if ($legacy) {
         Add-Opt ("leftover credentials.json is still present (" + (Get-RelKit $legacy) + ") - tools read it as a fallback; prefer moving those values into config.json")
+    }
+
+    try {
+        $app = [string](Get-KitConfig)['pegaApp']
+        if (Test-CredPlaceholder $app) {
+            Add-Missing 'Pega app alias is not set - fill config.json pegaApp with your Pega application alias (the part after /prweb/app/ in your Dev Studio URL). Exports need it.'
+        } else {
+            Add-Ok 'Pega app alias is set (config.json pegaApp; value not shown)'
+        }
+    } catch {
+        Add-Missing 'Pega app alias is not set - fill config.json pegaApp with your Pega application alias (the part after /prweb/app/ in your Dev Studio URL). Exports need it.'
     }
 
     $pegaOk = $false

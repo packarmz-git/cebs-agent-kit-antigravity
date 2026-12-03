@@ -6,10 +6,12 @@
         "--disable-backgrounding-occluded-windows",
         "--disable-renderer-backgrounding",
         "--disable-background-timer-throttling"
-      ]
+      ],
+      "downloadsPath": "../tmp/downloads"
     },
     "contextOptions": {
       "viewport": null
     }
-  }
+  },
+  "outputDir": "../tmp/downloads"
 }

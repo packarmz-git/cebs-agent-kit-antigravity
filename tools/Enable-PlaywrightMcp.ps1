@@ -8,8 +8,9 @@
   window uses the real window size (no fixed viewport) and stays usable while it sits behind other windows (no focus needed).
   Needs Node.js 18+ (node and npx on PATH).
   -Check     report node/npx, the server entries found in the Antigravity MCP config files, and the kit config (changes nothing)
-  -Write     write playwright\mcp_config.local.json (absolute --user-data-dir, --output-dir, and --config playwright\browser.config.json)
-             and print it, ready to paste into Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config
+  -Write     write playwright\mcp_config.local.json (absolute --user-data-dir, --output-dir tmp\downloads, and --config
+             playwright\browser.config.local.json with absolute downloadsPath/outputDir) and print it, ready to paste
+             into Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config
   -Install   merge the single 'playwright' entry into the Antigravity MCP config file that exists
              (a backup <name>.bak-<stamp> is written first; other servers are kept; leftover playwright-<role> entries are removed). No file found: nothing is changed.
   -Browser   msedge (default) or chrome
@@ -23,10 +24,40 @@ param([switch]$Check, [switch]$Write, [switch]$Install, [ValidateSet('msedge', '
 $Pin = '0.0.84'
 try { $pv = [string](Get-KitConfig)['playwrightMcpVersion']; if ($pv -match '^\d+\.\d+\.\d+([-.][\w.]+)?$') { $Pin = $pv } } catch { }
 $kit = (Get-KitRoot).TrimEnd('\', '/')
-$outDir = Join-Path $kit '.playwright-mcp'
+$outDir = Join-Path $kit 'tmp\downloads'
+
+function Write-BrowserConfigLocal {
+    $dl = $outDir
+    $d = Split-Path $dl -Parent
+    if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+    if (-not (Test-Path -LiteralPath $dl)) { New-Item -ItemType Directory -Path $dl -Force | Out-Null }
+    $esc = $dl.Replace('\', '\\')
+    $json = (@(
+        '{',
+        '  "browser": {',
+        '    "launchOptions": {',
+        '      "args": [',
+        '        "--start-maximized",',
+        '        "--disable-backgrounding-occluded-windows",',
+        '        "--disable-renderer-backgrounding",',
+        '        "--disable-background-timer-throttling"',
+        '      ],',
+        ('      "downloadsPath": "' + $esc + '"'),
+        '    },',
+        '    "contextOptions": {',
+        '      "viewport": null',
+        '    }',
+        '  },',
+        ('  "outputDir": "' + $esc + '"'),
+        '}'
+    ) -join "`n") + "`n"
+    $lp = Join-Path $kit 'playwright\browser.config.local.json'
+    [System.IO.File]::WriteAllText($lp, $json, (New-Object System.Text.UTF8Encoding $false))
+    return $lp
+}
 
 function New-Entry {
-    $cfg = Join-Path $kit 'playwright\browser.config.json'
+    $cfg = Write-BrowserConfigLocal
     $a = @('-y', ('@playwright/mcp@' + $Pin), '--caps=vision', '--snapshot-boxes', '--browser', $Browser, '--user-data-dir', (Join-Path $kit '.sessions\playwright'), '--output-dir', $outDir, '--config', $cfg)
     return [ordered]@{ command = 'npx'; args = $a }
 }
@@ -73,7 +104,7 @@ if ($Write) {
     $o = [ordered]@{ mcpServers = $servers }
     $lp = Join-Kit 'playwright\mcp_config.local.json'
     Save-Json $lp $o
-    Write-Output ("Written: playwright\mcp_config.local.json (browser $Browser, @playwright/mcp@$Pin, profile $kit\.sessions\playwright, config $kit\playwright\browser.config.json).")
+    Write-Output ("Written: playwright\mcp_config.local.json (browser $Browser, @playwright/mcp@$Pin, profile $kit\.sessions\playwright, downloads $outDir, config $kit\playwright\browser.config.local.json).")
     Write-Output 'Paste its content into Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config (merge it with any servers already there), save, refresh.'
     Write-Output ([System.IO.File]::ReadAllText($lp))
     exit 0

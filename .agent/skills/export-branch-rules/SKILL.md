@@ -35,14 +35,15 @@ User says any of: "export branch PP_B2950259", "export all rules in branch B2950
 - `rules\<Class__Name__Type>\after.xml` and `before.xml` (or `NEW.txt` / `MISSING-*.txt`)
 - `rules-after.txt` / `rules-before.txt` - Export-Rules rule-list lines
 - Raw `Export-Rules` batch folders kept alongside
-- **Pointer:** `work\<ID|_shared>\exports\_last_branch_export.txt` holds the newest folder. Read that first; never search the disk. Raw batch zips use the same Downloads / `.playwright-mcp` / `%TEMP%\playwright*` finder as `Export-Rules` (hyphen + GUID PK names OK).
+- **Pointer:** `work\<ID|_shared>\exports\_last_branch_export.txt` holds the newest folder. Read that first; never search the disk. Raw batch zips use the same Downloads / `tmp\downloads` / `.playwright-mcp` / `%TEMP%\playwright*` finder as `Export-Rules` (GUID / extension-less PK names OK).
 
 ## Branch on the script lines
 - `BRANCH: OK ...` - done; open `index.md`.
 - `BRANCH: NOT-FOUND` - wrong id / env; check Dev Studio App Explorer > Branches, or `-ListOnly` after fixing `-DbEnv`.
 - `BRANCH: EMPTY` - ruleset exists but no Rule-* rows visible in `ruleLookupView`.
 - `BRANCH: NEEDS-ENV` - ask L1..L6 once, re-run.
-- `BRANCH: DB-FAIL` / `EXPORT: NEEDS-SIGNIN` / `EXPORT: TIMEOUT` - same handling as the **rule-export** skill (Db-Query setup; `-SignIn` only after NEEDS-SIGNIN).
+- `BRANCH: URL` / `EXPORT: URL` - `browser_navigate` the printed URL in Playwright (sign in with `config.json` `pegaLogin` via Get-ConfigValue if a login page appears, then navigate the export URL again). Then re-run the printed `Export-BranchRules.ps1 ... -WaitOnly` command (do not call `Export-Rules -WaitOnly` yourself; the branch script waits and continues the next batch, which may print another URL). Do not launch the Windows default browser (no `-OpenDefaultBrowser` unless the user asked for it).
+- `EXPORT: NEEDS-SIGNIN` / `EXPORT: TIMEOUT` / `EXPORT: NEEDS-APP` / `BRANCH: DB-FAIL` - same handling as the **rule-export** skill (TIMEOUT is not a missing sign-in; NEEDS-APP means fill `config.json` `pegaApp`).
 
 ## Reuses
 - `.\tools\Db-Query.ps1` (list branch rules / base versions on `config.ruleLookupView`, default `pr4_rule_vw`)

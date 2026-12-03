@@ -2,6 +2,7 @@
   "kitVersion": "1.1.23",
   "_readme": "Kit defaults, read automatically; do not copy or edit. Your own settings go in config.json, which you copy from config.template.json yourself (the kit never creates it). config.json is gitignored and is not repo content: each user keeps their own. Load order: config.example.json (kit defaults) < config.json < local\\config.json. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login is config.json pegaLogin.username / pegaLogin.password; the VersionOne token is config.json versionOne.token.",
 
+  "_pegaApp": "Leave empty here (not a kit default). Each user fills config.json pegaApp with their Pega application alias (the part after /prweb/app/ in the Dev Studio URL). Exports need it.",
   "pegaApp": "",
   "pegaHost": "",
   "devStudioUrl": "",

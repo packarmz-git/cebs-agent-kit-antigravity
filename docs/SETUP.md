@@ -73,6 +73,7 @@ Then open `config.json` (your own copy of `config.template.json`) and fill in an
 `config.json` is not repo content. Each user keeps their own (gitignored). Copy `config.template.json` to `config.json` yourself; the kit never creates it. `Setup-Workspace.ps1` and `Kit-Health.ps1 -Config` only tell you when it is missing. Because `config.json` is gitignored, `git pull` and the daily update never overwrite it. Replace each `<CAPS>` placeholder with your own value; any placeholder you leave is treated as not set. The tracked example already has the known non-secret defaults (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Open `config.json` and fill only the empty secrets:
 
 - Pega login: `pegaLogin.username` and `pegaLogin.password`
+- Pega application alias: `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL). Exports need it. The template placeholder is `<PEGA_APP_ALIAS>`.
 - VersionOne personal access token: `versionOne.token` (create it in V1 > avatar > Applications)
 - Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Override `connect` or `user` only if yours differ. Add a Pega URL under `environments.<env>.pegaUrl` when you have one (L2-L6 are not in the kit defaults).
 - Dynatrace platform token (`dynatrace.platformToken`)
@@ -103,6 +104,8 @@ A leftover `credentials.json` from an earlier kit is still read as a fallback; m
 ## 5. Playwright browser
 
 Antigravity's built-in browser may be disabled, so this kit uses its **own local Playwright MCP server** to drive Microsoft Edge. Antigravity starts that server itself; the agent just calls a browser tool and the Edge window opens, maximized, at the real window size. The window stays usable while it sits behind your other windows (no focus needed except for an MFA or SSO device prompt). The agent signs in to Pega with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`) without asking; you only complete MFA or SSO steps that need your device.
+
+`-Install` writes a gitignored `playwright\browser.config.local.json` with absolute `downloadsPath` / `outputDir` under `<kit>\tmp\downloads` (the tracked `browser.config.json` is not rewritten). Re-run `-Install` after a kit update and refresh MCP servers so downloads go there.
 
 From the kit folder (`cebs-agent-kit-antigravity`):
 

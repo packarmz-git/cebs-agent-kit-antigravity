@@ -207,6 +207,6 @@ Deleting rules or data, branch merges, enabling job schedulers or queue processo
 Save to `<item>/screenshots/<yyyyMMdd-HHmm>-<what>.png` (`browser_take_screenshot`, or `page.screenshot({ path })` in browser_run_code_unsafe) and cite the path in results.md. No customer personal data in screenshots kept outside the work folder.
 
 ## Rule export through the browser
-1. `.\tools\Export-Rules.ps1 -Env <L?> -Item <ID> -UrlOnly` (rules from `<item>/dev/rule-list.txt`).
-2. `browser_navigate` to that URL in your `playwright` window; the zip downloads (if `-WaitOnly` does not find it, ask the user where Edge saved it and use `-ZipPath <zip>`).
+1. `.\tools\Export-Rules.ps1 -Env <L?> -Item <ID>` (rules from `<item>/dev/rule-list.txt`) - it prints `EXPORT: URL` and does not open the Windows default browser.
+2. `browser_navigate` that URL in your `playwright` window. If a Pega login appears, sign in with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`; never echo the values) and navigate the export URL again. Downloads may be GUID / extension-less PK files under Downloads or `tmp\downloads`; use `-ZipPath` if needed.
 3. `.\tools\Export-Rules.ps1 -Item <ID> -WaitOnly -Review` -> extracted to `<item>/exports/`, journal entry, review report.
