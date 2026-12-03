@@ -41,9 +41,9 @@ If the user gives a different space or workspace, use that. Do not invent IDs. T
 
 ## Sign-in / SSO (the user's)
 
-Never type a username, password, SSO or 2FA code, and never read `config.json` or any secret file into the chat.
+Octane has no password in `config.json`. Do not invent a login. If a username/password form appears and those values are not in `config.json`, wait for the user. Never type an SSO or 2FA code. Never echo a credential in chat replies, logs, `GEMINI.md` or any file.
 
-If the Edge window shows a sign-in or SSO page: say "Sign in to Octane in the playwright Edge window - I will wait", then `browser_wait_for` (the sign-in text gone, 30 s) up to 6 times and carry on. Still there: ask again and wait for "continue". Never end a task as BLOCKED for a sign-in.
+If the Edge window shows an SSO or MFA page (or a login that is not in `config.json`): say "Complete the Octane sign-in or MFA in the playwright Edge window - I will wait", then `browser_wait_for` (the sign-in text gone, 30 s) up to 6 times and carry on. Still there: ask again and wait for "continue". Never end a task as BLOCKED for a sign-in.
 
 ## See-and-click loop
 

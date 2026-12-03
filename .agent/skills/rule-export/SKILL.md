@@ -23,7 +23,7 @@ This skill is self-contained. In a new conversation, read this file, then the to
  run `.\tools\Export-Rules.ps1 -Env <env> -SignIn`, wait for the user's "signed in / continue", then re-run the same export at once.
  - `EXPORT: TIMEOUT env=<env> url=<export URL>` (exit 5, 1.1.15) - NOT a sign-in: never say "needs a sign-in" and never
  run `-SignIn` for it. Check the export tab (or ask in one line what it shows): zip saved elsewhere -> `-ZipPath <file>`;
- still downloading -> `-WaitOnly`; a Pega sign-in page -> the user signs in in that same window, re-run; an error page
+ still downloading -> `-WaitOnly`; a Pega sign-in page -> fill `config.json` `pegaLogin` in that same window (`.\tools\Get-ConfigValue.ps1`), then re-run; an error page
  ("Resource Requested ...") -> report the printed URL (config `exportUrlForm: "servlet"` is the fallback form).
  - Run `-SignIn` ONLY after `EXPORT: NEEDS-SIGNIN` (the script saw Pega's sign-in page come back instead of the zip).
  - `EXPORT: NEEDS-URL env=<env>` (exit 3) - ask the user that env's Pega URL once (`Memory.ps1 Pega-Url`), re-run.

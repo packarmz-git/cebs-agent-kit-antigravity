@@ -13,7 +13,7 @@
   (no desktop / cancelled: exit 3 + an ASK line - the agent asks you in chat, then tools\Memory.ps1 Pega-Url -Env <L?> -Url ..).
   No -Env = the default env (pegaEnv). No host is hardcoded in the kit.
   Production hosts (config.prodHostPatterns) and hosts outside the allowlist are refused in every mode.
-  The kit never sees, asks for, or stores credentials.
+  This script prints the URL only; it never asks for or stores credentials. The agent signs in in Playwright with config.json pegaLogin (Get-ConfigValue.ps1) when a sign-in page appears.
 .EXAMPLE
   .\tools\Open-PegaSession.ps1
   .\tools\Open-PegaSession.ps1 -Url portal

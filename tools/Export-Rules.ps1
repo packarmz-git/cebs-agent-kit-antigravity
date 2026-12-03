@@ -29,7 +29,7 @@
   Result (1.1.14, machine-readable last lines): EXPORT: OK <folder> (exit 0) | EXPORT: NEEDS-SIGNIN env=<env> signin=<url>
   (exit 4: Pega sent its sign-in page) | EXPORT: TIMEOUT env=<env> url=<export URL> (1.1.15, exit 5: no zip - NOT a sign-in;
   never run -SignIn for it) | EXPORT: NEEDS-URL env=<env> (exit 3). -SignIn opens the env's Pega
-  sign-in page in the default browser (EXPORT: SIGNIN-OPENED); after the user signs in, re-run the same export command.
+  sign-in page in the default browser (EXPORT: SIGNIN-OPENED); after a sign-in (fill config.json pegaLogin in the Playwright window with Get-ConfigValue.ps1; MFA still needs the user), re-run the same export command.
   This script never sees, asks for, or stores credentials. It polls Downloads / .playwright-mcp / %TEMP%\playwright* for a NEW
   RuleExports[-_]*.zip or a PK (zip) blob (Playwright GUID names), normalizes to RuleExports_<stamp>.zip, extracts to
   work\<ID>\exports\<zipname>\ (-NoItem = work\_shared\exports\), writes _last_export.txt, logs the journal and prints _summary.txt.
@@ -112,13 +112,13 @@ function Out-Timeout([string]$why, [string]$dirs) {
     # 1.1.15: no zip is NOT proof of a missing sign-in (the user is often signed in; the zip may have gone to another folder,
     #   or the tab shows an error). Only Out-NeedsSignIn (a sign-in page came back) asks for a sign-in.
     Write-Output "EXPORT: TIMEOUT env=$envLabel url=$(if ($script:ExportUrl) { $script:ExportUrl } else { '-' })"
-    Write-Output "No RuleExports zip $why in: $dirs. Do NOT ask the user to sign in and do NOT run -SignIn (that is only for EXPORT: NEEDS-SIGNIN). Look at the export tab (or ask the user in one line what it shows): a saved RuleExports_*.zip elsewhere -> Export-Rules.ps1 -ZipPath <file>; still downloading -> Export-Rules.ps1 -WaitOnly; a Pega sign-in page -> sign in in that same window, then re-run the export; 'Resource Requested' / an error page -> report the URL above (config exportUrlForm 'servlet' builds <origin>/prweb/PRServlet?pyActivity=... instead)."
+    Write-Output "No RuleExports zip $why in: $dirs. Do NOT ask the user to sign in and do NOT run -SignIn (that is only for EXPORT: NEEDS-SIGNIN). Look at the export tab (or ask the user in one line what it shows): a saved RuleExports_*.zip elsewhere -> Export-Rules.ps1 -ZipPath <file>; still downloading -> Export-Rules.ps1 -WaitOnly; a Pega sign-in page -> fill config.json pegaLogin in that same window (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values), then re-run the export; 'Resource Requested' / an error page -> report the URL above (config exportUrlForm 'servlet' builds <origin>/prweb/PRServlet?pyActivity=... instead)."
     exit 5
 }
 function Out-NeedsSignIn([string]$why) {
     $rt = Get-ExportRoot
     Write-Output "EXPORT: NEEDS-SIGNIN env=$envLabel signin=$(if ($rt) { $rt + '/' } else { '-' })"
-    Write-Output "Pega answered the export with its sign-in page ($why). Say in one line: 'Export needs a Pega sign-in, opening the browser for you', run Export-Rules.ps1 -Env $envLabel -SignIn, wait for the user to sign in, then re-run this same export command at once. Do not browse Pega. (Zip saved somewhere else? -ZipPath <file>.)"
+    Write-Output "Pega answered the export with its sign-in page ($why). Sign in in the Playwright window: run .\tools\Get-ConfigValue.ps1 -Path pegaLogin.username and -Path pegaLogin.password, type those values into the form (never echo them), submit, then re-run this same export command. MFA / SSO device prompts still go to the user. (Zip saved somewhere else? -ZipPath <file>.)"
     exit 4
 }
 if ($SignIn) {
@@ -127,7 +127,7 @@ if ($SignIn) {
     Assert-NotProd $rt
     Open-InBrowser ($rt + '/')
     Write-Output "EXPORT: SIGNIN-OPENED env=$envLabel url=$rt/"
-    Write-Output 'Ask the user to sign in in that browser window and say continue; then re-run the export command (the same window keeps the session).'
+    Write-Output 'Sign in in that window with config.json pegaLogin (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values). MFA / SSO device prompts still go to the user. Then re-run the export command (the same window keeps the session).'
     exit 0
 }
 if (-not $NoItem -and -not $Item -and $Agent) { $Item = Get-CurrentItem $Agent }

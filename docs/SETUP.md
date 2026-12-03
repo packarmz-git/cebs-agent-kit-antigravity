@@ -102,7 +102,7 @@ A leftover `credentials.json` from an earlier kit is still read as a fallback; m
 
 ## 5. Playwright browser
 
-Antigravity's built-in browser may be disabled, so this kit uses its **own local Playwright MCP server** to drive Microsoft Edge. Antigravity starts that server itself; the agent just calls a browser tool and the Edge window opens, maximized, at the real window size. The window stays usable while it sits behind your other windows (no focus needed except when you sign in). You sign in to Pega there yourself; the agents never type credentials.
+Antigravity's built-in browser may be disabled, so this kit uses its **own local Playwright MCP server** to drive Microsoft Edge. Antigravity starts that server itself; the agent just calls a browser tool and the Edge window opens, maximized, at the real window size. The window stays usable while it sits behind your other windows (no focus needed except for an MFA or SSO device prompt). The agent signs in to Pega with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`) without asking; you only complete MFA or SSO steps that need your device.
 
 From the kit folder (`cebs-agent-kit-antigravity`):
 
@@ -120,7 +120,7 @@ To test, start a new conversation and send this prompt:
 open L1 Dev Studio in the browser and take a snapshot
 ```
 
-The first time, the agent may ask for the L1 Pega URL (it saves the answer). If Edge shows a sign-in page, sign in yourself and tell the agent to continue.
+The first time, the agent may ask for the L1 Pega URL (it saves the answer). If Edge shows a Pega username/password page, the agent signs in with `config.json` `pegaLogin`. Complete any MFA or SSO prompt yourself and tell the agent to continue.
 
 ## 6. Personal memory (`GEMINI.md`)
 
@@ -142,7 +142,7 @@ In Antigravity: **File > Open Folder** and choose the `cebs-agent-kit-antigravit
 
 Start a **new conversation** and describe the task (for example: "Take story B-1234567 through intake"). There are no role or persona files; Antigravity's built-in agent uses the skills and the knowledge base. Type `/` in the conversation to list workflows (`/run-story`, `/update-kit`, and others).
 
-The always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md` make a brand-new chat fully capable without prior conversation memory. The agent runs `.\tools\Kit-Health.ps1 -Config` at the start of a conversation and asks you to finish any `MISSING` items (it never invents or types credentials). Work can continue in the same chat (context accumulates there). Open a new chat when you want a clean side task.
+The always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md` make a brand-new chat fully capable without prior conversation memory. The agent runs `.\tools\Kit-Health.ps1 -Config` at the start of a conversation and asks you to finish any `MISSING` items (it never invents credentials). It has standing permission to use any value already in `config.json`, including to sign in to Pega, and must never echo those values in the chat. Work can continue in the same chat (context accumulates there). Open a new chat when you want a clean side task.
 
 
 ## 8. Updating

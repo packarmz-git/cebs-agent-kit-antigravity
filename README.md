@@ -72,8 +72,8 @@ personal tokens (section 5), and a role (section 6). Optional personal notes: co
 ## 4. Playwright MCP server
 
 The agents browse Pega Dev Studio and the CEBS portal through the Playwright MCP server named `playwright`
-(`@playwright/mcp` 0.0.84 via `npx`, Edge, vision + snapshot-boxes). It opens its own Edge window; **you sign in to Pega
-there yourself** (the agents never type credentials) and the agent waits.
+(`@playwright/mcp` 0.0.84 via `npx`, Edge, vision + snapshot-boxes). It opens its own Edge window. The agent signs in with `config.json` `pegaLogin`
+(`.\tools\Get-ConfigValue.ps1`) when a sign-in page appears; you only handle MFA / SSO device prompts.
 
 Check what is ready:
 
@@ -109,7 +109,7 @@ Copy `config.template.json` to `config.json` (the kit never creates it; Setup an
 | V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | fill `config.json` `versionOne.token` (V1 > avatar > Applications) |
 | Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). You sign in via SSO. |
 | CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | fill `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.<env>`) |
-| Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
+| Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. The agent uses these to sign in without asking; MFA / SSO device prompts stay yours. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
 | Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |

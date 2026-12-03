@@ -110,7 +110,7 @@ function Show-Config {
             Add-Ok 'Pega login present (config.json pegaLogin; value not shown)'
             $pegaOk = $true
         } else {
-            Add-Missing 'Pega login is not set - fill config.json pegaLogin.username and pegaLogin.password. Never type the password into chat'
+            Add-Missing 'Pega login is not set - fill config.json pegaLogin.username and pegaLogin.password. Do not paste the password into chat'
         }
     } catch {
         Add-Missing 'Pega login is not set - fill config.json pegaLogin.username and pegaLogin.password'
@@ -163,7 +163,7 @@ function Show-Config {
     if (-not $v1ok) {
         $v1 = $null; try { $v1 = Get-UserSecret 'V1_TOKEN' } catch { }
         if ($v1) { Add-Ok 'VersionOne token present (config.json versionOne.token; value not shown)' }
-        else { Add-Missing 'VersionOne token is not set - fill config.json versionOne.token (V1 > avatar > Applications). Never type the token into chat' }
+        else { Add-Missing 'VersionOne token is not set - fill config.json versionOne.token (V1 > avatar > Applications). Do not paste the token into chat' }
     }
 
     Add-Ok 'Octane is UI-driven (Playwright skill octane-browser); no API key is required'
@@ -186,7 +186,7 @@ function Show-Config {
     foreach ($l in $miss) { Write-Output ("  MISSING: $l") }
     if ($miss.Count) {
         Write-Output 'SETUP: INCOMPLETE'
-        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); fill the named fields in config.json; .\tools\Enable-PlaywrightMcp.ps1 -Install and refresh MCP servers. Never invent, guess, or type credentials, and never read config.json or local\secrets\ into the chat.'
+        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); fill the named fields in config.json; .\tools\Enable-PlaywrightMcp.ps1 -Install and refresh MCP servers. The agent has standing permission to use any value already set in config.json (Get-ConfigValue.ps1) without asking, including to sign in to Pega. Never invent or guess values, and never echo a credential in the chat.'
     } else {
         Write-Output 'SETUP: OK'
     }

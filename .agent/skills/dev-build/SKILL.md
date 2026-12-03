@@ -44,7 +44,7 @@ You do everything a standard Pega developer does **without asking per action**: 
 - Finish a task: `.\tools\Memory.ps1 Set-Task -Story <ID> -TaskId Tn -Status done` (releases locks) -> immediately `Claim-Task` the next one. Never sit idle while a task is claimable.
 - New logic goes behind the toggle from spec.md.
 - After each save: re-open the rule and read back status, ruleset version and checkout; journal what you saw.
-- Session expired mid-edit: after the user signs in again, re-open the rule and check its checkout before continuing.
+- Session expired mid-edit: sign in again with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`; MFA still goes to the user), then re-open the rule and check its checkout before continuing.
 - **Dry run**: no Save / check-in; write the exact change to `<item>/dev/dryrun-<task>.md` (rule, field, old -> new) and Log-Change with `-Action plan`.
 
 ### Done when (your share of stage `build`)

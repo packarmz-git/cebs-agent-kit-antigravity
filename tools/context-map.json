@@ -11,7 +11,8 @@
       "workflows": [],
       "tools": [
         "Kit-Health.ps1",
-        "Enable-PlaywrightMcp.ps1"
+        "Enable-PlaywrightMcp.ps1",
+        "Get-ConfigValue.ps1"
       ],
       "kb": [
         "21"
@@ -41,7 +42,8 @@
       "workflows": [],
       "tools": [
         "Kit-Health.ps1",
-        "Db-Query.ps1"
+        "Db-Query.ps1",
+        "Get-ConfigValue.ps1"
       ],
       "kb": [
         "22",
@@ -143,7 +145,8 @@
         "Memory.ps1",
         "Pipeline.ps1",
         "Export-Rules.ps1",
-        "Open-PegaSession.ps1"
+        "Open-PegaSession.ps1",
+        "Get-ConfigValue.ps1"
       ],
       "kb": [
         "01",
@@ -172,7 +175,8 @@
       "tools": [
         "Export-Rules.ps1",
         "Export-BranchRules.ps1",
-        "Review-RuleExport.ps1"
+        "Review-RuleExport.ps1",
+        "Get-ConfigValue.ps1"
       ],
       "kb": [
         "01",
@@ -322,7 +326,8 @@
       ],
       "tools": [
         "Enable-PlaywrightMcp.ps1",
-        "Open-PegaSession.ps1"
+        "Open-PegaSession.ps1",
+        "Get-ConfigValue.ps1"
       ],
       "kb": [
         "07",
@@ -336,7 +341,8 @@
       ],
       "workflows": [],
       "tools": [
-        "Kit-Health.ps1"
+        "Kit-Health.ps1",
+        "Get-ConfigValue.ps1"
       ],
       "kb": [
         "21"

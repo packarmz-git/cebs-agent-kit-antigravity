@@ -4,7 +4,7 @@
   kit's absolute profile and download folders, and optionally merges it into your Antigravity MCP config.
 .DESCRIPTION
   The agents browse Pega (Dev Studio, the CEBS portal) through the Playwright MCP server named 'playwright'. It opens its own
-  Edge window maximized, with a persistent profile, so you sign in to Pega once there (again when the session expires). The
+  Edge window maximized, with a persistent profile. The agent signs in with config.json pegaLogin when a sign-in page appears (MFA still needs you). The
   window uses the real window size (no fixed viewport) and stays usable while it sits behind other windows (no focus needed).
   Needs Node.js 18+ (node and npx on PATH).
   -Check     report node/npx, the server entries found in the Antigravity MCP config files, and the kit config (changes nothing)

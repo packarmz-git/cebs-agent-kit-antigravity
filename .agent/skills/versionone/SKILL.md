@@ -38,7 +38,7 @@ Module use: `Import-Module .\tools\V1.psm1` -> Get-V1Item, Get-V1Sprint, Find-V1
 3. Windows SSO (`-UseDefaultCredentials`) is tried automatically last.
 
 ## 3. Token onboarding (personal token - never shared, never in chat)
-If there's no token, ask the user to fill `config.json` `versionOne.token`. The user creates the token in V1 -> avatar -> **Applications** -> Personal Access Token and pastes it into that field. Never ask for a token in chat, and never type it.
+If there's no token, ask the user to fill `config.json` `versionOne.token`. The user creates the token in V1 -> avatar -> **Applications** -> Personal Access Token and pastes it into that field. Never ask for a token in chat, and never echo it. Tools (and `.\tools\Get-ConfigValue.ps1` if a value must be typed) may use the saved token without asking again.
 
 ## 3b. Team scope (per person, `local\user.json`)
 - `.\tools\V1.ps1 Get-UserSettings` - saved team / scope (or "not set").
