@@ -2,15 +2,15 @@
   "kitVersion": "1.1.23",
   "_readme": "Copy this file to config.json in the kit folder (Setup-Workspace.ps1 does that if it is missing). config.json is gitignored and is not repo content: each user keeps their own. Load order: config.example.json (kit defaults) < config.json < local\\config.json. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login can also be saved encrypted with .\\tools\\Set-Credentials.ps1; the VersionOne token is entered there (DPAPI in local\\secrets\\v1.json). versionOne.token and pegaLogin in the file are also accepted.",
 
-  "pegaApp": "EBSPegaPioneersFuture",
+  "pegaApp": "",
   "pegaHost": "",
   "devStudioUrl": "",
   "pegaPortalUrl": "",
   "pegaEnv": "L1",
-  "_environments": "Per-env Pega Dev Studio URL, API base/token URL, and Oracle connection. Tools use these even when a field is omitted in your config.json (kit defaults below). L1 Pega URL is from KB-01 (host u1144489.test.cloud.fedex.com:23212, as of 2026-10-09) plus pegaApp. L3/L4/L6 API URLs are from the CEBS ICD OpenAPI servers list (never Production). Other Pega URLs are not in the kit: add them here (or Memory.ps1 Pega-Url still saves one in local\\config.json pegaUrls). Oracle connect/user for L1/L3/L4/L6 are kit defaults; fill only password. L2 and L5 are included as empty slots.",
+  "_environments": "Per-env Pega Dev Studio URL, API base/token URL, and Oracle connection. Tools use these even when a field is omitted in your config.json (kit defaults below). L1 Pega URL is from KB-01 (host u1144489.test.cloud.fedex.com:23212, as of 2026-10-09) (base /prweb/ only; app alias differs per user, so it is left out). L3/L4/L6 API URLs are from the CEBS ICD OpenAPI servers list (never Production). Other Pega URLs are not in the kit: add them here (or Memory.ps1 Pega-Url still saves one in local\\config.json pegaUrls). Oracle connect/user for L1/L3/L4/L6 are kit defaults; fill only password. L2 and L5 are included as empty slots.",
   "environments": {
     "L1": {
-      "pegaUrl": "https://u1144489.test.cloud.fedex.com:23212/prweb/app/EBSPegaPioneersFuture/",
+      "pegaUrl": "https://u1144489.test.cloud.fedex.com:23212/prweb/",
       "api": { "baseUrl": "", "tokenUrl": "", "apim": false, "tokenRequest": "form", "tokenScope": "" },
       "db": { "connect": "jdbc:oracle:thin:@ldap://eusoud.prod.fedex.com/CEBS_SB_56_S1,cn=OracleContext", "user": "CASEEBS_DEV_RO_APP", "password": "" }
     },
@@ -41,7 +41,7 @@
     }
   },
   "pegaUrls": {
-    "L1": "https://u1144489.test.cloud.fedex.com:23212/prweb/app/EBSPegaPioneersFuture/"
+    "L1": "https://u1144489.test.cloud.fedex.com:23212/prweb/"
   },
 
   "_pegaLogin": "Primary place for the Pega username and password is your local config.json (this example leaves them empty). .\\tools\\Set-Credentials.ps1 can also store them encrypted (DPAPI, local\\secrets\\pega.json). Tools read the file first, then the encrypted store.",

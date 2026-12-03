@@ -39,7 +39,7 @@ switch ($Url.ToLower()) {
     'devstudio' { $Url = $(if ($Env) { Resolve-PegaEnvUrl $Env } else { [string]$cfg.devStudioUrl }) }
     'portal' { $Url = $(if ($Env) { Resolve-PegaEnvUrl $Env } else { [string]$cfg.pegaPortalUrl }) }
 }
-if (-not $Url -and -not $Env -and [string]$cfg.pegaHost) { $Url = 'https://' + [string]$cfg.pegaHost + '/prweb/app/' + [string]$cfg.pegaApp + '/' }
+if (-not $Url -and -not $Env -and [string]$cfg.pegaHost) { $Url = 'https://' + [string]$cfg.pegaHost + '/prweb/' + $(if ([string]$cfg.pegaApp) { 'app/' + [string]$cfg.pegaApp + '/' } else { '' }) }
 if (-not $Url) { $Url = Resolve-PegaEnvUrl $Env }
 if (-not $Url) { Write-Output (Get-PegaUrlAsk $Env); exit 3 }
 Assert-NotProd $Url

@@ -51,7 +51,7 @@ function Get-KitConfig {
     # config.json overrides config.example.json; missing keys get defaults.
     $cfg = [ordered]@{
         pegaHost       = ''
-        pegaApp        = 'EBSPegaPioneersFuture'
+        pegaApp        = ''
         downloadsDir   = ''
         memoryRoot     = 'memory'
         workRoot       = 'work'
