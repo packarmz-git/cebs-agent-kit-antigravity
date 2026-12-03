@@ -922,17 +922,23 @@ $((@($v1Links | ForEach-Object { "- $_" })) -join "`n")
         if ($Url -and -not $Env) { throw 'Pega-Url -Url needs -Env L1..L6.' }
         if ($Env) {
             $u = ''
-            if ($Url) { try { $u = Set-PegaEnvUrl $Env $Url -MakeDefault:$MakeDefault } catch { [Console]::Error.WriteLine('[Pega-Url] ' + $_.Exception.Message); exit 2 }; Write-Output "[Pega-Url] $Env saved in local\config.json (host allowed; reused from now on)."; Write-Output $u; break }
+            if ($Url) { try { $u = Set-PegaEnvUrl $Env $Url -MakeDefault:$MakeDefault } catch { [Console]::Error.WriteLine('[Pega-Url] ' + $_.Exception.Message); exit 2 }; Write-Output "[Pega-Url] $Env saved in local\config.json (host allowed; reused from now on)."; Write-Output $u; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] bot login uses the non-LDAP /prweb/ form:"; Write-Output $bot }; break }
             $u = Get-PegaEnvUrl $Env
-            if ($u -and -not $Set) { if ($MakeDefault) { [void](Set-PegaEnvUrl $Env $u -MakeDefault); Write-Output "[Pega-Url] $Env is now the default environment." }; Write-Output $u; break }
+            if ($u -and -not $Set) { if ($MakeDefault) { [void](Set-PegaEnvUrl $Env $u -MakeDefault); Write-Output "[Pega-Url] $Env is now the default environment." }; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] $Env bot URL (non-LDAP /prweb/ form, rewritten from /PRWebLDAP1/):"; Write-Output $bot } else { Write-Output $u }; break }
             $a = $null; if (-not $NoPopup) { $a = Read-PegaUrlDialog $Env $u }
             if (-not $a) { Write-Output (Get-PegaUrlAsk $Env); exit 3 }
             try { $u = Set-PegaEnvUrl $Env $a -MakeDefault:$MakeDefault } catch { [Console]::Error.WriteLine('[Pega-Url] ' + $_.Exception.Message); exit 2 }
-            Write-Output "[Pega-Url] $Env saved in local\config.json (host allowed; reused from now on)."; Write-Output $u; break
+            Write-Output "[Pega-Url] $Env saved in local\config.json (host allowed; reused from now on)."; Write-Output $u; $bot = Convert-ToPegaNonLdapUrl $u; if ($bot -cne $u) { Write-Output "[Pega-Url] bot login uses the non-LDAP /prweb/ form:"; Write-Output $bot }; break
         }
         $c = Get-KitConfig
         if (-not $c.pegaUrls -or -not @($c.pegaUrls.PSObject.Properties).Count) { Write-Output (Get-PegaUrlAsk ''); exit 3 }
-        foreach ($pp in @($c.pegaUrls.PSObject.Properties | Sort-Object Name)) { Write-Output ("  {0}  {1}{2}" -f $pp.Name, $pp.Value, $(if ($pp.Name -eq $c.pegaEnv) { '  (default)' } else { '' })) }
+        foreach ($pp in @($c.pegaUrls.PSObject.Properties | Sort-Object Name)) {
+            $stored = [string]$pp.Value
+            $bot = Convert-ToPegaNonLdapUrl $stored
+            $note = $(if ($pp.Name -eq $c.pegaEnv) { '  (default)' } else { '' })
+            if ($bot -cne $stored) { $note += '  (bot: ' + $bot + ')' }
+            Write-Output ("  {0}  {1}{2}" -f $pp.Name, $stored, $note)
+        }
         Write-Output "  Not listed = not asked yet: tools\Memory.ps1 Pega-Url -Env <L?> asks once."
     }
     'Gotcha' {

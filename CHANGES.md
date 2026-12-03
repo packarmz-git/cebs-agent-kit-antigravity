@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.31
+# CEBS Agent Kit - Antigravity package 1.1.32
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.32
+
+- Pega bot login uses the non-LDAP `/prweb/` form with `config.json` `pegaLogin` (`xxxxx_Bot`). The LDAP form (`.../prweb/PRWebLDAP1/`) is also accepted; if a saved URL contains `/PRWebLDAP1/`, tools rewrite it to `/prweb/` before opening (`Convert-ToPegaNonLdapUrl` in `Open-PegaSession.ps1` and `Memory.ps1 Pega-Url`). Use LDAP only if genuinely needed, then hand the window to the user (same stop-and-wait as Dynatrace / Octane). Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so the single `pegaLogin` works everywhere; if you keep per-environment logins, use that same shared password in each. Documented in `pega-portal-browser`, orientation, team memory, SETUP, README, and config comments.
 
 ## 1.1.31
 

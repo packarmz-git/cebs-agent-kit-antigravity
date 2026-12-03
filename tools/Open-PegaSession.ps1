@@ -6,14 +6,16 @@
     1. Once: the playwright server in Antigravity's MCP settings (see README: Playwright MCP; tools\Enable-PlaywrightMcp.ps1 -Check).
     2. The agent opens the URL with browser_navigate (the server starts with Antigravity; if the browser tools are missing,
        refresh the server in the MCP settings).
-    3. Sign in yourself in that Edge window (SSO / 2FA are yours - the agent waits).
+    3. The agent signs in with config.json pegaLogin (the xxxxx_Bot operator) on the non-LDAP /prweb/ URL.
+       Use the LDAP /prweb/PRWebLDAP1/ form only if needed, then hand the window to the user to log in
+       (same stop-and-wait as Dynatrace / Octane).
   -External: open Microsoft Edge with the agent's own profile folder (.sessions\<agent>) instead (1.1.8 behaviour);
     -InPrivate for a throw-away window, -PrintOnly prints the Edge command line.
   URL (1.1.14): -Env L1..L6 = that env's saved Pega URL; none saved = a popup asks once and saves it in local\config.json
   (no desktop / cancelled: exit 3 + an ASK line - the agent asks you in chat, then tools\Memory.ps1 Pega-Url -Env <L?> -Url ..).
   No -Env = the default env (pegaEnv). No host is hardcoded in the kit.
   Production hosts (config.prodHostPatterns) and hosts outside the allowlist are refused in every mode.
-  This script prints the URL only; it never asks for or stores credentials. The agent signs in in Playwright with config.json pegaLogin (Get-ConfigValue.ps1) when a sign-in page appears.
+  This script prints the URL only; it never asks for or stores credentials. The agent signs in in Playwright with config.json pegaLogin (Get-ConfigValue.ps1) on the non-LDAP /prweb/ URL when a sign-in page appears. If a resolved URL contains /PRWebLDAP1/, it is rewritten to /prweb/ first.
 .EXAMPLE
   .\tools\Open-PegaSession.ps1
   .\tools\Open-PegaSession.ps1 -Url portal
@@ -42,6 +44,9 @@ switch ($Url.ToLower()) {
 if (-not $Url -and -not $Env -and [string]$cfg.pegaHost) { $Url = 'https://' + [string]$cfg.pegaHost + '/prweb/' + $(if ([string]$cfg.pegaApp) { 'app/' + [string]$cfg.pegaApp + '/' } else { '' }) }
 if (-not $Url) { $Url = Resolve-PegaEnvUrl $Env }
 if (-not $Url) { Write-Output (Get-PegaUrlAsk $Env); exit 3 }
+$rawUrl = $Url
+$Url = Convert-ToPegaNonLdapUrl $Url
+if ($Url -cne $rawUrl) { Write-Output '[Open-PegaSession] using non-LDAP /prweb/ form for bot login (rewritten from /PRWebLDAP1/).' }
 Assert-NotProd $Url
 Assert-NotPaused
 if (-not $External) {
@@ -49,7 +54,7 @@ if (-not $External) {
     Write-Output "  1. Once: the playwright server must be listed and running in Antigravity's MCP settings (tools\Enable-PlaywrightMcp.ps1 -Check)."
     Write-Output "  2. Ask the agent to open Pega (browser_navigate)."
     Write-Output "  3. If the browser tools are missing, refresh the playwright server in Antigravity's MCP settings, then say continue."
-    Write-Output "  4. The agent opens: $Url  (browser_navigate). Sign in yourself in that Edge window (SSO / 2FA are yours)."
+    Write-Output "  4. The agent opens: $Url  (browser_navigate, non-LDAP /prweb/ form). Sign in with config.json pegaLogin (xxxxx_Bot). LDAP / SSO: hand the window to the user and wait."
     Write-Output "  External Edge profile instead: tools\Open-PegaSession.ps1 -Agent $key -External"
     exit 0
 }
@@ -67,7 +72,7 @@ else { [void](Ensure-Dir $prof); $argList += ('--user-data-dir="' + $prof + '"')
 $argList += ('"' + $Url + '"')
 Write-Host "Agent $key -> $(if ($InPrivate) { 'InPrivate window' } else { "profile $prof" })"
 Write-Host "URL: $Url"
-Write-Host 'Sign in there once if asked (SSO / 2FA is YOURS to complete - agents stop and wait).'
+Write-Host 'The agent signs in with config.json pegaLogin on the non-LDAP /prweb/ URL. LDAP / SSO: hand the window to the user and wait.'
 if ($PrintOnly) { Write-Output ($edge + ' ' + ($argList -join ' ')); exit 0 }
 Start-Process -FilePath $edge -ArgumentList $argList | Out-Null
 Write-Output $prof

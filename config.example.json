@@ -1,5 +1,5 @@
 {
-  "kitVersion": "1.1.31",
+  "kitVersion": "1.1.32",
   "_readme": "Kit defaults, read automatically; do not copy or edit. Your own settings go in config.json, which you copy from config.template.json yourself (the kit never creates it). config.json is gitignored and is not repo content: each user keeps their own. Load order: config.example.json (kit defaults) < config.json < local\\config.json. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login is config.json pegaLogin.username / pegaLogin.password; the VersionOne token is config.json versionOne.token.",
 
   "_pegaApp": "Leave empty here (not a kit default). Each user fills config.json pegaApp with their Pega application alias (the part after /prweb/app/ in the Dev Studio URL). Exports need it.",
@@ -8,7 +8,7 @@
   "devStudioUrl": "",
   "pegaPortalUrl": "",
   "pegaEnv": "L1",
-  "_environments": "Per-env Pega Dev Studio URL, API base/token URL, and Oracle connection. Tools use these even when a field is omitted in your config.json (kit defaults below). L1 Pega URL is from KB-01 (host u1144489.test.cloud.fedex.com:23212, as of 2026-10-09) (base /prweb/ only; app alias differs per user, so it is left out). L3/L4/L6 API URLs are from the CEBS ICD OpenAPI servers list (never Production). Other Pega URLs are not in the kit: add them here (or Memory.ps1 Pega-Url still saves one in local\\config.json pegaUrls). Oracle connect/user for L1/L3/L4/L6 are kit defaults; fill only password. L2 and L5 are included as empty slots.",
+  "_environments": "Per-env Pega Dev Studio URL, API base/token URL, and Oracle connection. Tools use these even when a field is omitted in your config.json (kit defaults below). L1 Pega URL is from KB-01 (host u1144489.test.cloud.fedex.com:23212, as of 2026-10-09) (base /prweb/ only, the non-LDAP form used for bot login; the LDAP form /prweb/PRWebLDAP1/ is also accepted. App alias differs per user, so it is left out). L3/L4/L6 API URLs are from the CEBS ICD OpenAPI servers list (never Production). Other Pega URLs are not in the kit: add them here (or Memory.ps1 Pega-Url still saves one in local\\config.json pegaUrls). Oracle connect/user for L1/L3/L4/L6 are kit defaults; fill only password. L2 and L5 are included as empty slots.",
   "environments": {
     "L1": {
       "pegaUrl": "https://u1144489.test.cloud.fedex.com:23212/prweb/",
@@ -45,7 +45,7 @@
     "L1": "https://u1144489.test.cloud.fedex.com:23212/prweb/"
   },
 
-  "_pegaLogin": "Primary place for the Pega username and password is your local config.json pegaLogin (this example leaves them empty). Tools read the file first, then a leftover encrypted store if present.",
+  "_pegaLogin": "Primary place for the Pega username and password is your local config.json pegaLogin (this example leaves them empty). Create the xxxxx_Bot operator in each env you use (L1, L3, L4, L6) with the same password, or the default password install, so this one pegaLogin works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with this login on the non-LDAP /prweb/ URL. Tools read the file first, then a leftover encrypted store if present.",
   "pegaLogin": { "username": "", "password": "" },
 
   "_dynatrace": "Non-prod NPE-FEC-FullStack (3rd-gen, Grail). Tenant and pcf-fedex-eai segment (UI label pcf-eai: 3534799) are kit defaults (non-secret). 1.1.28: the API is rejected; do not use platformToken. The check is the Playwright UI flow in skill dynatrace-test-check (login handoff, then Logs). hosts is an optional Dynatrace host name per CEBS env.",

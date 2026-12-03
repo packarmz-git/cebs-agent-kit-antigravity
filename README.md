@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.31)
+# CEBS Agent Kit - Antigravity edition (1.1.32)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -73,7 +73,7 @@ personal tokens (section 5), and a role (section 6). Optional personal notes: co
 
 The agents browse Pega Dev Studio and the CEBS portal through the Playwright MCP server named `playwright`
 (`@playwright/mcp` 0.0.84 via `npx`, Edge, `--caps=vision` + `--snapshot-boxes`). It opens its own Edge window. The agent signs in with `config.json` `pegaLogin`
-(`.\tools\Get-ConfigValue.ps1`) when a sign-in page appears; you only handle MFA / SSO device prompts. In Pega, the agent prefers screenshot + coordinate clicks (`browser_mouse_click_xy`) over a full page snapshot before every action.
+(`.\tools\Get-ConfigValue.ps1`) on the non-LDAP `/prweb/` URL when a sign-in page appears; you only handle MFA / SSO device prompts. Use the LDAP `/prweb/PRWebLDAP1/` form only if needed; the agent then hands the window to you to log in. In Pega, the agent prefers screenshot + coordinate clicks (`browser_mouse_click_xy`) over a full page snapshot before every action.
 
 Check what is ready:
 
@@ -110,10 +110,10 @@ Copy `config.template.json` to `config.json` (the kit never creates it; Setup an
 | V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | fill `config.json` `versionOne.token` (V1 > avatar > Applications) |
 | Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). The agent hands off sign-in and waits until you say you are done, then looks up, comments or updates items in the UI. |
 | CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | fill `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.<env>`) |
-| Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. The agent uses these to sign in without asking; MFA / SSO device prompts stay yours. |
+| Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with it on the non-LDAP `/prweb/` URL without asking; MFA / SSO device prompts stay yours. Use the LDAP `/prweb/PRWebLDAP1/` form only if needed; the agent then hands the window to you. |
 | Pega application alias | `config.json` `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL) | fill `config.json`; placeholders count as unset. Exports need it. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
-| Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`) |
+| Pega URLs per environment | `local/config.json` (`pegaUrls`) | asked once by the agent (`.\tools\Memory.ps1 Pega-Url`). Prefer the non-LDAP `/prweb/` form; both `/prweb/` and `/prweb/PRWebLDAP1/` are accepted. |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
 
 `.\tools\Kit-Health.ps1 -Config` reports what is still missing (no secret values). Never paste a token or password into a conversation.

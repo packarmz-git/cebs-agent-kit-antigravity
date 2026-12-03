@@ -242,7 +242,7 @@ function Read-PegaUrlDialog([string]$envName, [string]$suggest) {
     try { Add-Type -AssemblyName System.Windows.Forms, System.Drawing -ErrorAction Stop; if (-not [System.Windows.Forms.SystemInformation]::UserInteractive) { return $null } } catch { return $null }
     [System.Windows.Forms.Application]::EnableVisualStyles()
     $f = New-Object System.Windows.Forms.Form; $f.Text = "CEBS Agent Kit - Pega URL ($envName)"; $f.TopMost = $true; $f.StartPosition = 'CenterScreen'; $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
-    $h = New-Object System.Windows.Forms.Label; $h.Text = "Pega URL for $envName (the Dev Studio / app URL you open in the browser, e.g. https://<host>:<port>/prweb/app/<App>/). Saved only on this PC in local\config.json and reused; never Prod. No user name or password in the URL."; $h.SetBounds(14, 10, 470, 54)
+    $h = New-Object System.Windows.Forms.Label; $h.Text = "Pega URL for $envName (prefer the non-LDAP form, e.g. https://<host>:<port>/prweb/ or .../prweb/app/<App>/; the LDAP form .../prweb/PRWebLDAP1/ is also accepted). Saved only on this PC in local\config.json and reused; never Prod. No user name or password in the URL."; $h.SetBounds(14, 10, 470, 54)
     $t = New-Object System.Windows.Forms.TextBox; $t.SetBounds(14, 68, 470, 24); if ($suggest) { $t.Text = $suggest }
     $ok = New-Object System.Windows.Forms.Button; $ok.Text = 'Save'; $ok.SetBounds(308, 104, 84, 30); $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
     $cn = New-Object System.Windows.Forms.Button; $cn.Text = 'Cancel'; $cn.SetBounds(400, 104, 84, 30); $cn.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
@@ -251,7 +251,7 @@ function Read-PegaUrlDialog([string]$envName, [string]$suggest) {
 }
 function Get-PegaUrlAsk([string]$envName) {
     if (-not $envName) { return "ASK: no Pega environment URL is saved yet. Ask the user which environment (L1-L6) to open, then run tools\Memory.ps1 Pega-Url -Env <L1-L6> (a popup asks for the URL once). Never guess a host." }
-    return "ASK: no Pega URL saved for $envName. Ask the user once for the $envName Pega URL (e.g. https://<host>:<port>/prweb/app/<App>/), then: tools\Memory.ps1 Pega-Url -Env $envName -Url <the URL they gave>. Never guess a host."
+    return "ASK: no Pega URL saved for $envName. Ask the user once for the $envName Pega URL (prefer the non-LDAP form, e.g. https://<host>:<port>/prweb/ or .../prweb/app/<App>/; .../prweb/PRWebLDAP1/ is also accepted), then: tools\Memory.ps1 Pega-Url -Env $envName -Url <the URL they gave>. Never guess a host."
 }
 function Resolve-PegaEnvUrl([string]$envName, [switch]$NoPopup) {
     # Saved URL for the env (or the default env when -Env is empty); none -> the popup asks once and saves; '' = still unknown.
@@ -267,7 +267,7 @@ function Resolve-PegaEnvUrl([string]$envName, [switch]$NoPopup) {
 function Get-PegaUrlParts([string]$u) {
     # 1.1.15: any saved env URL shape -> origin (scheme://host[:port]), context root ('/prweb'), app alias ('' when none).
     #   https://h:1 | h:1 | .../prweb | .../PRWeb/ | .../prweb/app/<A> | .../prweb/app/<A>/<hash>*/!STANDARD?x=y |
-    #   .../prweb/PRServlet | .../prweb/PRAuth/<svc> | .../prweb/app/<A>/PRWeb/app/<A> (a doubled error URL) -> same parts.
+    #   .../prweb/PRServlet | .../prweb/PRWebLDAP1 | .../prweb/PRAuth/<svc> | .../prweb/app/<A>/PRWeb/app/<A> (a doubled error URL) -> same parts.
     $u = ([string]$u).Trim().Trim('"', "'", '<', '>')
     if ($u -and $u -notmatch '^(?i)[a-z][a-z0-9+.-]*://') { $u = 'https://' + $u }
     $m = [regex]::Match($u, '^(?i)(https?)://([^/?#\s]+)([^?#\s]*)')
@@ -286,6 +286,12 @@ function Get-PegaUrlParts([string]$u) {
         }
     }
     return [pscustomobject]@{ Origin = $origin; Root = $origin + '/' + $ctx; App = $app }
+}
+function Convert-ToPegaNonLdapUrl([string]$u) {
+    # 1.1.32: bot login uses .../prweb/ (non-LDAP). .../prweb/PRWebLDAP1/... is company SSO (LDAP).
+    # Strip the PRWebLDAP servlet segment so a saved LDAP URL can be opened for pegaLogin.
+    if (-not $u) { return $u }
+    return [regex]::Replace([string]$u, '(?i)/PRWebLDAP\d*', '')
 }
 function Get-PegaExportUrl([string]$envUrl, [string]$app, [string]$ruleList, [string]$form) {
     # 1.1.15: the ONE place the batch-export URL is built (the 1.1.0 known-working form):
@@ -964,6 +970,7 @@ function Test-AllowedHost([string]$u, [switch]$Web) {
     # HARD STOP: the kit only talks to hosts on config.allowedHosts (Pega test/dev) - plus webAllowedHosts / the V1 + DT
     # hosts for browser/fetch with -Web. Anything else (Prod or unknown) is refused. prodHostPatterns is an extra deny list.
     # 1.1.27: kit-default L1/L3/L4/L6 CEBS API hosts are known non-Prod and pre-allowed (also merged into allowedHosts in Get-KitConfig).
+    # 1.1.32: this is a host check, so both Pega URL forms on an allowed host (.../prweb/ and .../prweb/PRWebLDAP1/) are accepted.
     $h = Get-UrlHost $u
     if (-not $h) { return $true }
     $cfg = Get-KitConfig
