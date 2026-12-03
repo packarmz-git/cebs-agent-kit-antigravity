@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.24
+# CEBS Agent Kit - Antigravity package 1.1.25
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.25
+
+- Clone a case from a screenshot: when the user supplies a screenshot or an on-screen case and says create another, copy, or like this, the screenshot is the source of truth. The agent reads the visible field values, maps them into a new request of the same case type (for example PR Delivery Issue), and submits it through `New-ApiCase.ps1` / `Api-Case.ps1` on the normal case API (not the DX API, not a `/Cases` path). It does not query the database or make discovery or lookup API calls to rebuild the data. If a required field is missing or unreadable, it asks one short question or reuses a screenshot value, rather than investigating. It reports the new case ID and the field values used. Target: about a minute. Documented in the cebs-api-cases and test-data skills, qa-testing / `/execute-tests`, orientation, team memory, api-case-gotchas, and fastest-source.
 
 ## 1.1.24
 
