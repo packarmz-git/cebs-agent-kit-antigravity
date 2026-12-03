@@ -8,7 +8,7 @@ repeats - no start command. A new chat can resume from the files on disk (`/resu
 |---|---|---|---|
 | 1 | intake | Business Lead | README + at least 1 AC |
 | 2 | testcases | QA Lead | CSV rows; every AC id referenced |
-| 3 | spec | Architect | spec.md >= 300 chars, mentions toggle, lists rules; (designGate) architecture/pega-notes.md + rules-inventory.md with evidence |
+| 3 | spec | Architect | spec.md >= 300 chars, names the feature's toggle, lists rules; (designGate) architecture/pega-notes.md + rules-inventory.md with evidence |
 | 4 | plan | Pega Dev Lead | (designGate) dev/design-plan.md with a closed gap checklist; **plan.md complete (gate `dev-ready`, below)**; tasks with rules, owners, no shared rule; rule-list.txt |
 | 5 | build | Pega Dev Lead + Pega Dev | all tasks done, no live locks, change logged; **latest export's facts**: every rule-list rule found, none checked out, each task rule saved after the build started (dry run: `dev/dryrun-*.md`) |
 | 6 | review | Code Review | approved (needs the exact ruleset version), or revise (reopens tasks; round > max -> BLOCKED) |
@@ -45,7 +45,7 @@ Planning is essentially finished before a story moves to the Dev stage (build), 
 
 | Section | Must contain |
 |---|---|
-| `## Scope` | what changes, behind which toggle; what is out of scope |
+| `## Scope` | what changes, behind which feature toggle (reuse the parent feature's toggle); what is out of scope |
 | `## Rules` | the rule list (same rules as `dev/rule-list.txt`) |
 | `## Changes per rule` | the exact change for **every** rule in `dev/rule-list.txt` (each rule named) |
 | `## Task split` | every task ID on the board (`dev/tasks.md`) with its rules / owner |

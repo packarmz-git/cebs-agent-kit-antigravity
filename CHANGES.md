@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.30
+# CEBS Agent Kit - Antigravity package 1.1.31
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.31
+
+- Toggles are created at the feature level, not per story. When working a story, the agent does not create a toggle; it reuses the parent feature's existing toggle if the change needs gating (look it up from the feature or epic, or ask if it can't be found). A toggle is created only when starting a new feature. Documented in orientation, story-flow, dev-build, write-spec, design-plan / plan templates, team memory, and the spec gate message.
 
 ## 1.1.30
 

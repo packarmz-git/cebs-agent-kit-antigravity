@@ -289,7 +289,7 @@ function Test-Gate([string]$k) {
             if (-not (Test-Path -LiteralPath $f)) { return @($false, 'architecture\spec.md missing') }
             $t = Read-TextFile $f
             if ($t.Length -lt 300) { return @($false, 'spec.md too short (< 300 chars)') }
-            if ($t -notmatch '(?i)toggle') { return @($false, 'spec.md names no toggle (new logic goes behind a toggle)') }
+            if ($t -notmatch '(?i)toggle') { return @($false, 'spec.md names no toggle (new logic goes behind the parent feature's existing toggle; create a toggle only when starting a new feature)') }
             if ($t -notmatch 'Rule-[A-Za-z]') { return @($false, 'spec.md lists no rules (Class|Name|Rule-Type)') }
             if ($designOn -and -not (Test-FlowOverride $Id 'research')) {
                 $pn = Join-Path (Join-Path $dir 'architecture') 'pega-notes.md'

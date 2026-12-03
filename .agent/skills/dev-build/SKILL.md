@@ -54,7 +54,7 @@ You do everything a standard Pega developer does **without asking per action**: 
 - A rule not in your task? `.\tools\Memory.ps1 Lock-Rule -Agent <key> -Rule "Class|Name|Rule-Type"` before checkout; never edit a rule locked by someone else.
 - After EVERY save / check-in: `.\tools\Memory.ps1 Log-Change -Agent <key> -Story <ID> -Rule "Class|Name|Rule-Type" -RuleSet "RS:01-01-01" -Action save|checkin|saveas|create -Text "what changed"` (journal + AI-assisted label).
 - Finish a task: `.\tools\Memory.ps1 Set-Task -Story <ID> -TaskId Tn -Status done` (releases locks) -> immediately `Claim-Task` the next one. Never sit idle while a task is claimable.
-- New logic goes behind the toggle from spec.md.
+- New logic goes behind the parent feature's existing toggle from spec.md. Do not create a toggle when working a story; create a toggle only when starting a new feature.
 - After each save: re-open the rule and read back status, ruleset version and checkout; journal what you saw.
 - Session expired mid-edit: sign in again with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`; MFA still goes to the user), then re-open the rule and check its checkout before continuing.
 - **Dry run**: no Save / check-in; write the exact change to `<item>/dev/dryrun-<task>.md` (rule, field, old -> new) and Log-Change with `-Action plan`.

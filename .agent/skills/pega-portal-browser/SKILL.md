@@ -203,7 +203,7 @@ The Architect (own `playwright` window) only reads: open rules, case types, clas
 ## What you may do without asking (dev/test)
 Open and read rule forms, case views, clipboard, tracer; **check out, edit, Save As, save, check in**; create and update cases; run flows and test flows.
 - Before checkout: `.\tools\Memory.ps1 Claim-Task` / `Lock-Rule -Story <ID>`, then open the rule and read the checkout owner. **The Pega checkout is the real lock**: checked out by another operator -> do not edit (`RESULT: BLOCKED(<rule> checked out by <op>)`). Private edit only with the user's OK.
-- After every save / check-in: re-open the rule, read back status / ruleset version / checkout, then `.\tools\Memory.ps1 Log-Change -Story <ID> ...` (rule, ruleset/version, what changed). New logic behind the toggle from spec.md.
+- After every save / check-in: re-open the rule, read back status / ruleset version / checkout, then `.\tools\Memory.ps1 Log-Change -Story <ID> ...` (rule, ruleset/version, what changed). New logic behind the parent feature's existing toggle from spec.md (do not create a toggle on a story; create one only when starting a new feature).
 - Session expired mid-edit: sign in again with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`; MFA still goes to the user), then re-open the rule and confirm its checkout state before continuing.
 - Dry run: stop before Save / check-in; write the change to `dev/dryrun-<task>.md`.
 

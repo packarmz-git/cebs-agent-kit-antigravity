@@ -32,6 +32,10 @@ Stories are assigned to a feature, and the feature is assigned a single RSV (rel
 - Exact `RuleSet:NN-NN-NN` versions are recorded at code review. Product version equals the exact ruleset version (`03-59-05` -> `03.59.05`).
 - The product file lists each target ruleset version with min=max set to that exact version. Never put the branch ruleset on the product file.
 
+## Feature toggles
+
+Toggles are created at the feature level, not per story. When working a story, do not create a toggle. Reuse the parent feature's existing toggle if the change needs gating (look it up from the feature or epic, or ask if it can't be found). Create a toggle only when starting a new feature.
+
 ## Story branch (before build)
 
 Create the story branch in Dev Studio via Playwright (`pega-portal-browser`) before the first save:

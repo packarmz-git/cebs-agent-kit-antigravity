@@ -9,7 +9,7 @@ The plan gate needs a "## Gap checklist" with every item closed: `- [x] <gap> - 
 <from architecture/rules-inventory.md: rule, class, type, existing / modify / new>
 
 ## Toggle
-<name, where it lives, default OFF, what OFF means>
+<parent feature's existing toggle name, where it lives, default OFF, what OFF means. Reuse this toggle; do not create a story toggle. Create a new toggle only when starting a new feature.>
 
 ## Research evidence
 <exports, test cases, traces - link architecture/pega-notes.md>

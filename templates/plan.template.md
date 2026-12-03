@@ -3,7 +3,7 @@ Planning is finished here, before the Dev stage. `.\tools\Pipeline.ps1 Check -St
 Dev stage until every section below has real content (no <placeholders>, TODO or TBD) - flow rule `dev-ready`.
 
 ## Scope
-<what changes for the user, behind which toggle; what is out of scope>
+<what changes for the user, behind which feature toggle (reuse the parent feature's toggle; do not create a story toggle); what is out of scope>
 
 ## Rules
 <every rule, one per line, as in dev\rule-list.txt: Class|RuleName|RuleClass|RuleSet:version>
