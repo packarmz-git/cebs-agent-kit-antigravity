@@ -81,10 +81,10 @@ function Show-Health {
 function Show-Config {
     $cfgPath = Join-Kit 'config.json'
     if (-not (Test-Path -LiteralPath $cfgPath)) {
-        Add-Missing 'config.json is missing - run .\Setup-Workspace.ps1'
+        Add-Missing 'config.json is missing. Copy config.template.json to config.json in the kit folder and replace the <CAPS> placeholders with your own values (the kit never creates this file for you).'
     } else {
         try { $null = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json; Add-Ok 'config.json present' }
-        catch { Add-Missing 'config.json is not valid JSON - fix it, or re-run .\Setup-Workspace.ps1 (it will not overwrite a present file; move the broken one aside first)' }
+        catch { Add-Missing 'config.json is not valid JSON - fix the file (a trailing comma is a common cause), or replace it with a fresh copy of config.template.json' }
     }
 
     $userCfg = Get-KitUserConfigFile
@@ -186,7 +186,7 @@ function Show-Config {
     foreach ($l in $miss) { Write-Output ("  MISSING: $l") }
     if ($miss.Count) {
         Write-Output 'SETUP: INCOMPLETE'
-        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: .\Setup-Workspace.ps1, fill config.json (passwords and tokens as named), .\tools\Set-Credentials.ps1 (VersionOne token), .\tools\Enable-PlaywrightMcp.ps1 -Install. Never invent, guess, or type credentials, and never read config.json or local\secrets\ into the chat.'
+        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); fill config.json (passwords and tokens as named), .\tools\Set-Credentials.ps1 (VersionOne token), .\tools\Enable-PlaywrightMcp.ps1 -Install. Never invent, guess, or type credentials, and never read config.json or local\secrets\ into the chat.'
     } else {
         Write-Output 'SETUP: OK'
     }

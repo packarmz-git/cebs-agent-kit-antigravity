@@ -3,7 +3,7 @@
   Save your Pega login and VersionOne personal access token for this Windows user.
 .DESCRIPTION
   The primary place for Pega login, Oracle, Dynatrace and other values is your local config.json
-  (gitignored; copy config.template.json via Setup-Workspace if it is missing). This script is optional
+  (gitignored; copy config.template.json to config.json yourself if it is missing). This script is optional
   for Pega (it can still write an encrypted copy) and is the usual way to save the VersionOne token.
 
   Prompts for:

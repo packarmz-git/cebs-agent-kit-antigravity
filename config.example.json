@@ -1,6 +1,6 @@
 {
   "kitVersion": "1.1.23",
-  "_readme": "Copy this file to config.json in the kit folder (Setup-Workspace.ps1 does that if it is missing). config.json is gitignored and is not repo content: each user keeps their own. Load order: config.example.json (kit defaults) < config.json < local\\config.json. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login can also be saved encrypted with .\\tools\\Set-Credentials.ps1; the VersionOne token is entered there (DPAPI in local\\secrets\\v1.json). versionOne.token and pegaLogin in the file are also accepted.",
+  "_readme": "Kit defaults, read automatically; do not copy or edit. Your own settings go in config.json, which you copy from config.template.json yourself (the kit never creates it). config.json is gitignored and is not repo content: each user keeps their own. Load order: config.example.json (kit defaults) < config.json < local\\config.json. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login can also be saved encrypted with .\\tools\\Set-Credentials.ps1; the VersionOne token is entered there (DPAPI in local\\secrets\\v1.json). versionOne.token and pegaLogin in the file are also accepted.",
 
   "pegaApp": "",
   "pegaHost": "",

@@ -385,7 +385,7 @@ function Get-V1Meta {
         $pref = 'BacklogItem'; if ($Asset -eq 'Epic') { $pref = 'PortfolioItem' }
         $acName = @(@($acAll | Where-Object { $_ -match "(?i)$pref`$" }) + @($acAll | Where-Object { $Asset -ne 'Epic' -or $_ -notmatch '(?i)BacklogItem$' })) | Select-Object -First 1
         $cf = Join-Kit 'config.json'
-        if (-not (Test-Path -LiteralPath $cf)) { Copy-Item -LiteralPath (Join-Kit 'config.template.json') -Destination $cf }
+        if (-not (Test-Path -LiteralPath $cf)) { Write-Host '[V1] config.json is missing, so the field names were not saved. Copy config.template.json to config.json and fill it in.'; return }
         $j = [System.IO.File]::ReadAllText($cf) | ConvertFrom-Json
         if (-not ($j.PSObject.Properties.Name -contains 'v1Fields') -or $null -eq $j.v1Fields) { $j | Add-Member -NotePropertyName v1Fields -NotePropertyValue ([pscustomobject]@{}) -Force }
         $j.v1Fields | Add-Member -NotePropertyName $Asset -NotePropertyValue $names -Force
