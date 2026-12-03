@@ -317,7 +317,7 @@
       ]
     },
     {
-      "task": "See-and-click work in Pega Dev Studio or the CEBS portal (Playwright MCP)",
+      "task": "Visual point-and-click work in Pega Dev Studio or the CEBS portal (Playwright MCP)",
       "skills": [
         "pega-portal-browser"
       ],

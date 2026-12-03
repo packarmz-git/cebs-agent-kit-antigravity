@@ -42,7 +42,7 @@ Ask the user only for what no source has (an env, a URL, a yes/no) - one questio
 | Tracer | what ran at runtime, failures, slow rules | 5-30 s | a tracer file | `Analyze-Tracer.ps1 -Path latest [-Rule <name>] [-Query <x>]` | summary report |
 | VersionOne | story / defect text, AC, sprint | 2-5 s | V1 token | `V1.ps1 Get-Item -Number <ID>` | - |
 | Kit history | what changed in the kit | ~1 s | - | `git log --oneline -- <path>` | - |
-| Browser | what a screen shows, UI flow, things no script exposes | 30 s+ | your playwright running; sign-in | `browser_navigate` | page snapshot |
+| Browser | what a screen shows, UI flow, things no script exposes | a few seconds per action | your playwright running; sign-in | `browser_navigate`, then screenshot + `browser_mouse_click_xy` (not a snapshot before every click) | screenshot / visible text |
 
 ## Fallbacks
 - `EXPORT: URL` -> `browser_navigate` in Playwright; if a Pega login appears, sign in with `pegaLogin` (Get-ConfigValue; never echo values) and navigate the export URL again, then `-WaitOnly`.

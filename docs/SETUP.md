@@ -104,7 +104,7 @@ A leftover `credentials.json` from an earlier kit is still read as a fallback; m
 
 Antigravity's built-in browser may be disabled, so this kit uses its **own local Playwright MCP server** to drive Microsoft Edge. Antigravity starts that server itself; the agent just calls a browser tool and the Edge window opens, maximized, at the real window size. The window stays usable while it sits behind your other windows (no focus needed except for an MFA or SSO device prompt). The agent signs in to Pega with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`) without asking; you only complete MFA or SSO steps that need your device.
 
-`-Install` writes a gitignored `playwright\browser.config.local.json` with absolute `downloadsPath` / `outputDir` under `<kit>\tmp\downloads` (the tracked `browser.config.json` is not rewritten). Re-run `-Install` after a kit update and refresh MCP servers so downloads go there.
+`-Install` writes a gitignored `playwright\browser.config.local.json` with absolute `downloadsPath` / `outputDir` under `<kit>\tmp\downloads` (the tracked `browser.config.json` is not rewritten) and keeps `--caps=vision` (coordinate click tools: `browser_mouse_click_xy`, `browser_mouse_move_xy`, `browser_mouse_drag_xy`) plus `--snapshot-boxes`. Re-run `-Install` after a kit update and refresh MCP servers so downloads go there and vision tools stay enabled.
 
 From the kit folder (`cebs-agent-kit-antigravity`):
 
@@ -119,7 +119,7 @@ If it is not listed, use the fallback: in that same MCP page open **View raw con
 To test, start a new conversation and send this prompt:
 
 ```
-open L1 Dev Studio in the browser and take a snapshot
+open L1 Dev Studio in the browser and take a screenshot
 ```
 
 The first time, the agent may ask for the L1 Pega URL (it saves the answer). If Edge shows a Pega username/password page, the agent signs in with `config.json` `pegaLogin`. Complete any MFA or SSO prompt yourself and tell the agent to continue.

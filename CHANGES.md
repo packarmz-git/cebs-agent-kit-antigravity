@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.28
+# CEBS Agent Kit - Antigravity package 1.1.29
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.29
+
+- Pega (and Octane / Dynatrace UI) browser work prefers the fastest path: navigate by URL or deep link; take a screenshot and click with `browser_mouse_click_xy`; type into the focused field with `browser_press_key` / keyboard type; use `browser_snapshot` and element refs only as a fallback or to read values, never before every action; batch steps and wait only on specific visible text with short timeouts. Reading page elements works poorly in Pega because elements move around. Prefer visual point-and-click with screenshots and coordinates, or whatever is fastest. The kit Playwright MCP already enables vision caps (`--caps=vision`, confirmed against current @playwright/mcp docs) for `browser_mouse_click_xy`, `browser_mouse_move_xy`, and `browser_mouse_drag_xy`. If those tools are missing, re-run `Enable-PlaywrightMcp.ps1 -Install` and refresh MCP servers. Documented in `pega-portal-browser`, `octane-browser`, `dynatrace-test-check`, `/browser-check`, orientation, and team memory.
 
 ## 1.1.28
 

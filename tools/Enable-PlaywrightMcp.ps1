@@ -6,7 +6,7 @@
   The agents browse Pega (Dev Studio, the CEBS portal) through the Playwright MCP server named 'playwright'. It opens its own
   Edge window maximized, with a persistent profile. The agent signs in with config.json pegaLogin when a sign-in page appears (MFA still needs you). The
   window uses the real window size (no fixed viewport) and stays usable while it sits behind other windows (no focus needed).
-  Needs Node.js 18+ (node and npx on PATH).
+  Args always include --caps=vision (browser_mouse_click_xy, browser_mouse_move_xy, browser_mouse_drag_xy) and --snapshot-boxes. Needs Node.js 18+ (node and npx on PATH).
   -Check     report node/npx, the server entries found in the Antigravity MCP config files, and the kit config (changes nothing)
   -Write     write playwright\mcp_config.local.json (absolute --user-data-dir, --output-dir tmp\downloads, and --config
              playwright\browser.config.local.json with absolute downloadsPath/outputDir) and print it, ready to paste
@@ -96,6 +96,7 @@ if ($Check -or (-not $Write -and -not $Install)) {
         try { $j = Read-JsonFile $c; if ($j -and $j.PSObject.Properties['mcpServers'] -and $j.mcpServers.PSObject.Properties['playwright']) { $st = 'playwright server entry present' } } catch { $st = 'not valid JSON' }
         Write-Output ("  $c : $st")
     }
+    Write-Output 'Kit playwright args include --caps=vision (browser_mouse_click_xy / move_xy / drag_xy) and --snapshot-boxes.'
     Write-Output 'Add the server once: Antigravity > Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config, paste playwright\mcp_config.json (or the output of -Write), save, then refresh.'
     exit 0
 }

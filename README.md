@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.28)
+# CEBS Agent Kit - Antigravity edition (1.1.29)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -72,8 +72,8 @@ personal tokens (section 5), and a role (section 6). Optional personal notes: co
 ## 4. Playwright MCP server
 
 The agents browse Pega Dev Studio and the CEBS portal through the Playwright MCP server named `playwright`
-(`@playwright/mcp` 0.0.84 via `npx`, Edge, vision + snapshot-boxes). It opens its own Edge window. The agent signs in with `config.json` `pegaLogin`
-(`.\tools\Get-ConfigValue.ps1`) when a sign-in page appears; you only handle MFA / SSO device prompts.
+(`@playwright/mcp` 0.0.84 via `npx`, Edge, `--caps=vision` + `--snapshot-boxes`). It opens its own Edge window. The agent signs in with `config.json` `pegaLogin`
+(`.\tools\Get-ConfigValue.ps1`) when a sign-in page appears; you only handle MFA / SSO device prompts. In Pega, the agent prefers screenshot + coordinate clicks (`browser_mouse_click_xy`) over a full page snapshot before every action.
 
 Check what is ready:
 
@@ -133,7 +133,7 @@ The skill catalog is [docs/SKILLS-INDEX.md](docs/SKILLS-INDEX.md) (kept current 
 |---|---|
 | `/analyze-tracer` | Analyze the latest Pega tracer |
 | `/app-check` | Quiz: 5 questions on the application from the primer, to check the agent knows it |
-| `/browser-check` | Read-only check of the see-and-click browser loop on your playwright Edge window (MCP only) |
+| `/browser-check` | Read-only check of the fastest-path Pega browser loop on your playwright Edge window (MCP only) |
 | `/execute-tests` | Execute test cases after review approval |
 | `/export-and-review` | Export my rules and review them |
 | `/export-branch-rules` | Export every rule in a Pega branch by branch id (BEFORE base + AFTER branch copies, or AfterOnly) |

@@ -20,6 +20,8 @@ The Dynatrace **API is rejected**. Do not call `.\tools\Dynatrace.ps1 Check` or 
 
 Tenant URL (kit default): `https://luh09093.apps.dynatrace.com` (`config.json` `dynatrace.tenantUrl`, else `dtBaseUrl`). Environment name: NPE-FEC-FullStack. Use the kit's own `playwright` Microsoft Edge window (the same server as other kit browser work). If no playwright tools are available, tell the user to run `.\tools\Enable-PlaywrightMcp.ps1 -Install` and refresh MCP servers. Never use a built-in browser.
 
+After sign-in, use the fastest UI path: navigate by URL when you can; `browser_take_screenshot` then `browser_mouse_click_xy` to open Logs, pick the segment, set the time range, and run the query. Type into the focused query box. Do not take a full `browser_snapshot` before every action; use a snapshot only to read results if a screenshot is not enough.
+
 ## UI flow
 
 1. Open Dynatrace: `browser_navigate` to the tenant URL above.
