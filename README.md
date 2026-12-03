@@ -148,7 +148,7 @@ The skill catalog is [docs/SKILLS-INDEX.md](docs/SKILLS-INDEX.md) (kept current 
 | `/story-intake` | First-run checks, intake of a VersionOne story or defect (AC, files, confirmed decisions), then the intake gate |
 | `/sync-sprint-from-v1` | List my team's current sprint items (numbered) and set up folders only for the ones I pick |
 | `/triage-defect` | Triage a failure into a defect |
-| `/update-kit` | Pull the latest kit from git (skills, KB, team memory, tools) and rebuild primers if needed |
+| `/update-kit` | Pull the latest kit from git and reload the rules, team memory and skills into this chat |
 | `/write-spec` | Write the design spec |
 
 **Skills** (`.agent/skills/`, loaded by the agent when they fit): `cebs-api-cases`, `code-review`, `db-query`, `defect-triage`, `dev-build`, `dev-tasks`, `dynatrace-test-check`, `export-branch-rules`, `fastest-source`, `intake`, `kb-search`, `kit-feedback`, `memory`, `pega-portal-browser`, `pega-research`, `qa-testing`, `rule-export`, `story-flow`, `test-data`, `tracer-analysis`, `versionone`, `work-item`.
@@ -198,8 +198,8 @@ and does not stash anything.
 .\tools\Update-Kit.ps1
 ```
 
-Or in a conversation: `/update-kit`. The script reports the commits and files that changed, then rebuilds the primers and
-`docs/kit-index.md` when the knowledge base, skills, tools or docs changed. If you have local changes to *tracked* files
+Or in a conversation: `/update-kit` (recommended). It pulls, reports the commits and files that changed, rebuilds the local
+primers, and has the agent re-read the rules, team memory and changed skills so the current chat uses the new versions. If you have local changes to *tracked* files
 (for example an unpublished edit to `TEAM-MEMORY.md`), the pull is refused so nothing is overwritten; commit or move those first.
 
 Optional, this PC only: register a daily scheduled task (07:00, your Windows user, no admin) that runs the same script:

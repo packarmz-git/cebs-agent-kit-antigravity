@@ -159,7 +159,7 @@ To check whether an update is available, without applying it:
 .\tools\Update-Kit.ps1 -Check
 ```
 
-In a conversation you can also run `/update-kit`.
+In a conversation, run `/update-kit`. It pulls and then has the agent re-read the rules, team memory and any changed skills, so the chat you are in picks up the changes without starting a new one. If you ran `git pull` yourself, tell the agent "I pulled the kit" and it will do the same.
 
 ## 9. Troubleshooting
 

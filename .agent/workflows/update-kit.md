@@ -1,7 +1,9 @@
 ---
-description: "Pull the latest kit from git (skills, KB, team memory, tools) and rebuild primers if needed"
+description: "Pull the latest kit from git and reload the rules, team memory and skills into this chat"
 ---
 
-Values in angle brackets (<ID>, <term>, ...) come from what the user typed after the command; ask once if one is missing.
+Run `.\tools\Update-Kit.ps1` from the kit folder (use `-Check` only if the user asked whether an update is available, not to apply it).
 
-Run `.\tools\Update-Kit.ps1` from the kit folder (use `-Check` first only if the user asked whether an update is available, not to apply it). Report the result in a few lines: already up to date, or the commits and files that changed, and whether primers / the kit index were rebuilt. If the script refused (local changes to tracked files, not a git clone, no network, diverged history), show its message and stop. Never stash, revert, or discard the user's files.
+- If the script refused (local changes to tracked files, not a git clone, no network, diverged history), show its message and stop. Never stash, revert, or discard the user's files.
+- If it says nothing new, say so in one line.
+- If it pulled changes (output ends with `AGENT: RECONTEXTUALIZE`), recontextualize before doing anything else: re-read `.agent/rules/00-cebs-orientation.md`, `memory/TEAM-MEMORY.md`, `docs/CONTEXT-MAP.md`, `docs/SKILLS-INDEX.md` and `GEMINI.md`, and re-read any changed skill the script names that you already loaded in this chat. The new versions replace what you loaded earlier. Then report in a few lines what changed that affects the user's work.

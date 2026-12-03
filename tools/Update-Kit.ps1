@@ -227,4 +227,15 @@ if ($needLight) {
 
 Save-Stamp $after
 Write-Msg 'Update complete.'
+# Tell the agent in the current chat to reload what it loaded at the start of the conversation.
+$skillsChanged = @()
+foreach ($line in $files) {
+    $p = $line; if ($line -match '^[A-Z]\d*\s+(.+)$') { $p = $Matches[1] }
+    $p = ($p -split '\s+')[-1] -replace '\\', '/'
+    if ($p -match '^\.agent/skills/([^/]+)/') { if ($skillsChanged -notcontains $Matches[1]) { $skillsChanged += $Matches[1] } }
+}
+Write-Output 'AGENT: RECONTEXTUALIZE'
+Write-Output 'Re-read now, in this order, and replace what you loaded earlier in this chat: .agent/rules/00-cebs-orientation.md, memory/TEAM-MEMORY.md, docs/CONTEXT-MAP.md, docs/SKILLS-INDEX.md, GEMINI.md.'
+if ($skillsChanged.Count) { Write-Output ('Changed skills (re-read any you already loaded in this chat): ' + ($skillsChanged -join ', ')) }
+Write-Output 'Then tell the user in one or two lines what changed that affects their work.'
 exit 0
