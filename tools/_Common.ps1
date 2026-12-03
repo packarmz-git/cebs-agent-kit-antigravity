@@ -1165,7 +1165,7 @@ function Write-ItemPhaseView([string]$id, $ph) {
     $dec = Read-ItemDecisions $id
     [void]$sb.Append("`n## Decisions (confirmed by the user; plan / build cannot start without the required ones)`n`n| Decision | Value | Set | By | Note |`n|---|---|---|---|---|`n")
     foreach ($k in $script:DecisionKeys.Keys) { $v = $dec[$k].value; if (-not $v) { $v = $(if ($script:DecisionRequired -contains $k) { '**MISSING (required)**' } else { '(not set)' }) }; [void]$sb.Append("| $($script:DecisionKeys[$k]) | $v | $($dec[$k].updated) | $($dec[$k].by) | $(([string]$dec[$k].note) -replace '\|', '/') |`n") }
-    [void]$sb.Append("`nSet with ``tools\Pipeline.ps1 Set -Id $id -RulesetVersion <RuleSet:03-56> -TargetRelease <yyyy-MM-dd> [-ManualSteps yes|no]`` (story version = major; the exact version is resolved at code review).`n")
+    [void]$sb.Append("`nSet with ``tools\Pipeline.ps1 Set -Id $id -RulesetVersion 03-59 -TargetRelease <yyyy-MM-dd> [-ManualSteps yes|no]`` (feature RSV = major-minor for all rulesets, e.g. 03-59; the exact version is resolved at code review).`n")
     $bp = Get-ItemBreakpoint $id; if ($bp) { [void]$sb.Append("`n**Paused** (breakpoint): $bp`n") }
     [void]$sb.Append("`n## PPM checklist`n`n| Folder | What | Needed for | Status |`n|---|---|---|---|`n")
     foreach ($r in @(Get-PpmStatus $id)) { $mk = '[ ] missing'; if ($r.ok) { $mk = "[x] $($r.files) file(s)" } elseif ($r.need -like 'n/a*') { $mk = '- n/a' }; [void]$sb.Append("| $($r.key -replace '\\', '/') | $($r.label) | $($r.need) | $mk |`n") }
@@ -1182,7 +1182,7 @@ function Set-ItemPhase {
     $d = Find-ItemDir $Id
     if (-not $d) { if ($Auto) { return }; throw "No work item folder for $Id." }
     $st = ConvertTo-PhaseStatus $Status
-    if ($Key -eq 'devstarted' -and $st -ne 'not-started') { $md = @(Get-MissingDecisions $Id); if ($md.Count) { if ($Auto) { return }; throw "Development cannot start for ${Id}: decision(s) missing: $($md -join ', '). Ask the user, then tools\Pipeline.ps1 Set -Id $Id -RulesetVersion .. -TargetRelease .." } }
+    if ($Key -eq 'devstarted' -and $st -ne 'not-started') { $md = @(Get-MissingDecisions $Id); if ($md.Count) { if ($Auto) { return }; throw "Development cannot start for ${Id}: decision(s) missing: $($md -join ', '). Ask the user for the feature RSV only if none is given and none can be derived from the feature, then tools\Pipeline.ps1 Set -Id $Id -RulesetVersion 03-59 -TargetRelease .." } }
     if ($script:PhaseUserOnly -contains $Key -and $st -eq 'done') { $gp = @(Get-PpmGateProblems $Id $Key); if ($gp.Count) { throw "REFUSED: '$Key' needs PPM evidence: $($gp -join '; ')." } }
     $p = Join-Path $d 'status.json'
     $lk = Lock-KitFiles @($p) $(if ($Agent) { $Agent } else { 'phase' })
@@ -1348,32 +1348,34 @@ function Get-DecisionDefaults([string]$id) {
     return $o
 }
 function ConvertTo-RulesetVersion([string]$s) {
-    # 1.1.9: the story version is a MAJOR version. 'RS:03-56' = next available version in 03-56; 'RS:03-56-50' = next available
-    # at or after 03-56-50 (a floor) until the exact version is resolved (at code review). Exact = the version the rules are in.
+    # Feature RSV is a MAJOR-MINOR for ALL rulesets. '03-59' or 'EBSFW:03-59' = next available patch under 03-59 on each
+    # (or the named) ruleset; 'EBSFW:03-59-50' = next available at or after 03-59-50 (a floor) until the exact version is
+    # resolved at code review. Exact = the version the rules are checked in to (RuleSet:03-59-05).
     $t = ([string]$s).Trim()
-    if ($t -notmatch '^([A-Za-z][A-Za-z0-9_-]*:)?\d{2}-\d{2}(-\d{2})?$') { throw "Bad ruleset version '$s'. Use RuleSetName:03-56 (major: next available), RuleSetName:03-56-50 (next available at or after) or the exact version." }
+    if ($t -notmatch '^([A-Za-z][A-Za-z0-9_-]*:)?\d{2}-\d{2}(-\d{2})?$') { throw "Bad ruleset version '$s'. Use 03-59 (feature RSV for all rulesets), RuleSetName:03-59 (major: next available), RuleSetName:03-59-50 (next available at or after) or the exact version RuleSetName:03-59-05." }
     return $t
 }
 function Get-RulesetParts([string]$v) {
-    # 'RS:03-56-05' -> @{ name='RS'; major='03-56'; patch='05'; version='03-56-05' }; 'RS:03-56' -> patch ''. $null when not a ruleset version.
+    # 'EBSFW:03-59-05' -> @{ name='EBSFW'; major='03-59'; patch='05'; version='03-59-05' }; '03-59' or 'EBSFW:03-59' -> patch ''. $null when not a ruleset version.
     $m = [regex]::Match(([string]$v).Trim(), '^(?:([A-Za-z][A-Za-z0-9_-]*):)?(\d{2}-\d{2})(?:-(\d{2}))?$')
     if (-not $m.Success) { return $null }
     $ver = $m.Groups[2].Value; if ($m.Groups[3].Success) { $ver += '-' + $m.Groups[3].Value }
     return @{ name = $m.Groups[1].Value; major = $m.Groups[2].Value; patch = $(if ($m.Groups[3].Success) { $m.Groups[3].Value } else { '' }); version = $ver }
 }
 function ConvertTo-ProductVersion([string]$rulesetVersion) {
-    # Ruleset version = product version: 03-56-05 -> 03.56.05. '' for a major-only version (not resolved yet).
+    # Ruleset version = product version: 03-59-05 -> 03.59.05. '' for a major-only / feature RSV (not resolved yet).
     $p = Get-RulesetParts $rulesetVersion
     if (-not $p -or -not $p.patch) { return '' }
     return ($p.version -replace '-', '.')
 }
 function Get-RulesetVersionHint([string]$v) {
-    # One line saying what the story version means.
+    # One line saying what the stored RSV / ruleset version means.
     $p = Get-RulesetParts $v; if (-not $p) { return '' }
-    return "major $($p.major): next available version $(if ($p.patch) { "at or after $($p.version)" } else { "in $($p.major)" }); exact version resolved at code review (product version = ruleset version)"
+    $who = $(if ($p.name) { "on $($p.name)" } else { "for all rulesets the story touches" })
+    return "feature RSV $($p.major) ${who}: next available patch $(if ($p.patch) { "at or after $($p.version)" } else { "under $($p.major) (e.g. EBSFW:$($p.major)-xx)" }); exact version resolved at code review (product version = ruleset version)"
 }
 function Test-RulesetWithin([string]$target, [string]$exact) {
-    # Is the exact version allowed by the story version the user gave? Same ruleset name (when both name one), same major, patch >= floor.
+    # Is the exact version allowed by the feature RSV the user gave? Same ruleset name (when both name one; a bare RSV matches any name), same major, patch >= floor.
     $t = Get-RulesetParts $target; $e = Get-RulesetParts $exact
     if (-not $t -or -not $e) { return $false }
     if ($t.name -and $e.name -and $t.name -ne $e.name) { return $false }
@@ -1427,11 +1429,11 @@ function Set-ItemDecision {
     $lk = Lock-KitFiles @($p) $(if ($Agent) { $Agent } else { 'decision' })
     try {
         $ph = Read-ItemPhases $Id; $dec = Read-ItemDecisions $Id
-        # 1.1.9: the exact ruleset version must stay inside the story (major) version the user gave, and the product version
+        # The exact ruleset version must stay inside the feature RSV (major-minor) the user gave, and the product version
         # always equals the exact ruleset version (03-56-05 -> 03.56.05).
         if ($new.Contains('rulesetVersion')) {
             $old = [string]$dec.rulesetVersion.value; $nv = [string]$new['rulesetVersion']
-            if ($old -and (Get-RulesetParts $nv).patch -and -not (Test-RulesetWithin $old $nv) -and -not $UserOk) { throw "REFUSED: $nv is outside the story version $old ($(Get-RulesetVersionHint $old)). Ask the user; with their OK re-run with -UserOk -Note `"user OK <time>`"." }
+            if ($old -and (Get-RulesetParts $nv).patch -and -not (Test-RulesetWithin $old $nv) -and -not $UserOk) { throw "REFUSED: $nv is outside the feature RSV $old ($(Get-RulesetVersionHint $old)). Ask the user; with their OK re-run with -UserOk -Note `"user OK <time>`"." }
             $dpv = ConvertTo-ProductVersion $nv
             if ($dpv) { if ($new.Contains('productVersion') -and $new['productVersion'] -ne $dpv) { throw "REFUSED: product version $($new['productVersion']) does not match ruleset version $nv (product version = ruleset version: $dpv)." }; $new['productVersion'] = $dpv }
         }

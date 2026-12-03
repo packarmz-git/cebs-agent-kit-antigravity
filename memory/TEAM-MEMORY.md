@@ -12,7 +12,8 @@ Agents: read this file at the start of a conversation. Entries below override ge
 
 ## Standing rules
 
-(none yet)
+- **Feature RSV:** stories are assigned to a feature, and the feature is assigned a single RSV. When the user says `03-59` (or another `NN-NN`), that is the feature's release version for **all** rulesets the story touches. For each ruleset (EBS, EBSFW, and so on) use the next available patch under that major-minor (for example `EBSFW:03-59-xx`), creating it if needed, via the kit's read-only lookups. Do not ask which ruleset major version to target when an RSV is given. Ask for the RSV only if none is given and it cannot be derived from the feature. Record exact `RuleSet:NN-NN-NN` versions at code review. The product file lists each target ruleset version with min=max and never includes the branch ruleset.
+- **Story branch:** before the first save, create a Dev Studio branch named `<teamCode>_B<story number digits>` (team code from `.\tools\V1.ps1 Get-UserSettings` / `local\user.json`; never hardcode it). Add the story's target rulesets to the branch, add the branch to the user's `_Bot` operator / access group, save rules into the branch, and save the product file `EBS_<teamCode>_B<story>` on the branch before merge. Merges need the user's explicit OK.
 
 ## Fixes and workarounds
 

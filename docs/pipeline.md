@@ -24,7 +24,7 @@ Stages 2 and 3 run in parallel; plan starts when both are done. Test data comes 
 | Question | direct tool use (fastest-source skill) | no pipeline, no ritual |
 | Small change | `Pipeline.ps1 Track -Id <ID> -Track small -Note ..` | intake, testcases, build, independent review, signoff (if on), qaexec; spec, plan and testdata are `skipped (track small)`; no dev-ready gate |
 | Complex change | full pipeline (default; `-Track full` restores skipped stages) | every stage |
-Approvals, evidence and hard stops are the same on every track (story version + target release, exact version at review,
+Approvals, evidence and hard stops are the same on every track (feature RSV + target release, exact version at review,
 export + review facts, QA evidence, merged / deployed only with the user's OK).
 
 ## Verified state, approval binding, acceptance
@@ -60,9 +60,14 @@ re-reading of spec/plan/exports, no re-analysis; the change to make is the task'
 the browser: under 1 minute. `Pipeline.ps1 Next` prints this on the build line. A gap found in Dev is `RESULT: ASK` to the Dev Lead.
 
 ## Versions
-The story holds the **major** ruleset version (`RS:01-02`; the next available version in it is used). Code Review records the exact
-version (`RS:01-02-03`) before approval. Product version = ruleset version (`01.02.03`). A value outside the story version is refused
-unless the user OKs it (`Set ... -UserOk`, only with the user's explicit OK).
+The story holds the feature **RSV**, a major-minor like `03-59`. Stories are assigned to a feature, and the feature is assigned a
+single RSV: that value applies to **all** rulesets the story touches (EBS, EBSFW, and so on), not one ruleset only. `Set -RulesetVersion`
+accepts bare `03-59` and `RuleSet:03-59`. For each ruleset, use the next available patch under that RSV (for example `EBSFW:03-59-xx`),
+creating it if needed, discovered with the kit's read-only lookups. Do not ask which ruleset major version to target when an RSV is given;
+ask for the RSV only if none is given and it cannot be derived from the feature. Code Review records the exact version (`EBSFW:03-59-05`)
+before approval. Product version = the exact ruleset version (`03.59.05`). The product file lists each target ruleset version with min=max
+equal to that exact version, and never includes the branch ruleset. A value outside the feature RSV is refused unless the user OKs it
+(`Set ... -UserOk`, only with the user's explicit OK).
 
 ## Flow overrides, pause, status
 - Flow rules: `order`, `decisions`, `research`, `design-gaps`, `dev-ready`, `exact-version`, `testdata`. A block prints the rule and the override. Only the

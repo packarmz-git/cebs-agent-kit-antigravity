@@ -1,6 +1,11 @@
-# CEBS Agent Kit - Antigravity package 1.1.23
+# CEBS Agent Kit - Antigravity package 1.1.24
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.24
+
+- Feature RSV: a user-given value like `03-59` is the feature's release version for every ruleset the story touches (stories belong to a feature, and the feature has a single RSV). For each ruleset (EBS, EBSFW, and so on) the agent uses the next available patch under that major-minor (for example `EBSFW:03-59-xx`), creating it if needed, via read-only lookups. It does not ask which ruleset major version to target when an RSV is given; it asks for the RSV only if none is given and none can be derived from the feature. `Pipeline.ps1 Set -RulesetVersion` accepts bare `NN-NN` as well as `RULESET:NN-NN`. Exact versions are recorded at code review. The product file lists each target ruleset version with min=max and never includes the branch ruleset.
+- Story branch: before the first save, the agent creates a Dev Studio branch named `<teamCode>_B<story number digits>` (team code from `local\user.json` via `V1.ps1 Get-UserSettings`; never hardcoded; example `PP_B3143284`), adds the story's target rulesets, adds the branch to the user's `_Bot` operator / access group, saves rules into the branch, and saves the product file `EBS_<teamCode>_B<story>` on the branch before merge. Merges still need the user's explicit OK. Documented in the story-flow and dev-build skills, `/run-story`, `/resume-story`, orientation, and team memory.
 
 - Kit scripts and docs invoke tools as `.\tools\X.ps1` (and `.\Setup-Workspace.ps1`).
 - ALM Octane is UI-only (no API access). `config.json` `octane` keeps baseUrl / sharedSpaceId `642011` / workspaceId `6006` for navigation. Skill `octane-browser` and workflow `/octane` open the workspace in the Playwright Edge window; the user signs in via SSO. `tools\Octane.ps1` is retired. Kit-Health does not require an Octane API key.

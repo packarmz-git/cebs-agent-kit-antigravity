@@ -21,6 +21,29 @@ You do every stage yourself in this conversation. There is no hand-off to anothe
 
 Ask the user only for missing info or a hard stop (sign-in, an approval, a missing URL, delete / merge / JS-QP, Merged / Deployed).
 
+## Feature RSV
+
+Stories are assigned to a feature, and the feature is assigned a single RSV (release set version). A user-given RSV like `03-59` is the feature's release version for **all** rulesets, not one ruleset only.
+
+- Record it with `.\tools\Pipeline.ps1 Set -Id <ID> -RulesetVersion 03-59` (bare `NN-NN` is the RSV; `RuleSet:NN-NN` is also accepted). Never invent an RSV.
+- Do not ask which ruleset major version to target when an RSV is given.
+- Ask for the RSV only if none is given and it cannot be derived from the feature (`.\tools\Pipeline.ps1 Phase -Id <ID>` defaults: V1 field, a sibling under the same feature, or last used).
+- For each ruleset the story touches (EBS, EBSFW, and so on), use the next available patch version under that major-minor (for example `EBSFW:03-59-xx`), creating that version if it does not exist yet. Discover existing versions with the kit's normal read-only lookups (Dev Studio or `db-query` on the rule views).
+- Exact `RuleSet:NN-NN-NN` versions are recorded at code review. Product version equals the exact ruleset version (`03-59-05` -> `03.59.05`).
+- The product file lists each target ruleset version with min=max set to that exact version. Never put the branch ruleset on the product file.
+
+## Story branch (before build)
+
+Create the story branch in Dev Studio via Playwright (`pega-portal-browser`) before the first save:
+
+1. Read the team code from kit settings: `.\tools\V1.ps1 Get-UserSettings` (`local\user.json` `teamCode`). If it is missing, ask once and run `.\tools\V1.ps1 Set-Team -Code <XX>`. Never hardcode a team code.
+2. Branch name = `<teamCode>_B<story number digits>` (drop the hyphen in the story id; for example team code `PP` and story `B-3143284` -> `PP_B3143284`).
+3. Create that branch if it does not already exist. Add the story's target rulesets to the branch.
+4. Add the branch to the user's `_Bot` operator / access group so check-ins land in the branch.
+5. Save and check in rules into that branch.
+6. Before merge, save the product file `EBS_<teamCode>_B<story>` (for example `EBS_PP_B3143284`) on the branch. It lists each target ruleset version with min=max equal to the exact version used; never include the branch ruleset.
+7. Branch merges need the user's explicit OK.
+
 ## Stages
 
 Order: intake -> test cases + spec (can proceed once both exist) -> plan -> build -> review -> test data -> sign-off (if enabled) -> QA execution.

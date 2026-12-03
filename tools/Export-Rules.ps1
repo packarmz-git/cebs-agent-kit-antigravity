@@ -27,7 +27,7 @@
   -ZipPath <file> (ask the user where it went when unsure).
     (default)      print the URL for Playwright (do not launch the Windows default browser).
   Rules marked 'new' in <item>\architecture\rules-inventory.md are skipped with a warning until the journal shows they were
-  created or saved (Log-Change) - there is nothing to export yet. A major-only story version (RS:03-56) fills the ruleset
+  created or saved (Log-Change) - there is nothing to export yet. A feature RSV (03-59) or major-only version fills the ruleset
   name only; the exact version is resolved at code review.
   Result (1.1.14, machine-readable last lines): EXPORT: OK <folder> (exit 0) | EXPORT: NEEDS-SIGNIN env=<env> signin=<url>
   (exit 4: Pega sent its sign-in page) | EXPORT: TIMEOUT env=<env> url=<export URL> (1.1.15, exit 5: no zip - NOT a sign-in;

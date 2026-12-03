@@ -64,11 +64,12 @@
   .\tools\Pipeline.ps1 Phase -Id B-1234567                      (show)
   .\tools\Pipeline.ps1 Phase -Id B-1234567 -Set analyzed.archspec [-Status done] [-Note "..."] [-Agent architect]
   .\tools\Pipeline.ps1 Phase -Id B-1234567 -Set merged -UserOk -Note "user OK in chat 14:05"   (merged/deployed: the user's OK only)
-  Decisions (user-confirmed, allowed for agents; the story version + targetReleaseDate are required before plan/build):
-  .\tools\Pipeline.ps1 Set -Id B-1234567 -RulesetVersion CEBSApp:03-56 -TargetRelease 2026-12-15 -ReleaseName "Dec Release" -Note "user confirmed 14:05"
-    story version = MAJOR: 03-56 = next available in 03-56; 03-56-50 = next available at or after 03-56-50. The Dev Lead resolves
-    the exact version at code review: Set -RulesetVersion CEBSApp:03-56-05 (inside the story version; product version = 03.56.05).
-    more: -ManualSteps yes|no -ProductVersion 03.56.05 (must equal the exact ruleset version) -PpmNumber 123456 -Octane <id> -DependentProduct "No|Yes - <what>"
+  Decisions (user-confirmed, allowed for agents; the feature RSV + targetReleaseDate are required before plan/build):
+  .\tools\Pipeline.ps1 Set -Id B-1234567 -RulesetVersion 03-59 -TargetRelease 2026-12-15 -ReleaseName "Dec Release" -Note "user confirmed 14:05"
+    feature RSV = MAJOR-MINOR for ALL rulesets: 03-59 (bare) or RuleSet:03-59. For each ruleset the story touches, use the next
+    available patch under that RSV (e.g. EBSFW:03-59-xx). 03-59-50 = next available at or after 03-59-50. The Dev Lead resolves
+    the exact version at code review: Set -RulesetVersion EBSFW:03-59-05 (inside the feature RSV; product version = 03.59.05).
+    more: -ManualSteps yes|no -ProductVersion 03.59.05 (must equal the exact ruleset version) -PpmNumber 123456 -Octane <id> -DependentProduct "No|Yes - <what>"
           -SystemDependency "No|Yes - <what>" -Developer "<name>" -TestedBy "<name>" -Description "<text>"
   Release table (work\<Team>\Releases\<yyyy-MM-dd>_<name>\release-table.html/.csv/.json; automatic after Testing complete + L6 attestation):
   .\tools\Pipeline.ps1 ReleaseRow -Id B-1234567
@@ -555,7 +556,7 @@ if (-not $testdataOn -and $p.st['testdata'].status -eq 'todo') { $p.st['testdata
 $ordOk = (Test-FlowOverride $Id 'order'); $decOk = (Test-FlowOverride $Id 'decisions')
 function Assert-Entry([string]$stg) {
     foreach ($n in $NEEDS[$stg]) { if (-not (@('done', 'skipped') -contains $p.st[$n].status) -and -not $Force) { if ($ordOk) { Write-Output "[Pipeline] OVERRIDE (user, flow rule 'order'): $stg entered while '$n' is $($p.st[$n].status)."; continue }; throw "Entry criteria not met for ${stg}: '$n' is $($p.st[$n].status). Run 'Next'. $(Get-FlowBlockText $Id 'order' "'$n' is not done")" } }
-    if (@('plan', 'build') -contains $stg -and (Test-PhaseItem $Id) -and -not $decOk) { $md = @(Get-MissingDecisions $Id); if ($md.Count) { $df = Get-DecisionDefaults $Id; throw "BLOCKED: development cannot start until the user confirms: $($md -join ', ') (story version = major, e.g. RS:03-56; no exact version needed yet). Ask the user (defaults to offer: ruleset '$($df.rulesetVersion)' [$($df.rulesetVersionSource)], target release '$($df.targetReleaseDate)' [$($df.targetReleaseDateSource)]), then tools\Pipeline.ps1 Set -Id $Id -RulesetVersion <RuleSet:03-56> -TargetRelease <yyyy-MM-dd> [-ManualSteps yes|no] -Note `"user confirmed <time>`". $(Get-FlowBlockText $Id 'decisions' 'decisions missing')" } }
+    if (@('plan', 'build') -contains $stg -and (Test-PhaseItem $Id) -and -not $decOk) { $md = @(Get-MissingDecisions $Id); if ($md.Count) { $df = Get-DecisionDefaults $Id; throw "BLOCKED: development cannot start until the user confirms: $($md -join ', ') (feature RSV = major-minor for all rulesets, e.g. 03-59; no exact patch needed yet). Ask the user only if no RSV is given and none can be derived from the feature (defaults to offer: RSV '$($df.rulesetVersion)' [$($df.rulesetVersionSource)], target release '$($df.targetReleaseDate)' [$($df.targetReleaseDateSource)]), then tools\Pipeline.ps1 Set -Id $Id -RulesetVersion 03-59 -TargetRelease <yyyy-MM-dd> [-ManualSteps yes|no] -Note `"user confirmed <time>`". $(Get-FlowBlockText $Id 'decisions' 'decisions missing')" } }
 }
 switch ($Command) {
     'Init' {
@@ -641,7 +642,7 @@ switch ($Command) {
         if ($Result -eq 'approved') {
             if ((Test-PhaseItem $Id) -and -not $Force -and -not (Test-FlowOverride $Id 'exact-version')) {
                 $rsv = [string](Read-ItemDecisions $Id).rulesetVersion.value
-                if (-not (Get-RulesetParts $rsv) -or -not (Get-RulesetParts $rsv).patch) { throw "$(Get-FlowBlockText $Id 'exact-version' "approval needs the exact ruleset version the rules are checked in to (story version '$rsv'): the Dev Lead resolves it - tools\Pipeline.ps1 Set -Id $Id -RulesetVersion <RuleSet:03-56-05> -Note `"resolved at code review`"")" }
+                if (-not (Get-RulesetParts $rsv) -or -not (Get-RulesetParts $rsv).patch) { throw "$(Get-FlowBlockText $Id 'exact-version' "approval needs the exact ruleset version the rules are checked in to (feature RSV '$rsv'): the Dev Lead resolves it - tools\Pipeline.ps1 Set -Id $Id -RulesetVersion <RuleSet:03-59-05> -Note `"resolved at code review`"")" }
             }
             $eh = Get-ExportHash
             if (-not $eh -and -not (Test-DryRun) -and -not $Force) { throw 'Approval is bound to the export content hash, and there is no export in exports\ (Export-Rules.ps1 -Item <ID>).' }
@@ -798,7 +799,7 @@ if ($p.approved -and $p.st['review'].status -eq 'done') { Write-Output "  APPROV
 if (@('done', 'running') -contains $p.st['qaexec'].status -or (Test-Path -LiteralPath (Join-Path (Join-Path $dir 'test-cases') 'results.md'))) { $as = Get-AcceptState; if ($as.ran) { Write-Output "  ACCEPTANCE: $($as.text)$(if ($as.open.Count) { ' - execution complete is not acceptance: fix + retest, or the user accepts an exception (AcceptException -Case <TC> -UserOk -Note ..)' })" } }
 if (Test-PhaseItem $Id) {
     $md = @(Get-MissingDecisions $Id)
-    if ($md.Count -and @($nx | Where-Object { $_ -match '^(plan|build) -> ' }).Count) { $df = Get-DecisionDefaults $Id; Write-Output "  DECISIONS NEEDED before plan/build: $($md -join ', ') - ask the user to confirm (defaults: ruleset '$($df.rulesetVersion)' [$($df.rulesetVersionSource)], target '$($df.targetReleaseDate)' [$($df.targetReleaseDateSource)]), then tools\Pipeline.ps1 Set -Id $Id -RulesetVersion .. -TargetRelease .. -Note `"user confirmed <time>`"" }
+    if ($md.Count -and @($nx | Where-Object { $_ -match '^(plan|build) -> ' }).Count) { $df = Get-DecisionDefaults $Id; Write-Output "  DECISIONS NEEDED before plan/build: $($md -join ', ') - ask the user for the feature RSV only if none is given and none can be derived from the feature (defaults: RSV '$($df.rulesetVersion)' [$($df.rulesetVersionSource)], target '$($df.targetReleaseDate)' [$($df.targetReleaseDateSource)]); a bare 03-59 covers every ruleset. Then tools\Pipeline.ps1 Set -Id $Id -RulesetVersion 03-59 -TargetRelease .. -Note `"user confirmed <time>`"" }
     $fl = Get-ItemFlagLine $Id; if ($fl) { Write-Output "  $fl" }
     try { if ((Test-ReleaseRowDue $Id) -and -not (Test-ReleaseRowPresent $Id)) { Write-Output "  RELEASE ROW due: tools\Pipeline.ps1 ReleaseRow -Id $Id (adds the item to its release table; the user sends the email)" } } catch { }
     if (@($nx | Where-Object { $_ -match '^DONE' }).Count) {

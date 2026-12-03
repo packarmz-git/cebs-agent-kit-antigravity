@@ -33,6 +33,18 @@ Entry: testcases AND spec done (`.\tools\Pipeline.ps1 Next`). Start from `archit
 - [ ] plan.md complete (all 5 sections, gate `dev-ready`); tasks.md: every task has rules, owner and estimate; loads within ~1h of each other
 - [ ] `.\tools\Pipeline.ps1 Check -Id <ID> -Stage plan` -> GATE PASS; then `.\tools\Pipeline.ps1 Start -Id <ID> -Stage build -Agent <key>`
 
+## Story branch (before the first save)
+
+Create the story branch in Dev Studio via Playwright (`pega-portal-browser`) before saving any rule:
+
+1. Read the team code from `.\tools\V1.ps1 Get-UserSettings` (`local\user.json` `teamCode`). If it is missing, ask once and run `.\tools\V1.ps1 Set-Team -Code <XX>`. Never hardcode a team code.
+2. Branch name = `<teamCode>_B<story number digits>` (drop the hyphen in the story id; for example team code `PP` and story `B-3143284` -> `PP_B3143284`).
+3. Create that branch if it does not already exist. Add the story's target rulesets to the branch.
+4. Add the branch to the user's `_Bot` operator / access group so check-ins land in the branch.
+5. Save and check in rules into that branch. For each target ruleset, use the next available patch under the feature RSV (for example `EBSFW:03-59-xx` when the RSV is `03-59`), creating the version if needed, via read-only lookups.
+6. Before merge, save the product file `EBS_<teamCode>_B<story>` (for example `EBS_PP_B3143284`) on the branch. It lists each target ruleset version with min=max equal to the exact version used; never include the branch ruleset.
+7. Branch merges need the user's explicit OK.
+
 ## Full Pega developer rights (dev and test environments only)
 You do everything a standard Pega developer does **without asking per action**: check out, edit, Save As, save, check in, create and update cases, run flows and test flows - in dev and test (allowlisted hosts only). Use the **pega-portal-browser** skill on your own `playwright` Edge window (the user signs in there once with the developer's own login). At a sign-in/2FA/Windows prompt you tell the user and wait.
 

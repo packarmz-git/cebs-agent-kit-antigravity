@@ -24,7 +24,7 @@ Entry: build done (`.\tools\Pipeline.ps1 Next`). Use the **rule-export** skill.
 3. Write `<item>/reviews/review-round-<n>.md`: findings table | Rule | Severity (blocker/major/minor) | Finding | Fix | Owner dev |. Owner = the task owner in dev/tasks.md.
 ### Done when (review)
 - [ ] every rule in dev/rule-list.txt reviewed; findings have rule + fix + owner
-- [ ] exact ruleset version: the story holds only the major version (e.g. `RS:01-02`); read the exact version of the checked-in rules from the export (review facts) and record it: `.\tools\Pipeline.ps1 Set -Id <ID> -RulesetVersion <RS:01-02-03> -ProductVersion <01.02.03> -Note "exact version from export <folder>"` (product version = ruleset version; approval is refused without it - flow rule `exact-version`)
+- [ ] exact ruleset version: the story holds the feature RSV (e.g. `03-59`); read the exact version of the checked-in rules from the export (review facts) and record it: `.\tools\Pipeline.ps1 Set -Id <ID> -RulesetVersion <EBSFW:03-59-05> -ProductVersion <03.59.05> -Note "exact version from export <folder>"` (must sit under the feature RSV; product version = ruleset version; approval is refused without an exact `RuleSet:NN-NN-NN` - flow rule `exact-version`). The product file lists each target ruleset version with min=max; never the branch ruleset.
 - [ ] no blocker/major left -> `.\tools\Pipeline.ps1 Review -Id <ID> -Result approved -Findings reviews/review-round-<n>.md`
 - [ ] otherwise -> `.\tools\Pipeline.ps1 Review -Id <ID> -Result revise -Dev <owner> -Findings reviews/review-round-<n>.md [-Tasks T2,T3]` (reopens the tasks, notifies the dev; round 3 still failing -> BLOCKED: escalate to the user)
 
