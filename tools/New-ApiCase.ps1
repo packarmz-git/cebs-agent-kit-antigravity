@@ -3,11 +3,12 @@
   1.1.18 fast path: create a CEBS test case from a known-good synthetic template (no spec reading).
 .DESCRIPTION
   For "create X case in Ln": load templates\api\<Operation>.json (or -BodyFile), apply -Overrides,
-  dry-run then submit via Api-Case. On success, save the payload as the new known-good template.
+  and submit via Api-Case. On success, save the payload as the new known-good template.
+  Pass -DryRun only when the user asked to preview (prints the redacted request, calls nothing).
   Never Prod. Phone fields in the seed template are exactly 10 digits.
 .EXAMPLE
-  .\tools\New-ApiCase.ps1 -Operation createServiceChangeCase -Env L3 -DryRun
   .\tools\New-ApiCase.ps1 -Operation createServiceChangeCase -Env L3
+  .\tools\New-ApiCase.ps1 -Operation createServiceChangeCase -Env L3 -DryRun
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Operation,

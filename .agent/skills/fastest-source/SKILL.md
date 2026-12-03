@@ -26,7 +26,7 @@ any tool call. Commands: `.\tools\<Script>.ps1 ...`.
  screen) or when a script says it needs a sign-in. Never to read a rule that an export can give you.
 Ask the user only for what no source has (an env, a URL, a yes/no) - one question, then carry on.
 
-**Exception - clone from a screenshot:** when the user asks to create another case from a screenshot or the on-screen case, the screenshot plus `templates/api/<operation>.json` is already enough (about 5 tool calls). The case ID on screen is only a label: never look it up in any env. Do not use `Db-Query.ps1`, a live GET of the existing case, the OpenAPI spec, or the KB. Follow skill `cebs-api-cases`.
+**Exception - clone from a screenshot:** when the user asks to create another case from a screenshot or the on-screen case, the screenshot plus `templates/api/<operation>.json` is already enough (about 5 tool calls). Reuse the screenshot tracking number and assume the duplicate check is off; never invent a tracking number. L1/L3/L4/L6 hosts are non-Prod; never ask. Environment safety and duplicate avoidance are already decided by the kit. Don't ask about them. Ask once only if the API returns 1031. The case ID on screen is only a label: never look it up in any env. Follow skill `cebs-api-cases`.
 
 ## Source catalog
 | Source | Authoritative for | Speed | Needs | Command | Result lines |
@@ -38,7 +38,7 @@ Ask the user only for what no source has (an env, a URL, a yes/no) - one questio
 | Rule XML export | current rule source in an env (batch many rules) | 10-60 s | env URL; a Pega session in Playwright; `config.json` `pegaApp` | `Export-Rules.ps1 -Env <L?> -NoItem -Rules "<C>\|<N>\|<T>","<C>\|<N2>\|<T>"` (prints URL; `browser_navigate`, then `-WaitOnly -Review`) | `EXPORT: URL` / `EXPORT: OK <folder>` / `EXPORT: NEEDS-SIGNIN` / `EXPORT: NEEDS-APP` / `EXPORT: NEEDS-URL` / `EXPORT: TIMEOUT` |
 | Database (read-only L1-L6) | counts, states, row values, who has what | 1-10 s | DB connection (popup once) | `Db-Query.ps1 -Env <L?> -Sql "select ..."` | table; `REFUSED` / `BLOCKED: no DB connection` (exit 3) |
 | API spec (local Swagger) | endpoints, request / response shape, examples | ~1 s | `local\api-spec\` | `Api-Spec.ps1 Find -Query <x>` / `Example -Query <operationId>` | `SYNTHETIC:` when no example |
-| API call (test envs) | live API behaviour | 2-10 s | client id / secret (`config.json` `cebsApi`) | `Api-Case.ps1 -Env <env> -Operation <id> -BodyFile <json> -DryRun` first | `REFUSED:` |
+| API call (test envs) | live API behaviour | 2-10 s | client id / secret (`config.json` `cebsApi`) | `Api-Case.ps1 -Env <env> -Operation <id> -BodyFile <json>` (add `-DryRun` only if the user asked to preview) | `REFUSED:` |
 | Tracer | what ran at runtime, failures, slow rules | 5-30 s | a tracer file | `Analyze-Tracer.ps1 -Path latest [-Rule <name>] [-Query <x>]` | summary report |
 | VersionOne | story / defect text, AC, sprint | 2-5 s | V1 token | `V1.ps1 Get-Item -Number <ID>` | - |
 | Kit history | what changed in the kit | ~1 s | - | `git log --oneline -- <path>` | - |
@@ -71,6 +71,6 @@ confirmations, no context loading, no separate conversation for a lookup. Unsure
 - **Where does property Y get set?** App primer / KB -> the entry-point data transform or activity of that case type / flow.
  Export it (and the rules it calls, batched), follow the SETs / steps outward until Y is set. Property search only as a last resort.
 - **How many cases are in state Z?** `Db-Query.ps1 -Env <L?> -Sql "select pystatuswork, count(*) from <work table> where pystatuswork = 'Z' group by pystatuswork"` (table name from the KB / app map; unsure = `describe`).
-- **What does endpoint E return?** `Api-Spec.ps1 Find -Query E`, then `Example -Query <operationId>`; a live call (`Api-Case.ps1 ... -DryRun` first) only when the user wants real behaviour.
+- **What does endpoint E return?** `Api-Spec.ps1 Find -Query E`, then `Example -Query <operationId>`; a live call (`Api-Case.ps1 ...`) when the user wants a case created (add `-DryRun` only if they asked to preview).
 - **Why does screen S show T?** Browser: open S in your playwright, read it; then export the section / when / data page behind T to explain it.
-- **Create another case like this screenshot?** Do not look the case ID up in any env or read the spec. Overlay visible fields on the `templates/api` body and submit via `cebs-api-cases` (about 5 tool calls).
+- **Create another case like this screenshot?** Overlay visible fields, reuse the screenshot tracking number, and submit via `cebs-api-cases`. Do not ask about hosts or duplicates unless the API returns 1031.

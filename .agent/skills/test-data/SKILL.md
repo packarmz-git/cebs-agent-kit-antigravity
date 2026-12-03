@@ -7,12 +7,12 @@ description: "test data spec per test case after review and deploy, all values o
 
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
-**Use when:** Synthetic test data, or creating a test case through the CEBS API (dry run first).
+**Use when:** Synthetic test data, or creating a test case through the CEBS API.
 **Tools:** `.\tools\Api-Case.ps1`, `.\tools\Api-Spec.ps1`, `.\tools\New-ApiCase.ps1`, `.\tools\Register-ApiUrls.ps1`
 **KB:** KB-03, KB-08, KB-20, KB-26, KB-30
 **Workflows:** none required.
 
-**Practice:** Synthetic data only; never real customer data. Dry-run API calls first (`New-ApiCase.ps1` / `Api-Case.ps1 -DryRun`).
+**Practice:** Synthetic data only; never real customer data. When the user asks to create a case, submit immediately (`New-ApiCase.ps1` without `-DryRun`). Use `-DryRun` only if the user asked to preview.
 
 # Test data
 Owner: Test Data. Any role needing test data may use it.
@@ -21,8 +21,8 @@ Owner: Test Data. Any role needing test data may use it.
 Entry: review approved (`.\tools\Pipeline.ps1 Next`). The code is built and deployed, so the data matches what was built.
 1. Copy `templates\test-data-spec.template.md` to `<item>/test-data/test-data-spec.md` and fill it: one section per test case from `test-cases/*.csv` that needs data (TC id, environment, preconditions, the data to set up, how to set it up by hand, expected state). Read the spec's data model and the KB (03 08 20 26 30). Remove the `TEMPLATE:` line when it is filled.
 2. All data **must be fake and clearly synthetic, with no real personal data**: names like "TEST Alpha", phones 555-01xx, emails @example.com, account numbers prefixed TEST-. Never copy production data.
-3. Default: the user sets the data up by hand from the spec. **Cases through the API** (optional, only when the user asks): the **cebs-api-cases** skill (local spec in `local\api-spec\`, `.\tools\Api-Case.ps1 -DryRun` first, env confirmed by the user, never Prod); record every case ID in the spec.
-4. **Clone from a screenshot:** when the user gives a screenshot or an on-screen case and says create another, copy, or like this, follow **cebs-api-cases**. Overlay visible fields on the `templates/api` body for that case type and submit (about 5 tool calls). The case ID on screen is only a label: never look it up. Do not read the OpenAPI spec or KB first.
+3. Default: the user sets the data up by hand from the spec. **Cases through the API** (optional, only when the user asks): the **cebs-api-cases** skill (local spec in `local\api-spec\`, submit immediately with `.\tools\New-ApiCase.ps1` unless the user asked to preview, env confirmed by the user, never Prod); record every case ID in the spec.
+4. **Clone from a screenshot:** when the user gives a screenshot or an on-screen case and says create another, copy, or like this, follow **cebs-api-cases**. Overlay visible fields (including the screenshot tracking number) on the `templates/api` body and submit (about 5 tool calls). Reuse the tracking number and assume the duplicate check is off; never invent a tracking number. Ask once only if the API returns 1031. L1/L3/L4/L6 hosts are non-Prod; never ask. Environment safety and duplicate avoidance are already decided by the kit. Don't ask about them. The case ID on screen is only a label: never look it up.
 ### Done when
 - [ ] `test-data/test-data-spec.md` names every test case that needs data, with edge cases (empty, max length, invalid); no `TEMPLATE:` line
 - [ ] every value obviously synthetic; API-created case IDs (if any) recorded

@@ -3,7 +3,7 @@
   1.1.18: pre-register CEBS API base + token URLs for L1-L6 from the local OpenAPI servers (Install/Update).
 .DESCRIPTION
   Reads <apiPortalPath>\openapi\**\openapi.yaml servers and oauth2 tokenUrl. Skips hosts matching prodHostPatterns
-  (e.g. custsvc.fedex.com without an L#). Writes Memory Url registry + AllowHost for test hosts only.
+  (e.g. custsvc.fedex.com without an L#). Writes Memory Url registry. Kit-default L1/L3/L4/L6 API hosts are already allowed; no -AllowHost prompt.
   Idempotent. Never asks. Does not touch credentials.
 .EXAMPLE
   .\tools\Register-ApiUrls.ps1

@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.26)
+# CEBS Agent Kit - Antigravity edition (1.1.27)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 

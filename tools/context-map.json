@@ -261,7 +261,7 @@
       ]
     },
     {
-      "task": "Synthetic test data, or creating a test case through the CEBS API (dry run first)",
+      "task": "Synthetic test data, or creating a test case through the CEBS API",
       "skills": [
         "test-data",
         "cebs-api-cases"

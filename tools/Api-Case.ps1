@@ -4,8 +4,9 @@
 .DESCRIPTION
   - URLs: the shared URL list (tools\Memory.ps1 Url), names 'CEBS API <env>' (base URL) and 'CEBS API <env> token' (token
     URL). Unknown -> exit 3 with the question to ask the user once (config apiEnvs.<env>.suggestBaseUrl is only a suggestion).
-  - Never Prod: Prod host patterns are always refused; the host must be on allowedHosts / webAllowedHosts (a new host is
-    added only with the user's OK: tools\Memory.ps1 Url -Set ... -AllowHost).
+  - Never Prod: Prod host patterns (and bare custsvc.fedex.com) are always refused. Kit-default L1/L3/L4/L6 CEBS API
+    hosts are pre-allowed (no -AllowHost). Any other host must be on allowedHosts / webAllowedHosts (added only with
+    the user's OK: tools\Memory.ps1 Url -Set ... -AllowHost).
   - Credentials: fill config.json cebsApi.clientId / clientSecret (or cebsApi.<env>). Silent fallback: leftover env vars
     or local\secrets\api.json if already present. Never printed, logged or prompted.
   - Token request style per env (config apiEnvs.<env>.tokenRequest): form (default) | basic | json - match the spec's
@@ -15,6 +16,7 @@
     and any case ID found in the response. 1.1.21: marks the test window for tools\Dynatrace.ps1 Check (env, item, case ID). -DryRun (or kit dry run) prints the redacted request and calls nothing.
   Test data only: synthetic values, never real customer data.
 .EXAMPLE
+  .\tools\Api-Case.ps1 -Env L3 -Operation createCase -BodyFile work\...\test-data\api\create-case.json -Item B-1234567
   .\tools\Api-Case.ps1 -Env L3 -Operation createCase -BodyFile work\...\test-data\api\create-case.json -Item B-1234567 -DryRun
   .\tools\Api-Case.ps1 -Env L1 -Path /cases -Method POST -BodyFile body.json -Item B-1234567
 #>
@@ -66,7 +68,7 @@ if (-not $tokUrl -and $specTok -and -not $Reset) { $tokUrl = $specTok; Write-Out
 function Test-CallUrl([string]$u) {
 
     $h = Get-UrlHost $u
-    foreach ($p in @($cfg.prodHostPatterns)) { if ($p -and $h -match ('(?i)(^|[^a-z])' + [regex]::Escape([string]$p) + '([^a-z]|$)')) { Write-Output "REFUSED: '$h' matches a Prod host pattern - the kit never calls Prod."; exit 2 } }
+    if (Test-IsDeniedProdHost $h $cfg.prodHostPatterns) { Write-Output "REFUSED: '$h' matches a Prod host pattern - the kit never calls Prod."; exit 2 }
     if ($u -match '^(?i)http://' -and $h -notmatch '^(localhost|127\.0\.0\.1)$') { Write-Output "REFUSED: $u is not https."; exit 2 }
     if (-not (Test-AllowedHost $u -Web)) { Write-Output "REFUSED: '$h' is not on allowedHosts / webAllowedHosts. Ask the user to confirm it is a $Env test host, then: tools\Memory.ps1 Url -Set -Name `"CEBS API $Env`" -Url $u -AllowHost"; exit 2 }
 }

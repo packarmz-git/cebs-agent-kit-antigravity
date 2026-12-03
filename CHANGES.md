@@ -1,6 +1,12 @@
-# CEBS Agent Kit - Antigravity package 1.1.26
+# CEBS Agent Kit - Antigravity package 1.1.27
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.27
+
+- Kit-default L1/L3/L4/L6 CEBS API hosts (and their token URLs) are known non-Prod and pre-allowed by `Get-KitConfig` / `Test-AllowedHost`, so a create in L6 no longer asks for `-AllowHost` on `https://custsvcl6.g.fedex.com`. Hardcoded defaults are `custsvcl3.gtest.fedex.com`, `custsvcl4.gtest.fedex.com`, and `custsvcl6.g.fedex.com`; any L1/L3/L4/L6 API URL already in config is included too. Production `custsvc.fedex.com` (no Ln) and `prodHostPatterns` stay blocked. Documented as: L1/L3/L4/L6 hosts are non-Prod; never ask.
+- Clone from a screenshot: reuse the screenshot's tracking number (it must be valid; never invent or increment a synthetic one) and assume the duplicate check is off; submit without asking. Only if the API returns 1031 Duplicate Case, ask the user once for a new valid tracking number. Environment safety and duplicate avoidance are already decided by the kit. Don't ask about them.
+- Case creation submits immediately: when the user asks for a case to be created, run `New-ApiCase.ps1` / `Api-Case.ps1` without `-DryRun`. Use `-DryRun` only if the user explicitly asked to preview. The scripts already default to a live submit (`-DryRun` is opt-in).
 
 ## 1.1.26
 

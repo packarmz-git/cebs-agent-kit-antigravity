@@ -102,6 +102,6 @@
   "_cebsTemplate": {
     "operation": "createPackageResearchCase",
     "variant": "Delivery Issue",
-    "notes": "SYNTHETIC minimal body (1.1.26) for PR Delivery Issue / Package Research. Phones must be exactly 10 digits (no hyphens). ApplicationID=CEBS, CaseOrigin=Manual. Product is required when Opco is Ground / opcoCode is FXG; leave Product empty when Opco is Express / FXE. ShipmentDate and EstimatedDeliveryTimestamp are YYYYMMDD. The screenshot CEBS case ID (C-...) is a label only: do not query it and do not put it in ExternalCaseInfo.CaseID. Dry-run with New-ApiCase.ps1 -Operation createPackageResearchCase -Env <Ln> -DryRun before submit. Do not read the OpenAPI spec unless this template fails validation, and then only the failing field."
+    "notes": "SYNTHETIC minimal body (1.1.26) for PR Delivery Issue / Package Research. Phones must be exactly 10 digits (no hyphens). ApplicationID=CEBS, CaseOrigin=Manual. Product is required when Opco is Ground / opcoCode is FXG; leave Product empty when Opco is Express / FXE. ShipmentDate and EstimatedDeliveryTimestamp are YYYYMMDD. The screenshot CEBS case ID (C-...) is a label only: do not query it and do not put it in ExternalCaseInfo.CaseID. Submit with New-ApiCase.ps1 -Operation createPackageResearchCase -Env <Ln> (no -DryRun unless the user asked to preview). Do not read the OpenAPI spec unless the API returns a validation error, and then only the failing field."
   }
 }

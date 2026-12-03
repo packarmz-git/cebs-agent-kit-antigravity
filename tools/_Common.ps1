@@ -187,6 +187,10 @@ function Get-KitConfig {
             $cfg.pegaEnv = $de
         }
     }
+    # 1.1.27: kit-default L1/L3/L4/L6 CEBS API hosts (and token URL hosts) are known non-Prod and pre-allowed.
+    foreach ($h in @(Get-CebsTestApiHosts $cfg)) {
+        if ($h -and -not (Test-IsDeniedProdHost $h $cfg.prodHostPatterns) -and -not (Test-HostInList $h $ah)) { $ah += $h }
+    }
     $cfg.allowedHosts = $ah
     return $cfg
 }
@@ -916,14 +920,56 @@ function Test-HostInList([string]$h, $list) {
     foreach ($p in @($list)) { if ($p -and $h -like ([string]$p).ToLowerInvariant()) { return $true } }
     return $false
 }
+function Test-IsDeniedProdHost([string]$h, $patterns) {
+    # $true when this host is Production and must stay blocked. Bare custsvc.fedex.com (no Ln) is always Prod.
+    if (-not $h) { return $false }
+    $h = ($h -replace ':\d+$', '').Trim().ToLowerInvariant()
+    if ($h -eq 'custsvc.fedex.com') { return $true }
+    foreach ($p in @($patterns)) {
+        if ($p -and $h -match ('(?i)(^|[^a-z])' + [regex]::Escape([string]$p) + '([^a-z]|$)')) { return $true }
+    }
+    return $false
+}
+function Get-CebsTestApiHosts($cfg) {
+    # Known non-Prod CEBS case-API hosts. Kit defaults cover L3, L4 and L6 (L1 has no kit-default API URL).
+    # Also include any L1/L3/L4/L6 API base or token URL already in config.
+    $hosts = @('custsvcl3.gtest.fedex.com', 'custsvcl4.gtest.fedex.com', 'custsvcl6.g.fedex.com')
+    if ($null -eq $cfg) { return $hosts }
+    foreach ($en in @('L1', 'L3', 'L4', 'L6')) {
+        $urls = @()
+        if ($cfg.Contains('apiEnvs') -and $null -ne $cfg.apiEnvs -and $cfg.apiEnvs.PSObject.Properties[$en]) {
+            $e = $cfg.apiEnvs.$en
+            if ($null -ne $e) {
+                foreach ($k in @('baseUrl', 'tokenUrl', 'suggestBaseUrl')) {
+                    if ($e.PSObject.Properties[$k] -and [string]$e.$k) { $urls += [string]$e.$k }
+                }
+            }
+        }
+        if ($cfg.Contains('environments') -and $null -ne $cfg.environments -and $cfg.environments.PSObject.Properties[$en] -and $null -ne $cfg.environments.$en) {
+            $ev = $cfg.environments.$en
+            if ($ev.PSObject.Properties['api'] -and $null -ne $ev.api) {
+                foreach ($k in @('baseUrl', 'tokenUrl')) {
+                    if ($ev.api.PSObject.Properties[$k] -and [string]$ev.api.$k) { $urls += [string]$ev.api.$k }
+                }
+            }
+        }
+        foreach ($u in $urls) {
+            $uh = Get-UrlHost $u
+            if ($uh) { $hosts += $uh }
+        }
+    }
+    return $hosts
+}
 function Test-AllowedHost([string]$u, [switch]$Web) {
     # HARD STOP: the kit only talks to hosts on config.allowedHosts (Pega test/dev) - plus webAllowedHosts / the V1 + DT
     # hosts for browser/fetch with -Web. Anything else (Prod or unknown) is refused. prodHostPatterns is an extra deny list.
+    # 1.1.27: kit-default L1/L3/L4/L6 CEBS API hosts are known non-Prod and pre-allowed (also merged into allowedHosts in Get-KitConfig).
     $h = Get-UrlHost $u
     if (-not $h) { return $true }
     $cfg = Get-KitConfig
-    foreach ($p in @($cfg.prodHostPatterns)) { if ($p -and $h -match ('(?i)(^|[^a-z])' + [regex]::Escape([string]$p) + '([^a-z]|$)')) { return $false } }
+    if (Test-IsDeniedProdHost $h $cfg.prodHostPatterns) { return $false }
     if (Test-HostInList $h $cfg.allowedHosts) { return $true }
+    if (Test-HostInList $h (Get-CebsTestApiHosts $cfg)) { return $true }
     if ($Web) {
         $oc = ''; if ($cfg.Contains('octane') -and $cfg.octane -and $cfg.octane.PSObject.Properties['baseUrl']) { $oc = Get-UrlHost ([string]$cfg.octane.baseUrl) }
         $extra = @($cfg.webAllowedHosts) + @((Get-UrlHost ([string]$cfg.v1BaseUrl)), (Get-UrlHost ([string]$cfg.dtBaseUrl)), $oc)
@@ -1753,7 +1799,7 @@ function Add-WebAllowedHost([string]$hst) {
     $h = ([string]$hst).Trim().ToLowerInvariant()
     if ($h -notmatch '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$') { throw "Bad host '$hst'." }
     $cfg = Get-KitConfig
-    foreach ($p in @($cfg.prodHostPatterns)) { if ($p -and $h -match ('(?i)(^|[^a-z])' + [regex]::Escape([string]$p) + '([^a-z]|$)')) { throw "REFUSED: '$h' matches a Prod host pattern." } }
+    if (Test-IsDeniedProdHost $h $cfg.prodHostPatterns) { throw "REFUSED: '$h' matches a Prod host pattern." }
     $lp = Join-Kit 'local\config.json'
     $j = [ordered]@{}
     if (Test-Path -LiteralPath $lp) { $o = [System.IO.File]::ReadAllText($lp) | ConvertFrom-Json; foreach ($pp in $o.PSObject.Properties) { $j[$pp.Name] = $pp.Value } }
