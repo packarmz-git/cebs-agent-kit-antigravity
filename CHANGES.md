@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.34
+# CEBS Agent Kit - Antigravity package 1.1.35
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.35
+
+- When Pega asks for a password to lock or unlock a ruleset version or a branch, the agent enters the default Pega password `install` (the same default used for the `_Bot` operator) without asking, and does not echo it in chat. Documented in orientation, `dev-build`, `story-flow` (branch and product file), `pega-portal-browser`, team memory, and SETUP.
 
 ## 1.1.34
 

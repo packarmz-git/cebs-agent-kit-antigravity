@@ -48,6 +48,8 @@ Create the story branch in Dev Studio via Playwright (`pega-portal-browser`) bef
 6. Before merge, save the product file `EBS_<teamCode>_B<story>` (for example `EBS_PP_B3143284`) on the branch. It lists each target ruleset version with min=max equal to the exact version used; never include the branch ruleset.
 7. Branch merges need the user's explicit OK.
 
+When Pega asks for a password to lock or unlock a ruleset version or a branch, enter the default Pega password `install` (the same default used for the `_Bot` operator) without asking. Do not echo it in chat.
+
 ## Stages
 
 Order: intake -> test cases + spec (can proceed once both exist) -> plan -> build -> review -> test data -> sign-off (if enabled) -> QA execution.

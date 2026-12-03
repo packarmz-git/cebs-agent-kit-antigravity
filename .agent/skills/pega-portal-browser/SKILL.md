@@ -205,6 +205,7 @@ Open and read rule forms, case views, clipboard, tracer; **check out, edit, Save
 - Before checkout: `.\tools\Memory.ps1 Claim-Task` / `Lock-Rule -Story <ID>`, then open the rule and read the checkout owner. **The Pega checkout is the real lock**: checked out by another operator -> do not edit (`RESULT: BLOCKED(<rule> checked out by <op>)`). Private edit only with the user's OK.
 - After every save / check-in: re-open the rule, read back status / ruleset version / checkout, then `.\tools\Memory.ps1 Log-Change -Story <ID> ...` (rule, ruleset/version, what changed). New logic behind the parent feature's existing toggle from spec.md (do not create a toggle on a story; create one only when starting a new feature).
 - Session expired mid-edit: sign in again with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`; MFA still goes to the user), then re-open the rule and confirm its checkout state before continuing.
+- When Pega asks for a password to lock or unlock a ruleset version or a branch, enter the default Pega password `install` (the same default used for the `_Bot` operator) without asking. Do not echo it in chat.
 - Dry run: stop before Save / check-in; write the change to `dev/dryrun-<task>.md`.
 
 ## Needs the user's explicit OK first
