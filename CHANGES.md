@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.29
+# CEBS Agent Kit - Antigravity package 1.1.30
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.30
+
+- The quickest way to create cases is the case API (`New-ApiCase.ps1` / `Api-Case.ps1`, normal case endpoint, templates in `templates/api`). Use it wherever possible, including test cases during test execution, test data setup, and clone-from-screenshot. Use the browser or portal UI (for example the EBS Manager Portal NewCase harness) only when the test specifically needs to exercise the UI behavior, or when no API template or endpoint fits. Documented in orientation, `cebs-api-cases`, `test-data`, `qa-testing`, `/execute-tests`, `fastest-source`, and team memory.
 
 ## 1.1.29
 

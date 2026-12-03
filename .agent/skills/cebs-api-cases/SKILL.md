@@ -12,7 +12,7 @@ This skill is self-contained. In a new conversation, read this file, then the to
 **KB:** KB-03, KB-08, KB-20, KB-26, KB-30
 **Workflows:** none required.
 
-**Practice:** Test environments only. When the user asks to create a case, submit it immediately (`New-ApiCase.ps1` without `-DryRun`). Use `-DryRun` only if the user asked to preview. ApplicationID=CEBS, CaseOrigin=Manual, phones exactly 10 digits. See docs/api-case-gotchas.md.
+**Practice:** Test environments only. The quickest way to create cases is this API (`New-ApiCase.ps1` / `Api-Case.ps1`, normal case endpoint, `templates/api`). Use it wherever possible, including test execution, test data setup, and clone-from-screenshot. Use the browser or portal UI (for example the EBS Manager Portal NewCase harness) only when the test specifically needs to exercise the UI behavior, or when no API template or endpoint fits. When the user asks to create a case, submit it immediately (`New-ApiCase.ps1` without `-DryRun`). Use `-DryRun` only if the user asked to preview. ApplicationID=CEBS, CaseOrigin=Manual, phones exactly 10 digits. See docs/api-case-gotchas.md.
 
 # CEBS API test cases
 

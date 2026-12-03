@@ -26,6 +26,8 @@ any tool call. Commands: `.\tools\<Script>.ps1 ...`.
  screen) or when a script says it needs a sign-in. Never to read a rule that an export can give you.
 Ask the user only for what no source has (an env, a URL, a yes/no) - one question, then carry on.
 
+**Creating cases:** the quickest way is the case API (`New-ApiCase.ps1` / `Api-Case.ps1`, templates in `templates/api`). Use it wherever possible, including test execution, test data setup, and clone-from-screenshot. Use the browser or portal UI only when the test specifically needs to exercise the UI behavior, or when no API template or endpoint fits.
+
 **Exception - clone from a screenshot:** when the user asks to create another case from a screenshot or the on-screen case, the screenshot plus `templates/api/<operation>.json` is already enough (about 5 tool calls). Reuse the screenshot tracking number and assume the duplicate check is off; never invent a tracking number. L1/L3/L4/L6 hosts are non-Prod; never ask. Environment safety and duplicate avoidance are already decided by the kit. Don't ask about them. Ask once only if the API returns 1031. The case ID on screen is only a label: never look it up in any env. Follow skill `cebs-api-cases`.
 
 ## Source catalog
