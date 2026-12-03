@@ -17,10 +17,11 @@
   `/prweb/PRServlet`, `/prweb/PRAuth/...`, with query / hash): origin + `/prweb/app/<alias>/?pyActivity=...`; the alias is
   `-App`, else the one in the saved URL, else `pegaApp`. Fallback form (`exportUrlForm: "servlet"`): `<origin>/prweb/PRServlet?pyActivity=...`.
 
-## ALM Octane (read-only lookups; untested until live access)
+## ALM Octane (UI only; no API access)
 - Base: https://almoctane-ams.saas.microfocus.com   (config.json `octane.baseUrl`)
-- Shared space 642011, workspace 6006 (`octane.sharedSpaceId`, `octane.workspaceId`): UI https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006
-- API key (client ID + secret): user env vars OCTANE_CLIENT_ID / OCTANE_CLIENT_SECRET only (tools\Setup-Tokens.ps1 -Name OCTANE). Lookups: tools\Octane.ps1.
+- Shared space 642011, workspace 6006 (`octane.sharedSpaceId`, `octane.workspaceId`)
+- Open in the Playwright Edge window: https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006
+- The user signs in via SSO. Skill `octane-browser`, workflow `/octane`. `tools\Octane.ps1` is retired (no API key).
 
 ## Other sites
 - Registry of team URLs (Pega L1/L3/L6, Grafana, Jenkins, Swagger, ...): memory\shared\urls.json via tools\Memory.ps1 Url. Shared ones are appended below with -Share.

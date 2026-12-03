@@ -3,7 +3,8 @@
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 - Kit scripts and docs invoke tools as `.\tools\X.ps1` (and `.\Setup-Workspace.ps1`).
-- One local `config.json` (gitignored, not repo content) holds environments (Pega URL, API base/token URL, Oracle connect/user/password), `pegaLogin`, Dynatrace, VersionOne, Octane and CEBS API. `config.example.json` is the tracked template with non-secret defaults only; `Setup-Workspace.ps1` copies it to `config.json` if missing. A leftover `credentials.json` is still read as a fallback.
+- ALM Octane is UI-only (no API access). `config.json` `octane` keeps baseUrl / sharedSpaceId `642011` / workspaceId `6006` for navigation. Skill `octane-browser` and workflow `/octane` open the workspace in the Playwright Edge window; the user signs in via SSO. `tools\Octane.ps1` is retired. Kit-Health does not require an Octane API key.
+- One local `config.json` (gitignored, not repo content) holds environments (Pega URL, API base/token URL, Oracle connect/user/password), `pegaLogin`, Dynatrace, VersionOne, Octane (UI URL only) and CEBS API. `config.example.json` is the tracked template with non-secret defaults only; `Setup-Workspace.ps1` copies it to `config.json` if missing. A leftover `credentials.json` is still read as a fallback.
 - Known defaults in the example: L1 Pega Dev Studio URL (KB-01), L3/L4/L6 API URLs (CEBS ICD OpenAPI servers), Oracle connect/user for L1/L3/L4/L6, Dynatrace NPE tenant and `pcf-fedex-eai` segment, VersionOne base URL. Secrets stay empty.
 - `.\tools\Set-Credentials.ps1` still prompts for the VersionOne token (DPAPI, `local/secrets/v1.json`) and can optionally store an encrypted Pega login. `config.json` `pegaLogin` is the primary Pega login; `versionOne.token` is a fallback.
 - Dynatrace Grail queries (`Dynatrace.ps1`) send `filterSegments` on `POST .../query:execute` (then poll `query:poll`).

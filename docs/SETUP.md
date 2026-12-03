@@ -75,7 +75,7 @@ Then open `config.json` (created from `config.example.json` if it did not alread
 - Pega login: `pegaLogin.username` and `pegaLogin.password` (this is the primary place). You can also run `.\tools\Set-Credentials.ps1` to store an encrypted copy (DPAPI).
 - Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Override `connect` or `user` only if yours differ. Add a Pega URL under `environments.<env>.pegaUrl` when you have one (L2-L6 are not in the kit defaults).
 - Dynatrace platform token (`dynatrace.platformToken`)
-- Optional: Octane and CEBS API client fields if you use those tools
+- Optional: CEBS API client fields if you use those tools. Octane is UI-only (no API key): the agent opens `https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006` in the Playwright Edge window and you sign in via SSO.
 
 The VersionOne personal access token is usually entered with `.\tools\Set-Credentials.ps1` (V1 > avatar > Applications; stored DPAPI in `local\secrets\v1.json`). `config.json` `versionOne.token` is also accepted as a fallback.
 
@@ -178,6 +178,6 @@ In a conversation you can also run `/update-kit`.
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
 - **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
-- **Tokens or VersionOne / API access.** For VersionOne, run `.\tools\Set-Credentials.ps1` in your terminal (or set `config.json` `versionOne.token`). For Dynatrace, Octane or the CEBS API, fill `config.json`. Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
+- **Tokens or VersionOne / API access.** For VersionOne, run `.\tools\Set-Credentials.ps1` in your terminal (or set `config.json` `versionOne.token`). For Dynatrace or the CEBS API, fill `config.json`. Octane has no API key (UI in the Playwright browser). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
 - **Database connection not set.** Fill `config.json` `environments.<env>.db.password` for L1, L3, L4 or L6 (connect strings and user are already defaulted). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
 - **Agents suddenly stop and mention PAUSED.** An empty file named `STOP` in the kit folder pauses every agent. Delete that file to continue.

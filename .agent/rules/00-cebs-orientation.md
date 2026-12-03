@@ -80,7 +80,8 @@ Run from the kit folder:
 - **Database (read-only Oracle, L1-L6):** skill `db-query`. `Db-Query.ps1` runs one SELECT / WITH / EXPLAIN PLAN FOR / DESCRIBE per call (session read-only). Connect strings and the read-only user for L1/L3/L4/L6 are kit defaults; the user fills only `config.json` `environments.<env>.db.password` (override connect/user only if theirs differ). `local/secrets/db.json` remains a fallback. Never read the file into chat. `-InstallDriver` once if needed. Never Prod.
 - **Tracer:** `Get-LatestTracer.ps1`, then `Analyze-Tracer.ps1 -Path latest -Item <ID>`. Skill: `tracer-analysis` (and `defect-triage` when raising a defect).
 - **Pega login and VersionOne token:** Pega login belongs in `config.json` `pegaLogin` (primary). The user may also run `.\tools\Set-Credentials.ps1` in their terminal for an encrypted Pega copy and for the V1 personal access token (DPAPI in `local/secrets/pega.json` and `local/secrets/v1.json`). You may run `-List` or `-Test`. Never type a password or token, including in the Playwright window (SSO / 2FA stay the user's).
-- **Playwright browser:** the kit uses its own local Playwright MCP server named `playwright` driving Microsoft Edge (Antigravity's built-in browser may be disabled). Skill: `pega-portal-browser`. You never type Pega credentials; the user signs in in that Edge window. If browser tools are missing, ask the user to refresh the `playwright` server (Agent panel > ... > MCP Servers) and continue. First useful call is often `browser_navigate` to the saved env URL.
+- **Playwright browser:** the kit uses its own local Playwright MCP server named `playwright` driving Microsoft Edge (Antigravity's built-in browser may be disabled). Skills: `pega-portal-browser`, `octane-browser`. You never type credentials; the user signs in in that Edge window. If browser tools are missing, ask the user to refresh the `playwright` server (Agent panel > ... > MCP Servers) and continue. First useful call is often `browser_navigate` to the saved env URL (or the Octane workspace URL).
+- **Octane:** UI only (no API). Skill `octane-browser`, workflow `/octane`. Open `https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006` (`config.json` `octane`). The user signs in via SSO. Read, create and update items in the UI and verify with a snapshot. Do not run `.\tools\Octane.ps1` or ask for an API key.
 - **Story stages:** `Pipeline.ps1` (`Next`, `Check`, `Status`, `Set`) tracks intake, test cases, spec, plan, build, review, test data, sign-off and QA execution. You do every stage in this conversation (skill `story-flow`). There is no hand-off to another persona.
 - **Health / setup check / skill audit:** `.\tools\Kit-Health.ps1` (add `-Config` for the credentials report only); `Audit-Skills.ps1` (regenerates the skills index and context map).
 
@@ -107,6 +108,7 @@ Run from the kit folder:
 | Defects and tracers | `defect-triage`, `tracer-analysis` |
 | Synthetic test data / case API | `test-data`, `cebs-api-cases` |
 | Oracle lookup | `db-query` |
+| ALM Octane (UI only) | `octane-browser`, `/octane` |
 | Fast factual question | `fastest-source`, `kb-search` |
 
 Type `/` for workflows (`/run-story`, `/story-intake`, `/update-kit`, and others). Do not look for `@role-*` files; they are not in this project.

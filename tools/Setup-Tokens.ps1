@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Store YOUR personal API tokens (VersionOne V1_TOKEN, Dynatrace DT_TOKEN, ALM Octane OCTANE_CLIENT_ID + OCTANE_CLIENT_SECRET) as user environment variables - safely.
+  Store YOUR personal API tokens (VersionOne V1_TOKEN, Dynatrace DT_TOKEN) as user environment variables - safely.
 .DESCRIPTION
   The agent may run this for you (it is auto-approved with exactly -Name V1 / -Name DT / -Check). A secure, topmost
   Windows dialog pops up with a masked password box labelled with the token name and where to create it. You paste the
@@ -16,7 +16,7 @@
     DTPLATFORM: Dynatrace platform token (Grail DQL; 1.1.22) -> DT_PLATFORM_TOKEN; scopes storage:logs:read storage:events:read storage:buckets:read.
     DTOAUTH  : Dynatrace OAuth client (client credentials; admin-issued) -> DT_CLIENT_ID + DT_CLIENT_SECRET, same storage:* scopes.
                Saved, not verified. Without any Dynatrace credential Dynatrace.ps1 prints a browser fallback.
-    OCTANE   : ALM Octane API key (client ID + secret, two popups) - optional; needed for the release table Octane column and test links.
+    OCTANE   : retired. There is no Octane API access. Use the Playwright UI (skill octane-browser, workflow /octane). No API key is required or stored.
     API      : CEBS case API OAuth2 client (CEBS_API_CLIENT_ID + CEBS_API_CLIENT_SECRET, two popups) - optional, for
                tools\Api-Case.ps1. -ApiEnv L1|L3|L4|L6 saves an env-specific pair (_L3 suffix); Api-Case falls back to the
                unsuffixed pair. Saved, not verified (the token URL is per env; Api-Case reports a failed token request).
@@ -27,7 +27,7 @@
 .EXAMPLE
   .\tools\Setup-Tokens.ps1 -Name V1
   .\tools\Setup-Tokens.ps1 -Name DT
-  .\tools\Setup-Tokens.ps1 -Name OCTANE
+  .\tools\Setup-Tokens.ps1 -Name DTPLATFORM
   .\tools\Setup-Tokens.ps1 -Name API -ApiEnv L3
   .\tools\Setup-Tokens.ps1 -Check
 #>
@@ -35,16 +35,16 @@ param([ValidateSet('V1', 'DT', 'DTPLATFORM', 'DTOAUTH', 'OCTANE', 'API', 'All')]
 . "$PSScriptRoot\_Common.ps1"
 $sfx = ''; if ($ApiEnv) { $sfx = '_' + $ApiEnv }
 $vars = @{ 'V1' = @('V1_TOKEN'); 'DT' = @('DT_TOKEN'); 'DTPLATFORM' = @('DT_PLATFORM_TOKEN'); 'DTOAUTH' = @('DT_CLIENT_ID', 'DT_CLIENT_SECRET'); 'OCTANE' = @('OCTANE_CLIENT_ID', 'OCTANE_CLIENT_SECRET'); 'API' = @("CEBS_API_CLIENT_ID$sfx", "CEBS_API_CLIENT_SECRET$sfx") }
-$names = @('V1', 'DT', 'OCTANE'); if ($Name -ne 'All') { $names = @($Name) }
-function Test-Octane {
-    # Sign-in check through tools\Octane.ps1 (UNTESTED until live Octane access exists).
-    if (-not (Get-Tok 'OCTANE_CLIENT_ID') -or -not (Get-Tok 'OCTANE_CLIENT_SECRET')) { return @('missing', 'OCTANE_CLIENT_ID / OCTANE_CLIENT_SECRET not set. Optional: run tools\Setup-Tokens.ps1 -Name OCTANE (secure popup, two fields) when you have Octane access.') }
-    try { $o = & (Join-Path $PSScriptRoot 'Octane.ps1') Test-Auth 2>&1 | Out-String; if ($LASTEXITCODE -eq 0) { return @('ok', 'Octane sign-in works.') }; return @('invalid', ($o.Trim() -split "`n")[0]) } catch { return @('error', "Octane check failed: $($_.Exception.Message)") }
-}
-
+$names = @('V1', 'DT'); if ($Name -ne 'All') { $names = @($Name) }
 function Get-Tok([string]$var) {
     return (Get-UserSecret $var)
 }
+if ($Name -eq 'OCTANE') {
+    Write-Output 'OCTANE: retired. There is no Octane API access and no API key is required.'
+    Write-Output 'Use the Playwright Edge browser (skill octane-browser, workflow /octane). Open https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006 (config.json octane). The user signs in via SSO.'
+    exit 0
+}
+
 function Test-DT {
     $cfg = Get-KitConfig
     $tok = Get-Tok 'DT_TOKEN'
@@ -67,8 +67,6 @@ if ($Check) {
         if ($n -eq 'V1') {
             Import-Module (Join-Path $PSScriptRoot 'V1.psm1') -Force -DisableNameChecking
             $r = Test-V1Auth; Write-Output ("V1_TOKEN: {0} - {1}" -f $r.status, $r.detail); if ($r.status -ne 'ok') { $bad++ }
-        } elseif ($n -eq 'OCTANE') {
-            $r = Test-Octane; Write-Output ("OCTANE (optional): {0} - {1}" -f $r[0], $r[1])
         } elseif ($n -eq 'API') {
             foreach ($v in (Get-ApiSecretNames)) { if (Get-Tok $v) { Write-Output "${v}: set (not verified - tools\Api-Case.ps1 reports a failed token request)" } }
             if (-not (Get-Tok 'CEBS_API_CLIENT_ID') -and -not @((Get-ApiSecretNames) | Where-Object { Get-Tok $_ }).Count) { Write-Output 'CEBS_API_CLIENT_ID / _SECRET (optional): not set - tools\Setup-Tokens.ps1 -Name API [-ApiEnv L3]' }
@@ -87,8 +85,6 @@ $hints = @{
     'DT_PLATFORM_TOKEN' = 'Dynatrace platform token (Grail; scopes storage:logs:read storage:events:read storage:buckets:read). Paste it here.'
     'DT_CLIENT_ID' = 'Dynatrace OAuth client ID (dt0s02...; client credentials, storage:* read scopes - from your Dynatrace admin). Paste it here.'
     'DT_CLIENT_SECRET' = 'Paste the CLIENT SECRET of the same Dynatrace OAuth client here.'
-    'OCTANE_CLIENT_ID' = 'ALM Octane API access: Settings > Spaces > API Access (or ask your Octane admin) - paste the CLIENT ID here.'
-    'OCTANE_CLIENT_SECRET' = 'Paste the CLIENT SECRET of the same Octane API key here (shown once when the key is created).'
     "CEBS_API_CLIENT_ID$sfx" = "CEBS case API OAuth2 client$(if ($ApiEnv) { " for $ApiEnv" }) (from the API onboarding / APIM team) - paste the CLIENT ID here."
     "CEBS_API_CLIENT_SECRET$sfx" = 'Paste the CLIENT SECRET of the same API client here.'
 }
@@ -144,8 +140,7 @@ foreach ($n in $names) {
     if ($n -eq 'V1') {
         Import-Module (Join-Path $PSScriptRoot 'V1.psm1') -Force -DisableNameChecking
         $r = Test-V1Auth; $st = $r.status; $dt = $r.detail
-    } elseif ($n -eq 'OCTANE') { $x = Test-Octane; $st = $x[0]; $dt = $x[1] }
-    elseif ($n -eq 'DTPLATFORM' -or $n -eq 'DTOAUTH') { $st = 'unchecked'; $dt = 'tools\Dynatrace.ps1 Check uses it automatically (Grail DQL) and reports a rejected credential.' }
+    } elseif ($n -eq 'DTPLATFORM' -or $n -eq 'DTOAUTH') { $st = 'unchecked'; $dt = 'tools\Dynatrace.ps1 Check uses it automatically (Grail DQL) and reports a rejected credential.' }
     elseif ($n -eq 'API') { $st = 'unchecked'; $dt = "the token URL is per env and read from the spec (tools\Get-ApiTokenUrl.ps1 -Env <env>) - tools\Api-Case.ps1 -Env <env> -DryRun shows which pair and URL it uses." }
     else { $x = Test-DT; $st = $x[0]; $dt = $x[1] }
     $tl = $tails -join ', '

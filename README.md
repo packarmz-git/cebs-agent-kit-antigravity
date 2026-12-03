@@ -107,7 +107,7 @@ Copy `config.example.json` to `config.json` (Setup-Workspace does this if the fi
 | Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `config.json` (`environments.<env>.db.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `config.json`; `.\tools\Db-Query.ps1 -Check` shows status |
 | Dynatrace (NPE tenant and `pcf-fedex-eai` segment are kit defaults; fill platform token) | `config.json` (`dynatrace.platformToken`), or user environment variables | fill `config.json`, or `.\tools\Setup-Tokens.ps1 -Name DTPLATFORM` (none = browser fallback). Queries send `filterSegments` on `query:execute`. |
 | V1 personal access token | `local/secrets/v1.json`, encrypted for your Windows user (DPAPI). Optional fallback: `config.json` (`versionOne.token`) or user environment variables | `.\tools\Set-Credentials.ps1` in your terminal |
-| Octane client id / secret | `config.json` (`octane`), or user environment variables | fill `config.json`, or `-Name OCTANE` (optional) |
+| Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). You sign in via SSO. |
 | CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or user environment variables / `local/secrets/api.json` | fill `config.json`, or `-Name API -ApiEnv L3` (optional) |
 | Pega login (username + password) | `config.json` `pegaLogin` (primary). Optional encrypted copy: `local/secrets/pega.json` (DPAPI) | fill `config.json`, or `.\tools\Set-Credentials.ps1` in your terminal (`-List` / `-Test`). Sign-in / SSO / 2FA in the Playwright Edge window stay yours. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
@@ -143,7 +143,8 @@ The skill catalog is [docs/SKILLS-INDEX.md](docs/SKILLS-INDEX.md) (regenerated b
 | `/review-export` | Review the latest rule export |
 | `/rule-export` | Export Pega rules as XML (Export-Rules) and review them, for an item or ad hoc |
 | `/run-story` | Run a story end to end in this conversation |
-| `/setup-tokens` | Check personal V1 / Dynatrace / Octane tokens |
+| `/setup-tokens` | Check personal V1 / Dynatrace tokens |
+| `/octane` | Open ALM Octane in the Playwright Edge window and do a named UI task |
 | `/split-dev-tasks` | Write the PR plan and split balanced tasks |
 | `/story-intake` | First-run checks, intake of a VersionOne story or defect (AC, files, confirmed decisions), then the intake gate |
 | `/sync-sprint-from-v1` | List my team's current sprint items (numbered) and set up folders only for the ones I pick |
@@ -171,7 +172,7 @@ Every script is a normal PowerShell 5.1 script in `tools/`; run them in the term
 
 `tools/README.md` lists them all: `V1` (VersionOne), `Memory` (work items, notes, task board), `Pipeline` (stages and gates),
 `Export-Rules` / `Export-BranchRules` / `Review-RuleExport` (Pega rule XML), `Db-Query` (Oracle, read-only), `Api-Case` / `New-ApiCase` /
-`Api-Spec` (CEBS API), `Analyze-Tracer`, `Dynatrace`, `Octane`, `Search-KB` / `Import-KnowledgeBase`, `Build-AppPrimer`, `Build-KitIndex`,
+`Api-Spec` (CEBS API), `Analyze-Tracer`, `Dynatrace`, `Search-KB` / `Import-KnowledgeBase`, `Build-AppPrimer`, `Build-KitIndex`,
 `Update-Dashboard`, `Kit-Health`, `Audit-Skills`, `Share-Learnings`, `New-KitIssue` and more. The agent uses them as helpers; nothing forces a wrapper.
 `docs/kit-index.md` is the generated index of all of it.
 

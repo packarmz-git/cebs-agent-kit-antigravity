@@ -22,6 +22,20 @@
       ]
     },
     {
+      "task": "Read, create or update an ALM Octane item in the Playwright browser (no API)",
+      "skills": [
+        "octane-browser"
+      ],
+      "workflows": [
+        "octane"
+      ],
+      "tools": [
+        "Enable-PlaywrightMcp.ps1",
+        "Pipeline.ps1"
+      ],
+      "kb": []
+    },
+    {
       "task": "Fill local config.json, save a Pega login or VersionOne token, or check setup",
       "skills": [
         "db-query",
@@ -327,7 +341,7 @@
       ]
     },
     {
-      "task": "Personal config (config.json: env URLs, Pega login, VersionOne token via Set-Credentials or config, Dynatrace / Octane / CEBS API tokens)",
+      "task": "Personal config (config.json: env URLs, Pega login, VersionOne token via Set-Credentials or config, Dynatrace / CEBS API tokens)",
       "skills": [
         "versionone"
       ],

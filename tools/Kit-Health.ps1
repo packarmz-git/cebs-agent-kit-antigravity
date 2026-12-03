@@ -166,10 +166,7 @@ function Show-Config {
         else { Add-Missing 'VersionOne token is not set - run .\tools\Set-Credentials.ps1 in your terminal (personal access token, V1 > avatar > Applications). config.json versionOne.token is also accepted. Never type the token into chat' }
     }
 
-    $oc1 = $null; $oc2 = $null
-    try { $oc1 = Get-UserSecret 'OCTANE_CLIENT_ID'; $oc2 = Get-UserSecret 'OCTANE_CLIENT_SECRET' } catch { }
-    if ($oc1 -and $oc2) { Add-Ok 'Octane API key present (optional)' }
-    else { Add-Opt 'Octane API key not set (optional) - fill config.json octane.clientId / clientSecret, or .\tools\Setup-Tokens.ps1 -Name OCTANE' }
+    Add-Ok 'Octane is UI-driven (Playwright skill octane-browser); no API key is required'
 
     $api = $false
     foreach ($n in @('CEBS_API_CLIENT_ID', 'CEBS_API_CLIENT_ID_L1', 'CEBS_API_CLIENT_ID_L3', 'CEBS_API_CLIENT_ID_L4', 'CEBS_API_CLIENT_ID_L6')) {

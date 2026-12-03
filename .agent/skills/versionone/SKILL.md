@@ -7,7 +7,7 @@ description: "VersionOne (V1) for CEBS: read stories, defects, sprint scope and 
 
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
-**Use when:** First-run setup, V1 token or team, or intake of a VersionOne story or defect; Personal tokens (V1, Dynatrace, Octane, CEBS API).
+**Use when:** First-run setup, V1 token or team, or intake of a VersionOne story or defect; Personal tokens (V1, Dynatrace, CEBS API).
 **Tools:** `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`, `.\tools\Set-Credentials.ps1`, `.\tools\Kit-Health.ps1`, `.\tools\V1.ps1`
 **KB:** KB-00, KB-07, KB-13, KB-17, KB-18, KB-21, KB-32
 **Workflows:** `/new-work-item`, `/setup-tokens`, `/story-intake`, `/sync-sprint-from-v1`
