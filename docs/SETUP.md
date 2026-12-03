@@ -66,7 +66,7 @@ Optional: also register a daily update task (07:00, this Windows user, no admin)
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
 ```
 
-Then open `config.json` (your own copy of `config.template.json`) and fill in any settings you already know, such as host or URL fields, plus the secret placeholders (Pega login, VersionOne token, Oracle passwords, Dynatrace tokens). Leave a value as a placeholder if you are unsure; the agent will ask for Pega URLs the first time they are needed. Secrets belong only in your local `config.json` (gitignored; never commit it).
+Then open `config.json` (your own copy of `config.template.json`) and fill in any settings you already know, such as host or URL fields, plus the secret placeholders (Pega login, VersionOne token, Oracle passwords). Leave a value as a placeholder if you are unsure; the agent will ask for Pega URLs the first time they are needed. Secrets belong only in your local `config.json` (gitignored; never commit it).
 
 ## 4. Local config (`config.json`)
 
@@ -76,8 +76,7 @@ Then open `config.json` (your own copy of `config.template.json`) and fill in an
 - Pega application alias: `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL). Exports need it. The template placeholder is `<PEGA_APP_ALIAS>`.
 - VersionOne personal access token: `versionOne.token` (create it in V1 > avatar > Applications)
 - Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Override `connect` or `user` only if yours differ. Add a Pega URL under `environments.<env>.pegaUrl` when you have one (L2-L6 are not in the kit defaults).
-- Dynatrace platform token (`dynatrace.platformToken`)
-- Optional: CEBS API client fields if you use those tools. Octane is UI-only (no API key): the agent opens `https://almoctane-ams.saas.microfocus.com/ui/?&p=642011/6006` in the Playwright Edge window and you sign in via SSO.
+- Optional: CEBS API client fields if you use those tools. Dynatrace and Octane are UI-only in the kit Playwright browser (no API token required): the agent opens the site, stops on the sign-in page, and waits for you to log in and say you are done.
 
 There is no prompting script. Edit `config.json` directly.
 
@@ -172,6 +171,6 @@ In a conversation, run `/update-kit`. It pulls and then has the agent re-read th
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
 - **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
-- **Tokens or VersionOne / API access.** Fill `config.json`: `versionOne.token` for VersionOne, `dynatrace.platformToken` for Dynatrace, `cebsApi` for the CEBS API, `pegaLogin` for the Pega username and password. Octane has no API key (UI in the Playwright browser). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
+- **Tokens or VersionOne / API access.** Fill `config.json`: `versionOne.token` for VersionOne, `cebsApi` for the CEBS API, `pegaLogin` for the Pega username and password. Dynatrace and Octane have no API key (UI in the Playwright browser, with a login handoff). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
 - **Database connection not set.** Fill `config.json` `environments.<env>.db.password` for L1, L3, L4 or L6 (connect strings and user are already defaulted). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
 - **Agents suddenly stop and mention PAUSED.** An empty file named `STOP` in the kit folder pauses every agent. Delete that file to continue.

@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.27)
+# CEBS Agent Kit - Antigravity edition (1.1.28)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -101,14 +101,14 @@ Rule exports land in Downloads, `<kit>\tmp\downloads`, `.playwright-mcp\` or the
 
 Nothing secret is in this package. Your local `config.json` (Pega URLs, DB, tokens, Pega login) stays on your machine (gitignored; not repo content).
 
-Copy `config.template.json` to `config.json` (the kit never creates it; Setup and Kit-Health only tell you if it is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Replace the `<CAPS>` placeholders with your secrets (Pega login, VersionOne token, Oracle passwords, Dynatrace tokens, optional CEBS API client). There is no prompting script; edit the file.
+Copy `config.template.json` to `config.json` (the kit never creates it; Setup and Kit-Health only tell you if it is missing). That file is yours alone. Known non-secret defaults are already filled (L1 Pega URL, L3/L4/L6 API URLs, Oracle connect/user for L1/L3/L4/L6, Dynatrace tenant and segment, VersionOne base URL). Replace the `<CAPS>` placeholders with your secrets (Pega login, VersionOne token, Oracle passwords, optional CEBS API client). Dynatrace and Octane are used in the Playwright UI (no API token required). There is no prompting script; edit the file.
 
 | What | Where it lives | Set with |
 |---|---|---|
 | Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `config.json` (`environments.<env>.db.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `config.json`; `.\tools\Db-Query.ps1 -Check` shows status |
-| Dynatrace (NPE tenant and `pcf-fedex-eai` segment are kit defaults; fill platform token) | `config.json` (`dynatrace.platformToken`), or leftover user environment variables | fill `config.json` (none = browser fallback). Queries send `filterSegments` on `query:execute`. |
+| Dynatrace (NPE tenant and `pcf-fedex-eai` / `pcf-eai: 3534799` segment are kit defaults; API is rejected) | `config.json` (`dynatrace.tenantUrl`) | Playwright UI flow (skill `dynatrace-test-check`): open the tenant, hand off sign-in, query Logs, summarize with a screenshot. A token is not required. |
 | V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | fill `config.json` `versionOne.token` (V1 > avatar > Applications) |
-| Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). You sign in via SSO. |
+| Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). The agent hands off sign-in and waits until you say you are done, then looks up, comments or updates items in the UI. |
 | CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | fill `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.<env>`) |
 | Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. The agent uses these to sign in without asking; MFA / SSO device prompts stay yours. |
 | Pega application alias | `config.json` `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL) | fill `config.json`; placeholders count as unset. Exports need it. |

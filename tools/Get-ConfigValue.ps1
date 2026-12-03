@@ -3,7 +3,7 @@
   Write one value from config.json to the pipeline so the agent can use it (for example to sign in).
 .DESCRIPTION
   -Path is a dotted field, such as pegaLogin.username, pegaLogin.password, versionOne.token,
-  environments.L1.db.password, dynatrace.platformToken or cebsApi.clientSecret.
+  environments.L1.db.password or cebsApi.clientSecret.
   Success: only the raw value is written (no label) and the script exits 0. Blanks and <CAPS>
   placeholders count as unset (exit 3): "UNSET: config.json <path>" and no value. -Check prints
   SET or UNSET without the value. The value is never written to a file. The agent must not echo

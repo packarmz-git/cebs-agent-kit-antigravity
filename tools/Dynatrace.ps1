@@ -1,19 +1,12 @@
 <#
 .SYNOPSIS
-  Dynatrace check for a test execution (1.1.21; 1.1.22 Grail + browser fallback): ONE call reports ERROR/WARN logs and
-  problems for the test window on the target host (read-only; L1-L6 only, never Prod).
+  Dynatrace helpers for a test execution. 1.1.28: the Dynatrace API is rejected; Check does not call it.
+  Use the Playwright UI flow in skill dynatrace-test-check. Start / Stop / Window still mark the test window.
+  Summarize can still read a saved export. L1-L6 only, never Prod.
 .DESCRIPTION
   Actions:
-    Check (default) - picks the first credential present (never printed or written):
-      DT_TOKEN (classic API token)    -> Environment API v2 on https://<env>.live.dynatrace.com: entities, problems,
-                                         logs/search, events (scopes entities.read problems.read logs.read events.read).
-      DT_PLATFORM_TOKEN (platform)    -> Grail DQL: POST <apps>/platform/storage/query/v1/query:execute (filterSegments
-                                         for the NPE pcf-fedex-eai segment by default), GET query:poll
-      DT_CLIENT_ID + DT_CLIENT_SECRET -> same, Bearer from https://sso.dynatrace.com/sso/oauth2/token (client credentials;
-                                         config dtAccountUuid -> resource urn:dtaccount:<uuid>). Scopes storage:logs:read
-                                         storage:events:read storage:buckets:read (storage:entities:read).
-      none                            -> BROWSER FALLBACK (exit 0): prints the DQL, a Notebooks link and the steps for the
-                                         agent's Playwright browser; writes dt-<stamp>-<env>.dql; then run Summarize.
+    Check (default) - 1.1.28: does not call the API. Prints 'API rejected; use the UI flow' and exits. Follow skill
+                      dynatrace-test-check (Playwright Logs UI). The API code below is kept but is not used.
     Summarize -InputFile <file> - same summary from rows saved from the browser (CSV / TSV / JSON export / pasted text).
     Start / Stop - mark the test window (Api-Case / New-ApiCase mark it automatically). Window - print it.
   Output: counts by severity, problems in the window, entries matching -CaseId / -Correlation FIRST, top distinct error
@@ -90,6 +83,13 @@ if ($Action -eq 'Start' -or $Action -eq 'Stop') {
     else { Save-TestWindow -Env $Env -Item $Item -HostName $HostName -Correlation $corr -Start '' -End 'now' -Source 'Stop' }
     $w = Read-TestWindow
     Write-Output ("[Dynatrace] test window {0}: {1} start {2}{3}" -f $Action.ToLower(), $Env, (Get-JsonText $w 'startText'), $(if ((Get-JsonText $w 'endText')) { ' end ' + (Get-JsonText $w 'endText') } else { '' }))
+    exit 0
+}
+
+# 1.1.28: the Dynatrace API is rejected. Check must not call it. Agents follow skill dynatrace-test-check (UI flow).
+if ($Action -eq 'Check') {
+    Write-Output 'API rejected; use the UI flow (skill dynatrace-test-check). Do not call the Dynatrace API.'
+    Write-Output 'Open https://luh09093.apps.dynatrace.com (config dynatrace.tenantUrl) in the kit Playwright browser, hand off sign-in to the user, go to Logs, apply segment pcf-eai: 3534799, set the time range, run the DQL from the skill, and summarize the results.'
     exit 0
 }
 

@@ -1,27 +1,55 @@
 ---
 name: dynatrace-test-check
-description: "after every test run, one read-only call reports Dynatrace ERROR/WARN logs and problems for the test window on the target host (API when a token exists, else browser fallback). L1-L6 only."
+description: "after every test run, open Dynatrace in the kit Playwright browser, hand off sign-in, query Logs with the pcf-eai segment, and summarize ERROR/WARN results. L1-L6 only. API is rejected."
 ---
 
 ## Load this skill cold
 
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
-**Use when:** Write test cases from acceptance criteria, or execute them with evidence; Reproduce a failure, analyse a tracer, or raise a defect.
-**Tools:** `.\tools\Analyze-Tracer.ps1`, `.\tools\Dynatrace.ps1`, `.\tools\Get-LatestTracer.ps1`, `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`, `.\tools\V1.ps1`
-**KB:** KB-03, KB-04, KB-05, KB-06, KB-12, KB-13, KB-14, KB-15, KB-16, KB-23, KB-24
-**Workflows:** `/analyze-tracer`, `/execute-tests`, `/generate-test-cases`, `/triage-defect`
+**Use when:** After a test run, or when reproducing a failure and you need Dynatrace ERROR/WARN logs for the test window.
+**Tools:** the kit's own `playwright` MCP (`.\tools\Enable-PlaywrightMcp.ps1` if no playwright tools), `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`
+**KB:** KB-23, KB-24
+**Workflows:** `/execute-tests`, `/triage-defect`, `/analyze-tracer`
 
-# Dynatrace check after a test run
-Read-only; no approval needed in L1-L6. Never Prod. Never create tokens or change Dynatrace settings.
-Environment: NPE-FEC-FullStack https://luh09093.apps.dynatrace.com (`config.json` `dynatrace.tenantUrl`, else `dtBaseUrl`). The pcf-fedex-eai segment (`lwSJGCYMwZt` / `label` / `3534799`) is a kit default when the file leaves those fields blank. `Dynatrace.ps1` sends it as `filterSegments` on `query:execute`.
+# Dynatrace check after a test run (UI only)
 
-## Run it
-1. Window: Api-Case / New-ApiCase mark it automatically. Browser / manual test: `Invoke-CebsDynatrace Start -Env L3 -Item <ID> -CaseId <case>` before, `Invoke-CebsDynatrace Stop -Env L3` after.
-2. Right after the test: `Get-DtTestErrors -Env L3 -CaseId <case> -Item <ID>` (module `tools\CebsKit.psm1`; or `.\tools\Dynatrace.ps1 Check ...`). Defaults: last window +/- 2 min; host = `-HostName`, else `dtHosts.<env>`, else the Pega URL host.
-3. **Token present** (DT_TOKEN classic API, or DT_PLATFORM_TOKEN / DT_CLIENT_ID+SECRET for Grail DQL): the summary prints directly.
-4. **No token** (today): it prints BROWSER FALLBACK - the DQL (also in `<item>\dynatrace\dt-*.dql`), a Notebooks link and the rows file name. With your playwright browser (the user's SSO session): open the link (no query shown -> Notebooks or Logs app, paste the DQL, Run); download the table as CSV to the rows file, or write the rendered rows there (`timestamp,loglevel,content`); then `Get-DtTestErrors -Summarize <rows file> -Env L3 -CaseId <case> -Item <ID>`.
-5. Read the summary: `!` lines match the test ids - related to the test. Problems and top error signatures follow. Cite `<item>\dynatrace\dt-*.md` as evidence when it explains a Fail; related errors on a Fail -> Defects with the report path.
+Read-only; L1-L6 only; never Prod. Never create tokens or change Dynatrace settings.
 
-## Credentials (the user / a Dynatrace admin; never in chat)
-Preferred: the user fills `config.json` `dynatrace.platformToken` (optional `classicToken` / OAuth client). Tenant URL and segment are kit defaults. That file is gitignored; tools read the token themselves (or `.\tools\Get-ConfigValue.ps1` when a value must be typed). Never echo the token in chat. Exit 4 = rejected (401) or missing scope (403, named).
+The Dynatrace **API is rejected**. Do not call `.\tools\Dynatrace.ps1 Check` or `Get-DtTestErrors` first, and do not use a platform or classic token. If those commands are run, they print `API rejected; use the UI flow` and stop. The only path is the Playwright UI flow below. (`Dynatrace.ps1 Start` / `Stop` / `Window` may still mark the test window.)
+
+Tenant URL (kit default): `https://luh09093.apps.dynatrace.com` (`config.json` `dynatrace.tenantUrl`, else `dtBaseUrl`). Environment name: NPE-FEC-FullStack. Use the kit's own `playwright` Microsoft Edge window (the same server as other kit browser work). If no playwright tools are available, tell the user to run `.\tools\Enable-PlaywrightMcp.ps1 -Install` and refresh MCP servers. Never use a built-in browser.
+
+## UI flow
+
+1. Open Dynatrace: `browser_navigate` to the tenant URL above.
+2. **Login handoff (expected each session).** If a sign-in or SSO page is showing, stop. Tell the user: "Dynatrace is on the sign-in page. Please log in in the Edge window, then tell me when you're done." Wait until they say they are done. Never type credentials, never click through SSO, never fill a password or token.
+3. Go to **Logs** (Logs and events). In the **segment picker** (UI control, not part of the DQL), add the segment `pcf-eai: 3534799` (kit default `dynatrace.segmentName` `pcf-fedex-eai`, value `3534799`).
+4. Set the **time range** in the UI picker to the test window (from the test run start to now). If the window is unknown, use the last 30 minutes. Prefer the UI time picker (Dynatrace recommends this) rather than a `from:` in the query.
+5. Paste and run a Grail DQL query in the Logs query box (syntax: `fetch logs` then `| filter ...`). See the example below. Then read the results and summarize: count of errors, top messages, and timestamps. Save a screenshot under `<item>/dynatrace/` or `<item>/screenshots/` and write a short summary to `<item>/dynatrace/dt-<stamp>.md`. Cite that file as evidence. Related errors on a Fail go to Defects with the report path.
+
+## Example query (a test run)
+
+Apply the segment and time range in the UI first, then run:
+
+```
+fetch logs
+| filter loglevel == "ERROR" or loglevel == "WARN" or loglevel == "SEVERE" or matchesPhrase(content, "exception")
+| filter matchesPhrase(content, "C-1229451") or matchesPhrase(content, "385550588291")
+| fields timestamp, loglevel, log.source, content
+| sort timestamp desc
+| limit 200
+```
+
+Replace `C-1229451` and `385550588291` with the case IDs, tracking numbers, or rule names under test. Use `or matchesPhrase(content, "...")` for each extra id. If you have no id yet, drop the second `filter` line and review ERROR/WARN rows in the window.
+
+Optional counts by level (same filters, after the segment and time range are set):
+
+```
+fetch logs
+| filter loglevel == "ERROR" or loglevel == "WARN" or loglevel == "SEVERE" or matchesPhrase(content, "exception")
+| filter matchesPhrase(content, "C-1229451") or matchesPhrase(content, "385550588291")
+| summarize count = count(), by: { loglevel }
+```
+
+These use documented Grail DQL: `fetch logs`, `| filter` with `loglevel ==` and `matchesPhrase(content, "...")`, `| fields`, `| sort`, `| limit`, and `| summarize` / `by:`. Because no `from:` is set, the UI time range applies. Do not put the `pcf-eai: 3534799` segment in the query; the segment picker applies it.

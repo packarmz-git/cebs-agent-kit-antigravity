@@ -1,13 +1,13 @@
 ---
 name: octane-browser
-description: "ALM Octane work through the Playwright Edge browser only (no Octane API). Navigate to the workspace, the user signs in via SSO, then read, create or update items in the UI and verify with a snapshot. Use for any Octane task."
+description: "ALM Octane work through the Playwright Edge browser only (no Octane API). Open the workspace, hand off sign-in to the user, then look up defects, add comments, or update items in the UI. Use for any Octane task."
 ---
 
 ## Load this skill cold
 
 This skill is self-contained. In a new conversation, read this file, then the tools listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
-**Use when:** Read, create or update an ALM Octane item, open test links, or fill the release-table Octane column from what the UI shows.
+**Use when:** Look up defect info, add comments, update items, read or create an ALM Octane item, open test links, or fill the release-table Octane column from what the UI shows.
 **Tools:** `.\tools\Enable-PlaywrightMcp.ps1`, `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`
 **KB:** `kb/urls.md` (Octane URL)
 **Workflows:** `/octane`
@@ -39,11 +39,11 @@ If the user gives a different space or workspace, use that. Do not invent IDs. T
 - If no playwright tools are available, or the call fails because the server is not running: stop and tell the user to run `.\tools\Enable-PlaywrightMcp.ps1 -Install` and refresh MCP servers (Agent panel > ... > MCP Servers > Manage MCP Servers), then say continue.
 - One conversation at a time on that server.
 
-## Sign-in / SSO (the user's)
+## Sign-in (login handoff, expected each session)
 
-Octane has no password in `config.json`. Do not invent a login. If a username/password form appears and those values are not in `config.json`, wait for the user. Never type an SSO or 2FA code. Never echo a credential in chat replies, logs, `GEMINI.md` or any file.
+Octane has no password in `config.json`. Never type credentials, never click through SSO, never fill a password or token, and never invent a login. Never echo a credential in chat replies, logs, `GEMINI.md` or any file.
 
-If the Edge window shows an SSO or MFA page (or a login that is not in `config.json`): say "Complete the Octane sign-in or MFA in the playwright Edge window - I will wait", then `browser_wait_for` (the sign-in text gone, 30 s) up to 6 times and carry on. Still there: ask again and wait for "continue". Never end a task as BLOCKED for a sign-in.
+If a sign-in or SSO page is showing, stop. Tell the user: "Octane is on the sign-in page. Please log in in the Edge window, then tell me when you're done." Wait until they say they are done. Do not poll with `browser_wait_for` and continue on your own. A login handoff is expected each session.
 
 ## See-and-click loop
 

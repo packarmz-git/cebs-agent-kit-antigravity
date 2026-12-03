@@ -19,7 +19,7 @@
       ]
     },
     {
-      "task": "Read, create or update an ALM Octane item in the Playwright browser (no API)",
+      "task": "Look up, comment on, or update an ALM Octane item in the Playwright browser (login handoff; no API)",
       "skills": [
         "octane-browser"
       ],
@@ -335,7 +335,7 @@
       ]
     },
     {
-      "task": "Personal config (config.json: env URLs, Pega login, VersionOne token, Dynatrace / CEBS API tokens)",
+      "task": "Personal config (config.json: env URLs, Pega login, VersionOne token, CEBS API tokens)",
       "skills": [
         "versionone"
       ],

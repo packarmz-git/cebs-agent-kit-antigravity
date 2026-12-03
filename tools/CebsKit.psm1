@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  CEBS Agent Kit module (1.1.18; 1.1.21 named arguments pass through, Get-DtTestErrors): import once per terminal, then call kit scripts as functions
+  CEBS Agent Kit module (1.1.18; 1.1.28 Get-DtTestErrors prints API rejected and points to the UI flow): import once per terminal, then call kit scripts as functions
   without spawning a new powershell.exe for every call (isolated runspace so script `exit` cannot kill the host).
 .EXAMPLE
   Import-Module .\tools\CebsKit.psm1 -Force
@@ -82,8 +82,8 @@ function Invoke-CebsTool {
 function Get-DtTestErrors {
     <#
     .SYNOPSIS
-      1.1.21: Dynatrace check for the last test run (tools\Dynatrace.ps1 Check): problems, ERROR/WARN logs and events on the
-      target host in the test window; prints a short analysis and writes <item>\dynatrace\dt-*.md + .json. Read-only, L1-L6.
+      1.1.28: tools\Dynatrace.ps1 Check no longer calls the API (it is rejected). It prints 'API rejected; use the UI flow'
+      and tells you to follow skill dynatrace-test-check. Start / Stop / Window and Summarize still work. Read-only, L1-L6.
     .EXAMPLE
       Get-DtTestErrors -Env L3 -CaseId S-12345 -Item B-1234567
       Get-DtTestErrors -Env L1 -Start '2026-11-11 10:00' -End '2026-11-11 10:20' -HostName pegal1app01

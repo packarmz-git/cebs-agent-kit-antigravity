@@ -1,6 +1,11 @@
-# CEBS Agent Kit - Antigravity package 1.1.27
+# CEBS Agent Kit - Antigravity package 1.1.28
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.28
+
+- Dynatrace check is the Playwright UI only: the API is rejected. After a test run the agent opens `https://luh09093.apps.dynatrace.com` (config `dynatrace.tenantUrl`) in the kit Playwright browser, hands off sign-in to the user (stops on the sign-in page, waits until they say they are done; never types credentials or drives SSO), goes to Logs, applies segment `pcf-eai: 3534799` in the UI picker, sets the time range to the test window (or the last 30 minutes if unknown), runs a Grail DQL `fetch logs | filter ...` query, and summarizes the results with a screenshot. `Dynatrace.ps1 Check` / `Get-DtTestErrors` print `API rejected; use the UI flow` and do not call the API. Kit-Health no longer requires a Dynatrace token. Documented in skill `dynatrace-test-check`, `qa-testing`, `/execute-tests`, `defect-triage`, orientation, and setup docs.
+- Octane login is a user handoff, same pattern: when the agent needs Octane (look up a defect, add a comment, or update an item), it opens the workspace in the kit Playwright browser, stops on the sign-in page, tells the user, and waits until they say they are done. It never types credentials or drives SSO. Then it does the work in the UI. `Octane.ps1` stays retired and is not the path to use. Documented in skill `octane-browser`, `/octane`, `defect-triage`, `/triage-defect`, `/execute-tests`, and orientation.
 
 ## 1.1.27
 

@@ -172,8 +172,8 @@ function Show-Config {
         $v = $null; try { $v = Get-UserSecret $n } catch { }
         if ($v) { $dtTok = $true; break }
     }
-    if ($dtTok) { Add-Ok 'Dynatrace token present (file or environment; value not shown)' }
-    else { Add-Missing 'Dynatrace token is not set - fill config.json dynatrace.platformToken (preferred) or classicToken' }
+    Add-Opt 'Dynatrace API is rejected; use the UI flow (skill dynatrace-test-check). A token is not required.'
+    if ($dtTok) { Add-Ok 'Dynatrace token present (unused: API rejected; use the UI flow; value not shown)' }
     try {
         $seg = Get-CredFileDynatrace
         if ($seg -and $seg.segmentId) { Add-Ok ("Dynatrace segment default in use: " + $(if ($seg.segmentName) { $seg.segmentName + ' ' } else { '' }) + $seg.segmentId) }
