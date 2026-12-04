@@ -5,7 +5,15 @@ Paste **one command at a time**. Each command is in its own block. Do not put tw
 
 The longer reference (roles, tokens, tools, where to add rules) is in [README.md](../README.md).
 
-## 1. Prerequisites
+## 1. Get invited to the kit repo
+
+The kit repo is **private** (`https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`), so you must be invited as a collaborator before you can clone it or push to it. Do this first:
+
+1. Sign into GitHub in the browser with your **FedEx GitHub account** (the managed account whose username ends in `_fedex`). If you have not signed in yet, go through FedEx SSO: `https://github.com/enterprises/fedex/sso`.
+2. Send **Marshal Packard** your FedEx GitHub username and ask to be invited to the kit repo. You can ask for your `config.json` (step 5) in the same message.
+3. Accept the collaborator invitation, from the email or from `https://github.com/notifications`, while signed in with that account. Then clone (step 3).
+
+## 2. Prerequisites
 
 Install these if they are not already present, then confirm in a new PowerShell window:
 
@@ -24,12 +32,9 @@ node -v
 
 You should see a Git version and a Node version (18 or later). Edge and Antigravity have no command-line check; open each once to confirm they are installed.
 
-## 2. Clone the kit
+## 3. Clone the kit
 
-The repo is **private**: `https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`. Before you clone:
-
-1. Sign into GitHub in the browser with your **FedEx GitHub account** through FedEx SSO: `https://github.com/enterprises/fedex/sso`.
-2. Ask **Marshal Packard** to add that FedEx GitHub account as a collaborator on the repo, and accept the invitation.
+The repo is **private**: `https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`. Finish step 1 (invited and invitation accepted) before you clone.
 
 Open PowerShell and go to your Documents folder (or another simple folder that is not OneDrive-synced):
 
@@ -49,7 +54,7 @@ Already have a clone from the old public repo (`github.com/packarmz-git/...`)? `
 update re-point it once (`AGENT: KIT-REPO-MOVED`, `git remote set-url origin` to the URL above) and fetch; a 403 / 404
 prints `AGENT: KIT-REPO-ACCESS` (sign in through FedEx SSO, ask Marshal for collaborator access).
 
-## 3. First-run setup
+## 4. First-run setup
 
 ```powershell
 cd cebs-agent-kit-antigravity
@@ -81,9 +86,9 @@ Otherwise run setup:
 
 This creates the runtime folders, builds the application primers and `docs\kit-index.md`, and checks Node.js. It does not create `config.json` (you get that file from Marshal Packard in the next step). Every step only warns on failure; you can run the script again at any time.
 
-Every run also checks the team PPM folder (`local\team-ppm-folder.json`, see section 10) and prints `AGENT: SETUP-TEAM-PPM-FOLDER` until it is recorded.
+Every run also checks the team PPM folder (`local\team-ppm-folder.json`, see section 11) and prints `AGENT: SETUP-TEAM-PPM-FOLDER` until it is recorded.
 
-Every run also writes `local\daily-kit-update.automation.md` and checks for an existing Antigravity Automation (marker `CEBS-KIT-DAILY-UPDATE`). If none is found, the script prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION` so the agent (or you) can create a daily 07:00 automation. See [Daily kit update automation](#daily-kit-update-automation) below.
+Every run also writes `local\daily-kit-update.automation.md` and checks for an existing Antigravity Automation (marker `CEBS-KIT-DAILY-UPDATE`). If none is found, the script prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION` so the agent (or you) can create a daily 07:00 automation. See [Daily kit update automation](#10-daily-kit-update-automation) below.
 
 Optional fallback if you are not using Antigravity App automations: register a daily Windows scheduled task (07:00, this Windows user, no admin) that only runs `tools\Update-Kit.ps1` (it cannot run the agent catch-up or send you a summary):
 
@@ -91,9 +96,9 @@ Optional fallback if you are not using Antigravity App automations: register a d
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
 ```
 
-## 4. Local config (`config.json`)
+## 5. Local config (`config.json`)
 
-Get your `config.json` from Marshal Packard and save it in the kit folder as `config.json` (next to `Setup-Workspace.ps1`; for example `%USERPROFILE%\Documents\cebs-agent-kit-antigravity\config.json`). Do not create it, copy it from `config.template.json`, or fill it in yourself.
+If you did not already ask for it with your repo invite (step 1): get your `config.json` from Marshal Packard and save it in the kit folder as `config.json` (next to `Setup-Workspace.ps1`; for example `%USERPROFILE%\Documents\cebs-agent-kit-antigravity\config.json`). Do not create it, copy it from `config.template.json`, or fill it in yourself.
 
 `config.json` is gitignored, so `git pull` and the daily update never overwrite it. Never commit it, and never paste its contents into a chat. Environment URLs live in `config/environments.json` (shared, git-tracked; never edit it locally).
 
@@ -113,7 +118,7 @@ To confirm what is still missing (no secret values are printed):
 
 Searches return 20 rows by default and rule lookups return the latest version of each rule (1.1.46; skill `db-query`).
 
-## 5. Playwright browser
+## 6. Playwright browser
 
 Antigravity's built-in browser may be disabled, so this kit uses its **own local Playwright MCP server** to drive Microsoft Edge. Antigravity starts that server itself; the agent just calls a browser tool and the Edge window opens, maximized, at the real window size. The window stays usable while it sits behind your other windows (no focus needed except for an MFA or SSO device prompt). The agent signs in to Pega with `config.json` `pegaLogin` (`.\tools\Get-ConfigValue.ps1`) on the non-LDAP `/prweb/` URL without asking; you only complete MFA or SSO steps that need your device. The LDAP `/prweb/PRWebLDAP1/` form is for company SSO: use it only if needed, and the agent will hand the window to you to log in.
 
@@ -137,7 +142,7 @@ open L1 Dev Studio in the browser and take a screenshot
 
 Pega URLs come from `config/environments.json` (L1 is already set). If Edge shows a Pega username/password page on `/prweb/`, the agent signs in with `config.json` `pegaLogin`. Complete any MFA or SSO prompt yourself and tell the agent to continue. If the agent hands you an LDAP / SSO Pega page, log in in the Edge window and say when you are done.
 
-## 6. Personal memory (`GEMINI.md`)
+## 7. Personal memory (`GEMINI.md`)
 
 `Setup-Workspace.ps1` already created `GEMINI.md` from `GEMINI.example.md` if it was missing. Antigravity auto-loads that file into every conversation (it is gitignored).
 
@@ -151,7 +156,7 @@ copy GEMINI.example.md GEMINI.md
 
 The agent reads `GEMINI.md` and appends durable user-specific notes there (preferences, environment specifics, recurring fixes, current work). Keep it concise; prune stale items. Team-wide rules go in `memory\TEAM-MEMORY.md` (the repo), not here. Do not put secrets in either file.
 
-## 7. Open the folder and start work
+## 8. Open the folder and start work
 
 In Antigravity: **File > Open Folder** and choose the `cebs-agent-kit-antigravity` folder you cloned.
 
@@ -160,7 +165,7 @@ Start a **new conversation** and describe the task (for example: "Take story B-1
 The always-on orientation rule, `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md` and `GEMINI.md` make a brand-new chat fully capable without prior conversation memory. The agent runs `.\tools\Kit-Health.ps1 -Config` at the start of a conversation and asks you to finish any `MISSING` items (it never invents credentials). It has standing permission to use any value already in `config.json`, including to sign in to Pega, and must never echo those values in the chat. Work can continue in the same chat (context accumulates there). Open a new chat when you want a clean side task.
 
 
-## 8. Updating
+## 9. Updating
 
 From the kit folder, pull the latest skills, knowledge base, team memory, and tools (`git pull --ff-only`). Your `config.json`, `GEMINI.md`, `local\`, and work items are gitignored and are not touched:
 
@@ -178,7 +183,7 @@ In a conversation, run `/update-kit`. It pulls and then has the agent re-read th
 
 If `CHANGES.md` lists **Actions for agents** for any version you skipped (for example a credential that must be refreshed, or a `config.json` structure change), the agent runs `.\tools\Apply-KitActions.ps1`, carries out every pending version in order, and gives you one combined summary. It asks you for anything only you can do (for a new password, token or `config.json` field, get an updated `config.json` from Marshal Packard). It never asks you to paste a secret into the chat: you put it in `config.json` yourself. If `local\applied-version` is missing, catch-up starts at 1.1.33. Kit owners: how to write that section is in `docs/RELEASE.md`.
 
-## 9. Daily kit update automation
+## 10. Daily kit update automation
 
 `Setup-Workspace.ps1` cannot create or enable an Antigravity Automation by itself (new automations start Paused, and unattended runs need permissions the user grants). It does the closest real thing: it writes the prompt and schedule to `local\daily-kit-update.automation.md` (from `templates/daily-kit-update.automation.md`) and, if no automation with marker `CEBS-KIT-DAILY-UPDATE` already exists under `~/.gemini/config/sidecars`, it prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION`. If the automation exists but is still paused or disabled, it prints `AGENT: PROMPT-ENABLE-AUTOMATION`. `Kit-Health.ps1` and `Update-Kit.ps1` print the same line on every new chat and every update check until you turn it on.
 
@@ -199,7 +204,7 @@ If `/automation` is available, the agent can create the automation with you, the
 
 Only if you are not using Antigravity App automations: `.\Setup-Workspace.ps1 -RegisterDailyUpdate` registers a per-user task `CEBS-Agent-Kit-Update` at 07:00 that runs `tools\Update-Kit.ps1`. That path cannot run agent Actions catch-up or send you a summary.
 
-## 10. Team scope of work
+## 11. Team scope of work
 
 The kit repository is private (FedEx GitHub), but keep the rules written for a public repo. Team instructions live in `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). That file is self-contained: write the actual announcements, regression defect list entries, focus items, and short neutral instructions in the file. SharePoint links are optional references only. The agent works from SCOPE.md alone when no SharePoint sync is configured and does not block work waiting for sync. Put only IDs, short neutral titles, priority, owner, short neutral instructions, and optional links in those files. Never put customer data, account numbers, or internal investigation detail there.
 
@@ -234,14 +239,14 @@ How documents are filed (`/file-ppm-docs`, `.\tools\File-PpmDocs.ps1`): `PPM - T
 
 Each release folder also gets one master workbook (`<CODE> <Mon YYYY> Release.xlsx`; change the pattern with `ppmReleaseWorkbookName` in `config.json`, tokens `{TEAM}` and `{RELEASE}`), one row per story, using the same columns as the release table email. It is written directly (no Excel or module needed). If the file is open in Excel or being synced, it is not changed; the agent retries on its own on the next run, so you do not need to do anything. The team story log `team/<CODE>/STORIES.md` (public: IDs, neutral titles, initials, PI, release month) is updated by the same command.
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
-- **`Repository not found` / 403 on clone, fetch or `/update-kit` (`AGENT: KIT-REPO-ACCESS`).** The repo is private. Sign into GitHub with your FedEx GitHub account through FedEx SSO (`https://github.com/enterprises/fedex/sso`) and ask Marshal Packard to add that account as a collaborator, then try again (step 2).
-- **`... cannot be loaded because running scripts is disabled on this system`.** The PowerShell execution policy is still `Restricted`. Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` (answer `Y`), check with `Get-ExecutionPolicy -List`, then run the script again. If Group Policy blocks the change, use `powershell -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1` (step 3).
-- **`git` or `node` is not recognized.** Finish the installs in step 1 and open a **new** PowerShell window so PATH is updated. Check with `git --version` and `node -v`.
-- **No `playwright` server in the MCP list.** Re-run `.\tools\Enable-PlaywrightMcp.ps1 -Install`, then restart Antigravity or refresh MCP servers. Fallback: paste `playwright\mcp_config.json` into **View raw config** (step 5). Confirm `node -v` works in the same terminal.
+- **`Repository not found`, 403 or 404 on clone, fetch, push or `/update-kit` (`AGENT: KIT-REPO-ACCESS`).** The repo is private and you are not invited yet (or have not accepted the invitation), or git is not using your FedEx GitHub account. Sign into GitHub with your FedEx GitHub account (username ends in `_fedex`) through FedEx SSO (`https://github.com/enterprises/fedex/sso`), send Marshal Packard that username to be invited, accept the invitation (email or `https://github.com/notifications`), then try again (step 1).
+- **`... cannot be loaded because running scripts is disabled on this system`.** The PowerShell execution policy is still `Restricted`. Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` (answer `Y`), check with `Get-ExecutionPolicy -List`, then run the script again. If Group Policy blocks the change, use `powershell -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1` (step 4).
+- **`git` or `node` is not recognized.** Finish the installs in step 2 and open a **new** PowerShell window so PATH is updated. Check with `git --version` and `node -v`.
+- **No `playwright` server in the MCP list.** Re-run `.\tools\Enable-PlaywrightMcp.ps1 -Install`, then restart Antigravity or refresh MCP servers. Fallback: paste `playwright\mcp_config.json` into **View raw config** (step 6). Confirm `node -v` works in the same terminal.
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
-- **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
+- **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 3). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
 - **Tokens, VersionOne / API access, or Pega login missing.** These come from the `config.json` Marshal Packard gives you. Send him the `MISSING` lines from `.\tools\Kit-Health.ps1 -Config` for an updated file; do not edit it yourself. Dynatrace and Octane have no API key (UI in the Playwright browser, with a login handoff). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
 - **Database connection not set.** Ask Marshal Packard for an updated `config.json`, then run `.\tools\Db-Query.ps1 -Check`. Never Prod.

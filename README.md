@@ -42,9 +42,14 @@ memory/  work/  local/  dashboard/  feedback/   other runtime folders are yours 
 
 ## 3. Clone and first run
 
-The copy-paste walkthrough (one command per block) is **[docs/SETUP.md](docs/SETUP.md)**. The repo is **private**
-(`https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`): sign into GitHub with your FedEx GitHub account through FedEx SSO
-(`https://github.com/enterprises/fedex/sso`), and ask Marshal Packard to add that account as a collaborator before you clone.
+The copy-paste walkthrough (one command per block) is **[docs/SETUP.md](docs/SETUP.md)**.
+
+**First, get invited.** The repo is **private** (`https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`), so you must be a
+collaborator before you can clone or push:
+
+1. Send Marshal Packard your FedEx GitHub username (the managed account ending in `_fedex`; sign in through FedEx SSO at
+   `https://github.com/enterprises/fedex/sso` if you have not yet). You can ask for your `config.json` (section 5) in the same message.
+2. Accept the collaborator invitation (email or `https://github.com/notifications`), then clone.
 
 Summary: clone into a simple folder (not OneDrive-synced), allow local scripts (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`), run `Setup-Workspace.ps1`, install the Playwright MCP server,
 then in Antigravity use **File > Open Folder** on that clone. It is a plain workspace: nothing else to import.
@@ -247,6 +252,7 @@ Kit owners cutting a release: bump the version, add a `CHANGES.md` entry, and in
 
 - `config.json` (from Marshal Packard; yours, gitignored, never overwritten by git pull; do not edit it) holds Pega URLs, allowed hosts, pipeline limits and V1 fields.
 - Update the KB from a folder of source documents: `.\tools\Import-KnowledgeBase.ps1 -Source "C:\path\to\CEBS KB"` (then commit the KB if it should be shared).
+- `Repository not found`, 403 or 404 on clone, fetch or push: you are not invited yet or have not accepted the invitation, or git is not using your FedEx GitHub account. Send Marshal Packard your FedEx GitHub username (ends in `_fedex`), accept the invitation (email or `https://github.com/notifications`), and try again (section 3).
 - Pause every agent: create an empty file named `STOP` in the kit folder; delete it to continue.
 - Dashboard: `.\tools\Update-Dashboard.ps1 -Action Render` writes `dashboard/index.html`.
 - `.\tools\Kit-Health.ps1` is a quick self-check (add `-Config` for the credentials / setup report only). `.\tools\Audit-Skills.ps1` refreshes `docs/SKILLS-INDEX.md` and `docs/CONTEXT-MAP.md`.
