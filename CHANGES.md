@@ -1,8 +1,16 @@
-# CEBS Agent Kit - Antigravity package 1.1.41
+# CEBS Agent Kit - Antigravity package 1.1.42
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.42
+
+- The public Enterprise Case Documents library URL is now set in `config/enterprise-case-documents.md`: `https://myfedex.sharepoint.com/sites/EnterpriseCase/Shared%20Documents` (library root). The AllItems view (`https://myfedex.sharepoint.com/sites/EnterpriseCase/Shared%20Documents/Forms/AllItems.aspx`) is also listed there. `Show-TeamSync.ps1` (and therefore `Setup-Workspace.ps1`, `Kit-Health.ps1`, and `/update-kit`) prints that library-root URL in step 1 of `AGENT: SETUP-SHAREPOINT-SYNC` when the local sync path is not yet recorded.
+
+### Actions for agents
+
+1. If the top-level Enterprise Case Documents library sync is not yet recorded (or the recorded folder is missing), prompt the dev to sync that library. Open `https://myfedex.sharepoint.com/sites/EnterpriseCase/Shared%20Documents` (the library root in `config/enterprise-case-documents.md`), click Sync on the TOP-LEVEL Documents library of the Enterprise Case site (not a Pega Pioneers folder, not any other team folder, and not a subfolder), and when they give you the local OneDrive path of the Documents library root, record it with `.\tools\Show-TeamSync.ps1 -Path '<folder>'`. Never ask for SharePoint or OneDrive credentials. Do not block work if the dev is not ready: keep using `team/<code>/SCOPE.md` alone.
 
 ## 1.1.41
 
