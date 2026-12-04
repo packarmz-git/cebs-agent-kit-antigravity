@@ -25,6 +25,11 @@
   Missing row fields are listed, never invented. The release-table.html email output is unchanged.
   Story log: unless -NoLog, calls Update-StoryLog.ps1 (team\<CODE>\STORIES.md, public repo) with the facts.
   -Check reports the plan and what is already filed without writing anything. -XlsxOnly refreshes only the workbook row.
+  Automatic (1.1.45): the pipeline (tools\Pipeline.ps1), Invoke-PpmFiling.ps1, Kit-Health and the daily run call this with
+  -Auto when an item is due - nobody has to ask for it. Values already given are remembered in <item>\ppm-filing.json
+  (PI, release, initials, title) so the dev is asked at most once. -Auto also replaces a filed copy the kit itself filed
+  earlier (same hash as recorded) with a newer revision; anything else already filed is still never overwritten.
+  Defaults: dev initials from the story's Developer decision; PI from the story's kit folder when that PI folder exists.
 .PARAMETER Story
   B-123456 / B123456 / 123456 (story) or D-123456 (defect).
 .PARAMETER Release
@@ -59,20 +64,35 @@ param(
     [switch]$NoLog,
     [switch]$NoXlsx,
     [switch]$XlsxOnly,
-    [switch]$Check
+    [switch]$Check,
+    [switch]$Auto
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_Common.ps1"
 . "$PSScriptRoot\_Ppm.ps1"
 . "$PSScriptRoot\_StoryLog.ps1"
+. "$PSScriptRoot\_PpmAuto.ps1"
 
 function Write-Msg([string]$t) { Write-Output $t }
 function Stop-Ask([string]$tag, [string[]]$lines) {
+    # keep the values already given (ppm-filing.json), so the next question is only about what is still missing
+    if ($script:recReady -and -not $Check) {
+        try {
+            if ($script:devI) { $script:rec['dev'] = $script:devI }
+            if ($script:revI) { $script:rec['reviewer'] = $script:revI }
+            if ($Pi -and (ConvertTo-PiParts $Pi)) { $script:rec['pi'] = Get-PiShort (ConvertTo-PiParts $Pi) }
+            if ($Release -and (ConvertTo-ReleaseInfo $Release)) { $script:rec['release'] = (ConvertTo-ReleaseInfo $Release).Key }
+            if ($Title) { $script:rec['title'] = $Title }
+            $script:rec['lastRun'] = (Get-Date).ToString('yyyy-MM-dd HH:mm'); $script:rec['lastResult'] = 'asked: ' + $tag
+            Write-PpmFiling $script:sidDisp $script:rec
+        } catch { }
+    }
     Write-Msg ('AGENT: ' + $tag)
     foreach ($l in $lines) { Write-Msg $l }
     exit 1
 }
 
+$script:recReady = $false
 $sid = ConvertTo-StoryId $Story
 if (-not $sid) { Stop-Ask 'PPM-INPUT' @("Story '$Story' is not a valid ID. Use B-123456 (story) or D-123456 (defect).") }
 $team = Get-PpmTeamCode
@@ -99,6 +119,14 @@ $itemDir = ''
 try { $itemDir = Find-ItemDir $sid.Display } catch { $itemDir = '' }
 $dec = $null
 if ($itemDir) { try { $dec = Read-ItemDecisions $sid.Display } catch { $dec = $null } }
+$rec = New-PpmFilingRecord
+if ($itemDir) { $rec = Read-PpmFiling $sid.Display }
+if (-not $Dev -and $rec['dev']) { $Dev = $rec['dev'] }
+if (-not $Reviewer -and $rec['reviewer']) { $Reviewer = $rec['reviewer'] }
+$piFromRec = $false
+if (-not $Pi -and $rec['pi']) { $Pi = $rec['pi']; $piFromRec = $true }
+if (-not $Release -and $rec['release']) { $Release = $rec['release'] }
+if (-not $Title -and $rec['title']) { $Title = $rec['title'] }
 
 $devI = ConvertTo-Initials $Dev
 $revI = ConvertTo-Initials $Reviewer
@@ -106,6 +134,14 @@ if ($Dev -and -not $devI) { Stop-Ask 'PPM-INPUT' @("Dev initials '$Dev' must be 
 if ($Reviewer -and -not $revI) { Stop-Ask 'PPM-INPUT' @("Reviewer initials '$Reviewer' must be 2 to 4 letters.") }
 if (-not $devI -and $logged -and $logged.Row['Dev'] -match '^[A-Z]{2,4}$') { $devI = $logged.Row['Dev'] }
 if (-not $revI -and $logged -and $logged.Row['Reviewer'] -match '^[A-Z]{2,4}$') { $revI = $logged.Row['Reviewer'] }
+if (-not $devI -and $dec -and $dec.developerName.value) {
+    # the story's Developer decision ("First Last" -> FL, or initials as given)
+    $dn = ([string]$dec.developerName.value).Trim()
+    $devI = ConvertTo-Initials $dn
+    if (-not $devI) { $w = @($dn -split '[\s.,_-]+' | Where-Object { $_ -match '^[A-Za-z]' }); if ($w.Count -ge 2 -and $w.Count -le 4) { $devI = ConvertTo-Initials ((@($w | ForEach-Object { $_.Substring(0, 1) })) -join '') } }
+}
+$script:sidDisp = $sid.Display
+$script:recReady = [bool]$itemDir
 
 # --- release month (stories need the folder; defects only need it for the log)
 $relInfo = $null
@@ -127,12 +163,17 @@ $piSource = ''
 if ($Pi) {
     $piParts = ConvertTo-PiParts $Pi
     if (-not $piParts) { Stop-Ask 'PPM-INPUT' @("PI '$Pi' is not like 'CY25 PI 05'.") }
-    $piSource = 'given'
+    $piSource = $(if ($piFromRec) { 'the earlier answer (ppm-filing.json)' } else { 'given' })
 } elseif ($logged -and $logged.Row['PI'] -and $logged.Row['PI'] -ne '-') {
     $piParts = ConvertTo-PiParts $logged.Row['PI']
     $piSource = 'story log'
 }
 $existingPis = @(Get-PpmPiFolders $ppmRoot $team)
+if (-not $piParts -and $itemDir) {
+    # the story's own kit folder (work\<Team>\CY25-PI.05\...) - used when that PI folder already exists on SharePoint
+    $m = [regex]::Match($itemDir, '(?i)CY\d{2,4}[-._ ]*PI[ ._-]*\d{1,2}')
+    if ($m.Success) { $kp = ConvertTo-PiParts $m.Value; if ($kp -and (Find-ChildDir $ppmRoot (Get-PiFolderName $team $kp))) { $piParts = $kp; $piSource = 'the story''s kit folder' } }
+}
 $piDir = ''
 if ($piParts) {
     $piName = Get-PiFolderName $team $piParts
@@ -252,7 +293,18 @@ if (-not $XlsxOnly) {
             continue
         }
         if (-not (Test-Path -LiteralPath $dir -PathType Container)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        $r = Copy-PpmDoc -Source $x.Source -TargetDir $dir -Spec $spec -Replace:$Replace
+        $own = $false
+        if ($Auto -and -not $Replace) {
+            # replace only a copy the kit filed itself (its hash is recorded) - a newer revision of the same doc
+            $sk = 'complete'; if ($t -eq 'L6') { $sk = 'l6' }
+            $dest0 = Join-Path $dir ($spec.Stem + [System.IO.Path]::GetExtension($x.Source))
+            $rs = $rec[$sk]
+            if ($rs -and $rs.Count -and $rs['targets'].ContainsKey($t) -and (Test-Path -LiteralPath $dest0)) {
+                try { if ((Get-FileHashText $dest0) -eq [string]$rs['targets'][$t]) { $own = $true } } catch { $own = $false }
+            }
+        }
+        $r = Copy-PpmDoc -Source $x.Source -TargetDir $dir -Spec $spec -Replace:($Replace -or $own)
+        $x['Target'] = $r.Target
         $statusByType[$t] = $r.Status
         $line = '[PPM] ' + $t + ': ' + $r.Status + ' -> ' + $r.Target + '   (source: ' + $x.Source + ')'
         if ($r.Note) { $line += ' ' + $r.Note }
@@ -283,7 +335,7 @@ foreach ($m in $missing) {
     if ($m -eq 'CR') { $why = 'no source file found; the human code review is written by a person, ask the dev for the file' }
     Write-Msg ('[PPM] MISSING: ' + $labels[$m] + ' - ' + $why)
 }
-if ($Stage -eq 'Complete' -and $present['L6'].Count -eq 0) { Write-Msg '[PPM] Note: the L6 test attestation (B..._L6_Results) is filed only after the story is deployed to L6: run this again with -Stage L6 then.' }
+if ($Stage -eq 'Complete' -and $present['L6'].Count -eq 0) { Write-Msg '[PPM] Note: the L6 test attestation (B..._L6_Results) is filed only after the item is deployed to L6: save it in the story''s PPM\L6-Attestation folder and the kit files it on its own (-Stage L6).' }
 if ($Check) {
     foreach ($t in @('CR', 'TC', 'MS', 'L6')) { Write-Msg ('[PPM] Filed now ' + $t + ': ' + $(if ($present[$t].Count) { $present[$t] -join ', ' } else { '(none)' })) }
     Write-Msg '[PPM] Check only: nothing was written.'
@@ -292,6 +344,7 @@ if ($Check) {
 
 # --- master workbook (stories only)
 $xlsxLine = ''
+$pendingNow = New-Object System.Collections.Generic.List[string]
 if (-not $isDefect -and -not $NoXlsx -and $relDir) {
     $row = $null
     $rowMissing = @()
@@ -336,12 +389,13 @@ if (-not $isDefect -and -not $NoXlsx -and $relDir) {
     switch ($u.Status) {
         'OK' { Write-Msg ('[PPM] Release workbook ' + $u.Action + ' row ' + $sid.Display + ' (' + $u.Rows + ' row(s)): ' + $u.Path) }
         'LOCKED' {
+            $pendingNow.Add('xlsx:' + $Stage)
             Write-Msg 'AGENT: RELEASE-WORKBOOK-LOCKED'
-            Write-Msg ('The release workbook is open in Excel or being synced, so it was NOT changed: ' + $u.Path + '. Ask the dev to close it, then run: .\tools\File-PpmDocs.ps1 -Story ' + $sid.Display + ' -XlsxOnly' + $(if ($relInfo) { ' -Release ' + $relInfo.Key } else { '' }) + ' -Pi "' + $piShort + '"')
+            Write-Msg ('The release workbook is open in Excel or being synced, so it was NOT changed: ' + $u.Path + '. Do not hand this to the dev: the kit retries on its own on the next Pipeline run, Kit-Health or the daily run (recorded as pending in ppm-filing.json).')
         }
         'CONFIRM' { Write-Msg 'AGENT: CONFIRM-RELEASE-WORKBOOK'; Write-Msg $u.Message }
         'CSV' { Write-Msg 'AGENT: RELEASE-WORKBOOK-CSV'; Write-Msg ('Tell the dev: ' + $u.Message + ': ' + $u.Path + '. The .xlsx was not created.') }
-        default { Write-Msg 'AGENT: RELEASE-WORKBOOK-ERROR'; Write-Msg ('The release workbook was not updated: ' + $u.Message) }
+        default { $pendingNow.Add('xlsx:' + $Stage); Write-Msg 'AGENT: RELEASE-WORKBOOK-ERROR'; Write-Msg ('The release workbook was not updated: ' + $u.Message + ' (retried automatically on the next run).') }
     }
     if ($stillMissing.Count) {
         Write-Msg ('[PPM] RELEASE ROW ' + $sid.Display + ': missing ' + ($stillMissing -join ', ') + '. Left blank (never invented). Ask the dev, record them with tools\Pipeline.ps1 Set -Id ' + $sid.Display + ' ..., then run this again with -XlsxOnly.')
@@ -366,8 +420,58 @@ if (-not $NoLog -and -not $XlsxOnly) {
         if ($Stage -eq 'L6' -and $present['L6'].Count) { $sl['Status'] = 'L6 filed' }
         elseif ($Stage -eq 'Complete' -and $present['CR'].Count -and $present['TC'].Count) { $sl['Status'] = 'Complete' }
         elseif (-not $logged) { $sl['Status'] = 'In progress' }
-        if (-not $Title -and -not $logged) { Write-Msg '[PPM] Note: no title yet for the story log. Add a short neutral title (sentence case) with -Title or Update-StoryLog.ps1 -Title.' }
-        & (Join-Path $PSScriptRoot 'Update-StoryLog.ps1') @sl
+        if (-not $Title -and -not $logged) {
+            Write-Msg 'AGENT: STORY-LOG-TITLE'
+            Write-Msg ('[PPM] No title yet for the story log. Write a short neutral title yourself (sentence case, no names, customers, hosts or numbers; do not ask the dev) and run: .\tools\Update-StoryLog.ps1 -Story ' + $sid.Display + ' -Title ''...''')
+        }
+        $global:LASTEXITCODE = 0
+        $slOut = @(& (Join-Path $PSScriptRoot 'Update-StoryLog.ps1') @sl 2>&1 | ForEach-Object { [string]$_ })
+        $slCode = $LASTEXITCODE
+        foreach ($l in $slOut) { Write-Msg $l }
+        if ($slCode -ne 0) {
+            if (@($slOut | Where-Object { $_ -match '^AGENT: STORY-LOG-BLOCKED' }).Count) { Write-Msg '[PPM] The story log entry was blocked by the public-repo check: rewrite the title (or the flagged value) yourself and re-run Update-StoryLog.ps1; the docs and workbook are already filed.' }
+            else { $pendingNow.Add('log:' + $Stage); Write-Msg '[PPM] Story log not pushed; the kit retries on its own on the next run.' }
+        }
     }
+}
+
+# --- remember what was filed (local <item>\ppm-filing.json) so the pipeline knows it is done and never asks twice
+if ($itemDir -and -not $Check) {
+    if ($Pi -or $piShort) { $rec['pi'] = $piShort }
+    if ($relInfo) { $rec['release'] = $relInfo.Key }
+    if ($devI) { $rec['dev'] = $devI }
+    if ($revI) { $rec['reviewer'] = $revI }
+    if ($Title) { $rec['title'] = $Title }
+    $okSt = @('FILED', 'UNCHANGED', 'REPLACED')
+    function Get-DoneSlot([string[]]$tps) {
+        $slot = @{ at = (Get-Date).ToString('yyyy-MM-dd HH:mm'); files = @{}; targets = @{} }
+        foreach ($x in $todo) {
+            if ($tps -notcontains $x.Type -or -not $x.Source) { continue }
+            if ($okSt -notcontains [string]$statusByType[$x.Type]) { return $null }
+            $slot.files[$x.Type] = Get-FileHashText $x.Source
+            if ($x.ContainsKey('Target') -and $x['Target'] -and (Test-Path -LiteralPath $x['Target'])) { $slot.targets[$x.Type] = Get-FileHashText $x['Target'] }
+        }
+        return $slot
+    }
+    $summary = ''
+    if (-not $XlsxOnly) {
+        if ($Stage -eq 'Complete') {
+            $need = @('CR', 'TC'); if ($manualExpected) { $need += 'MS' }
+            $srcAll = (@($need | Where-Object { $t0 = $_; -not (@($todo | Where-Object { $_.Type -eq $t0 -and $_.Source }).Count) }).Count -eq 0)
+            $slot = $null
+            if ($srcAll) { $slot = Get-DoneSlot @('CR', 'TC', 'MS') }
+            if ($slot) { $rec['complete'] = $slot; $summary = 'complete filed' } else { $summary = 'complete NOT filed' }
+        } else {
+            $slot = $null
+            if (@($todo | Where-Object { $_.Type -eq 'L6' -and $_.Source }).Count) { $slot = Get-DoneSlot @('L6') }
+            if ($slot) { $rec['l6'] = $slot; $summary = 'L6 filed' } else { $summary = 'L6 NOT filed' }
+        }
+    }
+    $keep = @(@($rec['pending']) | Where-Object { $_ -and $_ -notlike ('*:' + $Stage) })
+    $rec['pending'] = @($keep + @($pendingNow.ToArray()) | Select-Object -Unique)
+    $rec['lastRun'] = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+    $rec['lastResult'] = ($summary + $(if ($pendingNow.Count) { '; pending ' + ($pendingNow -join ', ') } else { '' })).Trim('; ')
+    try { Write-PpmFiling $sid.Display $rec } catch { Write-Msg ('[PPM] Could not write ppm-filing.json: ' + $_.Exception.Message) }
+    if ($summary -like '*NOT filed') { exit 1 }
 }
 exit 0

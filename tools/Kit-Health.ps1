@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Read-only kit health and setup check: primers, Oracle driver, credentials, Pega login, Playwright MCP.
+  Kit health and setup check: primers, Oracle driver, credentials, Pega login, Playwright MCP (read-only), plus the
+  automatic PPM filing scan (1.1.45: files outstanding PPM docs / L6 results via Invoke-PpmFiling.ps1 -All; not with -Config).
 .DESCRIPTION
   Default: prints primer / driver health, then a setup/credentials report (no secret values).
   -Config   setup and credentials only (fast; run this at the start of a conversation).
@@ -290,6 +291,13 @@ function Show-Config {
     if (Test-Path -LiteralPath $ppmf) {
         try { & $ppmf 2>&1 | ForEach-Object { Write-Output ("$_") } }
         catch { Write-Output ("WARNING: Show-TeamPpmFolder.ps1 skipped: " + $_.Exception.Message) }
+    }
+    # 1.1.45: PPM filing is part of done - file anything outstanding (docs, release workbook row, story log) on its own
+    $ppmi = Join-Path $PSScriptRoot 'Invoke-PpmFiling.ps1'
+    if (Test-Path -LiteralPath $ppmi) {
+        Write-Output '[PPM] Scanning work items for unfiled PPM docs / L6 results (filed automatically):'
+        try { & $ppmi -All -Quiet 2>&1 | ForEach-Object { Write-Output ("$_") } }
+        catch { Write-Output ("WARNING: Invoke-PpmFiling.ps1 skipped: " + $_.Exception.Message) }
     }
 }
 

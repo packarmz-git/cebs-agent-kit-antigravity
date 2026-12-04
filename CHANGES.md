@@ -1,8 +1,25 @@
-# CEBS Agent Kit - Antigravity package 1.1.44
+# CEBS Agent Kit - Antigravity package 1.1.45
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.45
+
+- **PPM filing is part of done; the agent does it without being asked.** Devs will not ask for it, so the kit no longer waits for `/file-ppm-docs`. `tools/Pipeline.ps1` (Status, Next, Check, Review, Signoff, Phase) files a story's or defect's PPM docs on its own through the new `tools/_PpmAuto.ps1`: once development or testing is complete (or at sign-off / merged) and the human code review (`PPM\CodeReview`), the test case file (`PPM\TestCases`) and, when the story is flagged manual steps = yes, the manual steps exist, it runs `File-PpmDocs.ps1 -Stage Complete -Auto` (docs + release workbook row + story log entry); when L6 results appear in `PPM\L6-Attestation` (after the L6 deploy) it runs `-Stage L6`.
+- **Hard item, like RELEASE ROW due.** Status / Next print `PPM FILING due: <ID> ...` (or `waiting for: human code review ...`), and `Signoff` and `Phase -Set merged` are refused until the docs are filed or the dev explicitly defers (`.\tools\Invoke-PpmFiling.ps1 -Id <ID> -Defer Complete -UserOk -Note "user: .."`; `-Undefer` resumes). A finished pipeline prints `NOT DONE YET` while filing is due.
+- **Ask once, only for what cannot be derived.** Dev initials come from the story's Developer decision, the PI from the story's kit folder when that PI folder exists on SharePoint, the release month from the target release date. Anything else (reviewer initials, a PI or month that cannot be derived) is named in the output as one value to ask; the answer is passed with `Invoke-PpmFiling.ps1 -Id <ID> -Reviewer JC` (or `-Pi`, `-Release`) and remembered in `<item>\ppm-filing.json` (local), so later runs never ask again. The agent never asks "should I file the docs?". The story-log title is written by the agent itself (`AGENT: STORY-LOG-TITLE`).
+- **New `tools/Invoke-PpmFiling.ps1`.** `-All` scans every item and files what is due; Kit-Health (full run) and the daily automation (new step 9) call it and report what was filed. `-Check` reports only. Config `ppmAutoFile` (default true) can turn automatic filing off.
+- **Locked workbook / failed push: retried, not handed to the dev.** `AGENT: RELEASE-WORKBOOK-LOCKED` now records a pending retry in `ppm-filing.json`; the next Pipeline run, Kit-Health or daily run retries it on its own. Same for a story-log push that failed.
+- **Revisions.** With `-Auto`, a newer revision of a CR / TC / L6 file replaces the copy the kit itself filed earlier (same hash as recorded); a file someone else put there is still never overwritten.
+- **Fix: `tools/Pipeline.ps1` and `tools/Review-RuleExport.ps1` did not parse since 1.1.31** (an unescaped apostrophe in a single-quoted toggle message), so every Pipeline command failed with a parser error. Fixed.
+- Standing instructions (orientation 'Standing kit behaviors', story-flow skill, TEAM-MEMORY, SETUP section 10, RELEASE, `/file-ppm-docs` (now the manual override), context map, daily automation) say this explicitly.
+
+### Actions for agents
+
+1. Run `.\tools\Invoke-PpmFiling.ps1 -All` now. It files every item's outstanding PPM docs and L6 results (docs, release workbook row, story log entry) without asking. Report in a few lines what was filed.
+2. For each value it names (`AGENT: ASK-INITIALS`, `CONFIRM-PI`, `ASK-RELEASE`, ...), ask the dev that one value in one short question, then re-run `.\tools\Invoke-PpmFiling.ps1 -Id <ID> -<Value> <answer>`. For an older item that shows `waiting for: human code review` and whose docs were filed by hand before the kit did it, ask the dev once whether that is the case; if so, record `.\tools\Invoke-PpmFiling.ps1 -Id <ID> -Defer Complete -UserOk -Note "user: filed by hand earlier <time>"`. For `AGENT: STORY-LOG-TITLE`, write a short neutral title yourself and run `.\tools\Update-StoryLog.ps1 -Story <ID> -Title '...'`.
+3. Tell the dev, once: filing PPM docs is now part of done and the agent does it on its own (they only answer the occasional one-line question, such as the reviewer's initials); Sign-off and Merged wait until the docs are filed unless they say to defer. Run `.\Setup-Workspace.ps1` once so `local\daily-kit-update.automation.md` carries step 9; the already-created automation gets the same scan through Kit-Health.
 
 ## 1.1.44
 

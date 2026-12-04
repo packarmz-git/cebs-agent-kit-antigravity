@@ -110,6 +110,33 @@ if (-not (Find-ItemDir $Id)) {
 }
 $pf = Join-Path $dir 'pipeline.md'
 if ((Find-ItemDir $Id) -and (Test-PhaseItem $Id)) { Initialize-PpmFolders $dir }
+# 1.1.45: PPM filing is part of done - the kit files the docs, the release workbook row and the story log entry on its own
+. "$PSScriptRoot\_Ppm.ps1"
+. "$PSScriptRoot\_PpmAuto.ps1"
+function Invoke-PipePpm {
+    # Files what is due (no prompt, no "should I file?"). Writes its lines; the state afterwards is in $script:PpmState ($null = n/a).
+    $script:PpmState = $null
+    if (-not (Test-PhaseItem $Id) -or -not (Test-PpmAutoOn)) { return }
+    $s0 = Get-PpmFilingState $Id
+    if (-not $s0.Applies) { return }
+    $script:PpmState = $s0
+    $work = (($s0.CompleteDue -and $s0.CompleteReady) -or $s0.L6Due -or @($s0.Pending).Count)
+    if (-not $work) { return }
+    $tf = Get-RecordedPpmFolder
+    if (-not ($tf -and (Test-Path -LiteralPath $tf -PathType Container) -and (Get-PpmRoot $tf))) {
+        Write-Output '  AGENT: SETUP-TEAM-PPM-FOLDER - PPM docs are due but the team SharePoint folder is not set up on this PC: run .\tools\Show-TeamPpmFolder.ps1 with the dev; the kit then files them on its own.'
+        return
+    }
+    Write-Output "[PPM] filing $Id automatically (part of done; no need to ask)"
+    $r = Invoke-ItemPpmFiling -Id $Id -ToolsDir $PSScriptRoot
+    foreach ($l in $r.Lines) { Write-Output "  $l" }
+    if ($r.Asked) { Write-Output "  PPM: ask the dev ONE short question for only the value named above, then run tools\Invoke-PpmFiling.ps1 -Id $Id -<Value> <answer> (never ask whether to file)." }
+    $script:PpmState = $r.State
+}
+function Get-PpmBlockText($s) {
+    $why = @(Get-PpmFilingLines $s | Where-Object { $_ -like 'PPM FILING due:*' }) -join ' '
+    return "REFUSED: PPM FILING due for $Id - filing the PPM docs is part of done and comes first. $why"
+}
 # context-only siblings (filed with their feature) get no pipeline run until someone asks for them
 if (-not (Test-Path -LiteralPath $pf) -and @('Init', 'Status', 'Phase', 'Set') -notcontains $Command -and (Get-ItemRole $Id) -eq 'context') {
     Write-Output "CONTEXT ONLY: $Id was filed as feature context (a sibling of the requested item) - no pipeline run until the user asks for it. To start it: tools\V1.ps1 To-WorkItem -Number $Id"
@@ -178,7 +205,10 @@ if ($Command -eq 'Phase') {
         }
         if ($key -eq 'phase') { throw 'Pass a phase name to -Set.' }
         $who = 'user'; if ($Agent) { $who = Resolve-AgentKey $Agent }
+        if ($key -eq 'merged' -and $ps -eq 'done' -and -not $isAdmin) { Invoke-PipePpm; if ($script:PpmState -and $script:PpmState.Block) { throw (Get-PpmBlockText $script:PpmState) } }
         Set-ItemPhase -Id $Id -Key $key -Status $ps -Agent $who -Note $Note
+        Invoke-PipePpm
+        if ($script:PpmState) { foreach ($l in @(Get-PpmFilingLines $script:PpmState)) { Write-Output "  $l" } }
     }
     $ph = Read-ItemPhases $Id
     if (-not (Test-Path -LiteralPath (Join-Kit "dashboard\items\$Id.md"))) { Write-ItemPhaseView $Id $ph }
@@ -289,7 +319,7 @@ function Test-Gate([string]$k) {
             if (-not (Test-Path -LiteralPath $f)) { return @($false, 'architecture\spec.md missing') }
             $t = Read-TextFile $f
             if ($t.Length -lt 300) { return @($false, 'spec.md too short (< 300 chars)') }
-            if ($t -notmatch '(?i)toggle') { return @($false, 'spec.md names no toggle (new logic goes behind the parent feature's existing toggle; create a toggle only when starting a new feature)') }
+            if ($t -notmatch '(?i)toggle') { return @($false, 'spec.md names no toggle (new logic goes behind the parent feature''s existing toggle; create a toggle only when starting a new feature)') }
             if ($t -notmatch 'Rule-[A-Za-z]') { return @($false, 'spec.md lists no rules (Class|Name|Rule-Type)') }
             if ($designOn -and -not (Test-FlowOverride $Id 'research')) {
                 $pn = Join-Path (Join-Path $dir 'architecture') 'pega-notes.md'
@@ -760,6 +790,8 @@ switch ($Command) {
         if (-not $signoffOn) { Write-Output '[Pipeline] sign-off gate is off (config.pipelineQaSignoff = false).'; break }
         if ($p.st['review'].status -ne 'done') { throw 'Review is not approved yet.' }
         if (@('done', 'skipped') -notcontains $p.st['testdata'].status -and -not $ordOk) { throw "Test data spec is not done yet (stage testdata). $(Get-FlowBlockText $Id 'testdata' 'the test data spec comes before sign-off')" }
+        Invoke-PipePpm
+        if ($script:PpmState -and $script:PpmState.Block -and -not $isAdmin) { throw (Get-PpmBlockText $script:PpmState) }
         Set-St $p 'signoff' 'done' 'pass' "USER sign-off for QA execution on shared envs$(if ($Note) { ': ' + $Note })" 'user'; Write-Pipe $p
     }
 }
@@ -801,6 +833,7 @@ if (Test-PhaseItem $Id) {
     $md = @(Get-MissingDecisions $Id)
     if ($md.Count -and @($nx | Where-Object { $_ -match '^(plan|build) -> ' }).Count) { $df = Get-DecisionDefaults $Id; Write-Output "  DECISIONS NEEDED before plan/build: $($md -join ', ') - ask the user for the feature RSV only if none is given and none can be derived from the feature (defaults: RSV '$($df.rulesetVersion)' [$($df.rulesetVersionSource)], target '$($df.targetReleaseDate)' [$($df.targetReleaseDateSource)]); a bare 03-59 covers every ruleset. Then tools\Pipeline.ps1 Set -Id $Id -RulesetVersion 03-59 -TargetRelease .. -Note `"user confirmed <time>`"" }
     $fl = Get-ItemFlagLine $Id; if ($fl) { Write-Output "  $fl" }
+    try { Invoke-PipePpm; if ($script:PpmState) { foreach ($l in @(Get-PpmFilingLines $script:PpmState)) { Write-Output "  $l" }; if ($script:PpmState.Block -and @($nx | Where-Object { $_ -match '^DONE' }).Count) { Write-Output "  NOT DONE YET: PPM filing is part of done - $Id is complete only once its PPM docs are filed (see PPM FILING due above)." } } } catch { Write-Output "  PPM filing check failed: $($_.Exception.Message) (retried on the next run)" }
     try { if ((Test-ReleaseRowDue $Id) -and -not (Test-ReleaseRowPresent $Id)) { Write-Output "  RELEASE ROW due: tools\Pipeline.ps1 ReleaseRow -Id $Id (adds the item to its release table; the user sends the email)" } } catch { }
     if (@($nx | Where-Object { $_ -match '^DONE' }).Count) {
         $ph2 = Read-ItemPhases $Id

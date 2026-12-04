@@ -388,7 +388,7 @@
       "kb": []
     },
     {
-      "task": "A story is complete or deployed to L6: file its PPM docs (CR, TC, manual steps, L6 results) in the team SharePoint folder, update the release workbook and the team story log",
+      "task": "A story is complete or deployed to L6: its PPM docs (CR, TC, manual steps, L6 results) are filed automatically in the team SharePoint folder with the release workbook row and the team story log (part of done; Pipeline.ps1 / Invoke-PpmFiling.ps1; /file-ppm-docs is the manual override)",
       "skills": [
         "story-flow"
       ],
@@ -399,6 +399,7 @@
       "tools": [
         "File-PpmDocs.ps1",
         "Update-StoryLog.ps1",
+        "Invoke-PpmFiling.ps1",
         "Show-TeamPpmFolder.ps1"
       ],
       "kb": []

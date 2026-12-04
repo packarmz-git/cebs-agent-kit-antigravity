@@ -2,7 +2,7 @@
 description: "File a story's PPM docs (CR, TC, manual steps, L6 results) in the team SharePoint folder, update the release workbook and the team story log"
 ---
 
-Values in angle brackets come from what the dev typed after the command; ask once if one is missing. Never ask for SharePoint or OneDrive credentials.
+Manual override. Filing normally happens on its own (part of done): `tools\Pipeline.ps1`, Kit-Health and the daily run file the docs when they are due (`tools\Invoke-PpmFiling.ps1`). Use this workflow when the dev asks for it, or to file documents from outside the story folder. Values in angle brackets come from what the dev typed after the command; ask once if one is missing. Never ask for SharePoint or OneDrive credentials.
 
 1. Run `.\tools\Show-TeamPpmFolder.ps1`. If it prints `AGENT: SETUP-TEAM-PPM-FOLDER`, walk the dev through it (sync their team's SharePoint library with OneDrive, then give you the local folder that contains `PPM - TC + CR`; record it with `-Path`), then continue. Do not invent a URL.
 2. Collect (from the story folder, `Pipeline.ps1`, or ask): the story or defect ID, the release month (year and month only, for example `2025-10`; default is the story's target release date), the PI (for example `CY25 PI 05`; if you cannot derive it, ask and confirm it with the dev), dev initials (the dev), reviewer initials (who did the human code review), and a short neutral title in sentence case for the public story log (IDs, no names, no customer data, no hosts).

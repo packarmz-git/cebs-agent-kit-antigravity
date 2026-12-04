@@ -152,7 +152,7 @@ function Review-Activity($doc, $out, $chk) {
     }
     # ---------- checklist ----------
     $all = ($steps | ForEach-Object { ($_.pre -join ' ') + ' ' + ($_.trans -join ' ') + ' ' + ($_.params -join ' ') + ' ' + $_.method }) -join "`n"
-    if ($all -notmatch '(?i)Toggle_|pzIsToggleEnabled|ToggleOn') { $chk.Add('WARN  No toggle guard found (no Toggle_* when / pzIsToggleEnabled). New logic should be behind the feature's existing Toggle_<Feature> when rule (see Toggle_RevampedAutoAssign). Create a toggle only when starting a new feature.') }
+    if ($all -notmatch '(?i)Toggle_|pzIsToggleEnabled|ToggleOn') { $chk.Add('WARN  No toggle guard found (no Toggle_* when / pzIsToggleEnabled). New logic should be behind the feature''s existing Toggle_<Feature> when rule (see Toggle_RevampedAutoAssign). Create a toggle only when starting a new feature.') }
     else { $chk.Add('OK    Toggle guard present (' + (([regex]::Matches($all, 'Toggle_[A-Za-z0-9]+') | ForEach-Object { $_.Value } | Select-Object -Unique) -join ', ') + ').') }
     $labels = @{}; foreach ($s in $steps) { if ($s.label) { $labels[$s.label] = $s } }
     $idxOf = @{}; for ($k = 0; $k -lt $steps.Count; $k++) { $idxOf[$steps[$k].num] = $k }
@@ -225,7 +225,7 @@ function Review-Model($doc, $out, $chk) {
     & $walk (Rows $root 'pyProperties') 0
     $out.Add('```')
     $txt = ($out -join "`n")
-    if ($txt -notmatch '(?i)Toggle_|pzIsToggleEnabled') { $chk.Add('WARN  No toggle guard (WHEN Toggle_*) in this data transform. Guard new logic with the feature's existing Toggle_<Feature> when rule. Create a toggle only when starting a new feature.') } else { $chk.Add('OK    Toggle guard present.') }
+    if ($txt -notmatch '(?i)Toggle_|pzIsToggleEnabled') { $chk.Add('WARN  No toggle guard (WHEN Toggle_*) in this data transform. Guard new logic with the feature''s existing Toggle_<Feature> when rule. Create a toggle only when starting a new feature.') } else { $chk.Add('OK    Toggle guard present.') }
     if ($cnt.dis) { $chk.Add("INFO  $($cnt.dis) disabled row(s) - confirm they are intentional (or remove).") }
     $lits = @($out | Where-Object { $_ -match '=\s+"[^"]{2,}"' -and $_ -notmatch '"(true|false)"' })
     if ($lits.Count) { $chk.Add("INFO  Hard-coded string values in $($lits.Count) SET row(s), e.g.: " + (One ($lits[0].Trim()) 140)) }
