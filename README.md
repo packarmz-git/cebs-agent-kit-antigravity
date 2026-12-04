@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.35)
+# CEBS Agent Kit - Antigravity edition (1.1.36)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -107,7 +107,7 @@ Copy `config.template.json` to `config.json` (the kit never creates it; Setup an
 |---|---|---|
 | Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `config.json` (`environments.<env>.db.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `config.json`; `.\tools\Db-Query.ps1 -Check` shows status |
 | Dynatrace (NPE tenant and `pcf-fedex-eai` / `pcf-eai: 3534799` segment are kit defaults; API is rejected) | `config.json` (`dynatrace.tenantUrl`) | Playwright UI flow (skill `dynatrace-test-check`): open the tenant, hand off sign-in, query Logs, summarize with a screenshot. A token is not required. |
-| V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | fill `config.json` `versionOne.token` (V1 > avatar > Applications) |
+| V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | fill `config.json` `versionOne.token` (V1 > avatar > Applications). The same token attaches the design plan, test cases and AI code review when each is written or revised (the V1 user needs permission to add and update attachments) |
 | Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). The agent hands off sign-in and waits until you say you are done, then looks up, comments or updates items in the UI. |
 | CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | fill `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.<env>`) |
 | Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with it on the non-LDAP `/prweb/` URL without asking; MFA / SSO device prompts stay yours. Use the LDAP `/prweb/PRWebLDAP1/` form only if needed; the agent then hands the window to you. |

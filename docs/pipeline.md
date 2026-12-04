@@ -18,6 +18,8 @@ repeats - no start command. A new chat can resume from the files on disk (`/resu
 
 Stages 2 and 3 run in parallel; plan starts when both are done. Test data comes after code review and deploy.
 
+Attach each story artifact to VersionOne when it is written or revised, not only at the end of the flow: `.\tools\V1.ps1 Attach-StoryDocs -Number <ID> -Kind design-plan` (when the design plan is written), `-Kind test-cases` (when the test case CSV is written), `-Kind code-review` (when the AI review file is written, including a revise round). The command replaces the existing same-name attachment when V1 allows it; otherwise it uploads a new file with a `-rev-N` suffix. Report the attachment names and confirm they are on the story. If the upload fails, report it and continue; this is not a pipeline gate.
+
 ## Proportional workflow
 | Request | Path | What runs |
 |---|---|---|

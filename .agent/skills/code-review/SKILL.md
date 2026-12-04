@@ -8,7 +8,7 @@ description: "Export all rules on the story branch and review them, in this conv
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Use when:** The story is in the review stage, or the user asks to review the change for a story. You run this review yourself in this conversation.
-**Tools:** `.\tools\Export-BranchRules.ps1`, `.\tools\Export-Rules.ps1`, `.\tools\Review-RuleExport.ps1`
+**Tools:** `.\tools\Export-BranchRules.ps1`, `.\tools\Export-Rules.ps1`, `.\tools\Review-RuleExport.ps1`, `.\tools\V1.ps1`
 **KB:** KB-06, KB-09, KB-10, KB-11, KB-12, KB-25, KB-29
 **Workflows:** `/export-and-review`, `/review-export`, `/export-branch-rules`
 
@@ -29,6 +29,7 @@ Entry: build done (`.\tools\Pipeline.ps1 Next`).
 - [ ] every rule on the story branch has been exported and reviewed; findings have a rule (or AC item) + fix
 - [ ] the change was checked against the story description and acceptance criteria; logic gaps, missing requirements and risks are in the findings
 - [ ] exact ruleset version: the story holds the feature RSV (e.g. `03-59`); read the exact version of the checked-in rules from the export (review facts) and record it: `.\tools\Pipeline.ps1 Set -Id <ID> -RulesetVersion <EBSFW:03-59-05> -ProductVersion <03.59.05> -Note "exact version from export <folder>"` (must sit under the feature RSV; product version = ruleset version; approval is refused without an exact `RuleSet:NN-NN-NN` - flow rule `exact-version`). The product file lists each target ruleset version with min=max; never the branch ruleset.
+- [ ] after writing `reviews/review-round-<n>.md` (approve or revise), attach or replace that AI code review on the VersionOne story: `.\tools\V1.ps1 Attach-StoryDocs -Number <ID> -Kind code-review`. Report the attachment names and confirm they are on the story. If the upload fails or a file is missing, report it and continue; do not block
 - [ ] no blocker/major left -> `.\tools\Pipeline.ps1 Review -Id <ID> -Result approved -Findings reviews/review-round-<n>.md`
 - [ ] otherwise -> `.\tools\Pipeline.ps1 Review -Id <ID> -Result revise -Findings reviews/review-round-<n>.md [-Tasks T2,T3] [-Dev <owner>]` (reopens the tasks; continue the fixes in this conversation; round 3 still failing -> BLOCKED: escalate to the user)
 

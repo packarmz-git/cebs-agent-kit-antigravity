@@ -1,6 +1,10 @@
-# CEBS Agent Kit - Antigravity package 1.1.35
+# CEBS Agent Kit - Antigravity package 1.1.36
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+## 1.1.36
+
+- Attach the design plan (`dev/design-plan.md`, or `dev/plan.md` if there is no design plan), the test case document (`test-cases/*.csv`) and the AI code review (`reviews/review-round-*.md`) to the VersionOne story when each is first written, and again whenever it is revised: `tools/V1.ps1 Attach-StoryDocs -Number <ID> -Kind design-plan|test-cases|code-review` (wired into `dev-build`, `qa-testing` and `code-review`, not only at the end of the flow). The command replaces the existing same-name attachment when V1 allows it; if replace fails, it uploads a new file with a `-rev-N` suffix. It reports the attachment names and confirms they are on the story. If a file is missing or the upload fails, it reports the failure and the agent continues (this is not a pipeline gate and does not need `-Confirm`). Other V1 writes (`Set-Status`, `Add-Note`) still need the user's OK. This does not replace the human `PPM/CodeReview` file required later for merge. Documented in orientation, story-flow, code-review, dev-build, qa-testing, versionone, team memory, SETUP, and the pipeline docs.
 
 ## 1.1.35
 

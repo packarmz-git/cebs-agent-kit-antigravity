@@ -134,7 +134,8 @@
         "dev-build",
         "dev-tasks",
         "rule-export",
-        "pega-portal-browser"
+        "pega-portal-browser",
+        "versionone"
       ],
       "workflows": [
         "split-dev-tasks",
@@ -146,7 +147,8 @@
         "Pipeline.ps1",
         "Export-Rules.ps1",
         "Open-PegaSession.ps1",
-        "Get-ConfigValue.ps1"
+        "Get-ConfigValue.ps1",
+        "V1.ps1"
       ],
       "kb": [
         "01",
@@ -186,11 +188,12 @@
       ]
     },
     {
-      "task": "Review of all story-branch rules against the story description, acceptance criteria, spec, toggle and Pega practices (same agent)",
+      "task": "Review of all story-branch rules against the story description, acceptance criteria, spec, toggle and Pega practices (same agent); when the review is written or revised, attach or replace the AI code review on the VersionOne story",
       "skills": [
         "code-review",
         "export-branch-rules",
-        "rule-export"
+        "rule-export",
+        "versionone"
       ],
       "workflows": [
         "review-export",
@@ -199,7 +202,8 @@
       "tools": [
         "Review-RuleExport.ps1",
         "Export-Rules.ps1",
-        "Export-BranchRules.ps1"
+        "Export-BranchRules.ps1",
+        "V1.ps1"
       ],
       "kb": [
         "06",
@@ -215,7 +219,8 @@
       "task": "Write test cases from acceptance criteria, or execute them with evidence",
       "skills": [
         "qa-testing",
-        "dynatrace-test-check"
+        "dynatrace-test-check",
+        "versionone"
       ],
       "workflows": [
         "generate-test-cases",
@@ -224,7 +229,8 @@
       "tools": [
         "Pipeline.ps1",
         "Memory.ps1",
-        "Dynatrace.ps1"
+        "Dynatrace.ps1",
+        "V1.ps1"
       ],
       "kb": [
         "03",

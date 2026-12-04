@@ -8,6 +8,9 @@
 #      (1.1.14; never the built-in browser tools) - the browser holds the V1 cookies - saves the XML to a file and passes it with -XmlFile.
 #   3. -UseDefaultCredentials (Windows SSO) as a last try (cloud-hosted V1 usually rejects it).
 # Writes to V1 (Set-V1Status, Add-V1Note) are OFF unless the user explicitly passes -Confirm:$true.
+# Attach-StoryDocs / Add-Attachment upload the design plan, test cases and AI code review when each
+# is written or revised, without -Confirm (standing kit step). Same-name attachments are replaced when
+# V1 allows it; otherwise a new file with a -rev-N suffix is uploaded. Other V1 writes still need the user's OK.
 
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }  # PS 5.1: allow TLS 1.2
 . (Join-Path $PSScriptRoot '_Common.ps1')
@@ -986,6 +989,271 @@ function Add-V1Note {
     return "Note added to $Number"
 }
 
+function Get-V1ContentType([string]$path) {
+    $ext = [System.IO.Path]::GetExtension($path).ToLowerInvariant()
+    switch ($ext) {
+        '.md' { return 'text/markdown' }
+        '.txt' { return 'text/plain' }
+        '.csv' { return 'text/csv' }
+        '.xml' { return 'application/xml' }
+        '.json' { return 'application/json' }
+        '.pdf' { return 'application/pdf' }
+        '.zip' { return 'application/zip' }
+        '.doc' { return 'application/msword' }
+        '.docx' { return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
+        '.xls' { return 'application/vnd.ms-excel' }
+        '.xlsx' { return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
+        default { return 'application/octet-stream' }
+    }
+}
+
+function Get-V1OidNumber([string]$oid, [string]$href) {
+    if ($oid -match '^[A-Za-z]+:(\d+)') { return $Matches[1] }
+    if ($href -match '(?i)/Attachment/(\d+)') { return $Matches[1] }
+    return ''
+}
+
+function Invoke-V1PostBytes([string]$url, [byte[]]$bytes, [string]$contentType) {
+    $h = @{ Accept = '*/*' }; $tok = (Get-V1Token); if ($tok) { $h.Authorization = 'Bearer ' + $tok }
+    try {
+        if ($tok) { return (Invoke-WebRequest -Uri $url -Method Post -UseBasicParsing -Headers $h -ContentType $contentType -Body $bytes) }
+        return (Invoke-WebRequest -Uri $url -Method Post -UseBasicParsing -Headers $h -ContentType $contentType -Body $bytes -UseDefaultCredentials)
+    } catch { throw ('V1 upload failed: ' + (Get-V1ErrText $_)) }
+}
+
+function Assert-V1AttachmentPath([string]$Number, [string]$Path) {
+    # Only files under the work-item folder may be uploaded (kit story docs, not an arbitrary path).
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "File not found: $Path" }
+    $itemDir = Find-ItemDir $Number
+    if (-not $itemDir) { throw "No work item folder for $Number. Set it up first (V1.ps1 To-WorkItem)." }
+    $root = [System.IO.Path]::GetFullPath($itemDir).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+    $full = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Path).ProviderPath)
+    if (-not $full.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refused: $Path is not under the work folder for $Number."
+    }
+    return $full
+}
+
+function ConvertTo-V1ObjectArray($items) {
+    # Always return a real object[] (including 0 or 1 item) so callers do not see a Generic.List.
+    if ($null -eq $items) { return ,[object[]]@() }
+    if ($items -is [System.Collections.ICollection] -and $items -isnot [object[]] -and $items -isnot [string]) {
+        [object[]]$arr = New-Object object[] $items.Count
+        $items.CopyTo($arr, 0)
+        return ,$arr
+    }
+    return ,([object[]]@($items))
+}
+
+function Get-V1FileStemInfo([string]$fileName) {
+    $ext = [System.IO.Path]::GetExtension($fileName)
+    $stem = [System.IO.Path]::GetFileNameWithoutExtension($fileName)
+    $rev = 1
+    if ($stem -match '^(?i)(.+)-rev-(\d+)$') { $stem = $Matches[1]; $rev = [int]$Matches[2] }
+    return [pscustomobject]@{ stem = $stem; ext = $ext; rev = $rev; fileName = $fileName }
+}
+
+function Find-V1AttachmentVersions($existing, [string]$fileName) {
+    $info = Get-V1FileStemInfo $fileName
+    $hits = New-Object System.Collections.Generic.List[object]
+    foreach ($a in @($existing)) {
+        if (-not $a.fileName) { continue }
+        $ai = Get-V1FileStemInfo $a.fileName
+        if ([string]::Equals($ai.stem, $info.stem, [System.StringComparison]::OrdinalIgnoreCase) -and [string]::Equals($ai.ext, $info.ext, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $hits.Add([pscustomobject]@{ attachment = $a; rev = $ai.rev; fileName = $a.fileName })
+        }
+    }
+    return (ConvertTo-V1ObjectArray $hits)
+}
+
+function Set-V1AttachmentContent([string]$oid, [string]$href, [byte[]]$bytes, [string]$contentType) {
+    $num = Get-V1OidNumber $oid $href
+    if (-not $num) { throw "Cannot read an attachment id from '$oid'." }
+    $s = Get-V1Settings
+    $urls = @(
+        ($s.base + 'attachment.img/' + $num),
+        ($s.base + 'attachment.v1/?AssetOID=Attachment:' + $num),
+        ($s.base + 'rest-1.v1/Data/Attachment/' + $num + '/Content')
+    )
+    $last = ''
+    foreach ($u in $urls) {
+        try { [void](Invoke-V1PostBytes $u $bytes $contentType); return } catch { $last = $_.Exception.Message }
+    }
+    throw "Content upload failed for ${oid}: $last"
+}
+
+function Get-V1ItemAttachments([string]$Number) {
+    $res = Invoke-V1Query -Asset 'Attachment' -Where ("Asset.Number='" + $Number + "'") -Sel @('Name', 'Filename', 'ContentType') -Core @('Name')
+    $list = New-Object System.Collections.Generic.List[object]
+    foreach ($a in @($res.assets)) {
+        $list.Add([pscustomobject]@{ fileName = (V1Val $a 'Filename'); name = (V1Val $a 'Name'); oid = [string]$a._id; href = [string]$a._href })
+    }
+    return (ConvertTo-V1ObjectArray $list)
+}
+
+function Add-V1Attachment {
+    <#
+    .SYNOPSIS Attach one file from the item folder to the VersionOne story or defect.
+              If an attachment with the same Filename (or stem-rev-N) already exists, its content is
+              replaced. If replace fails, a new attachment is created with a -rev-N suffix.
+              Standing kit permission for story docs: no -Confirm.
+    .EXAMPLE Add-V1Attachment -Number B-1234567 -Path work\Team\PI\Stories\B-1234567\dev\design-plan.md -Name 'Design plan'
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$Number,
+        [Parameter(Mandatory = $true)][string]$Path,
+        [string]$Name,
+        [string]$V1FileName
+    )
+    $full = Assert-V1AttachmentPath $Number $Path
+    $len = (Get-Item -LiteralPath $full).Length
+    if ($len -le 0) { throw "File is empty: $Path" }
+    $mb = 50
+    try { $cfg = Get-KitConfig; if ($cfg.Contains('v1MaxFileMB') -and $cfg.v1MaxFileMB -and [double]$cfg.v1MaxFileMB -gt 0) { $mb = [double]$cfg.v1MaxFileMB } } catch { }
+    if ($len -gt ($mb * 1MB)) { throw "File is larger than v1MaxFileMB ($mb): $Path" }
+    $fileName = [System.IO.Path]::GetFileName($full)
+    if ($V1FileName) { $fileName = [System.IO.Path]::GetFileName($V1FileName) }
+    if (-not $Name) { $Name = $fileName }
+    if (-not (Get-V1Token)) { Write-Warning 'No V1_TOKEN: trying Windows SSO for the upload.' }
+    $type = Get-V1AssetType $Number
+    $it = ConvertFrom-V1Assets (Invoke-V1 -Path (New-V1Query $type "Number='$Number'" @('Number')))
+    if ($it.Count -eq 0) { throw "No $Number" }
+    $ctype = Get-V1ContentType $full
+    $bytes = [System.IO.File]::ReadAllBytes($full)
+    $existing = @()
+    try { $existing = @(Get-V1ItemAttachments $Number) } catch { Write-Warning ("Could not list attachments on ${Number} before upload: " + $_.Exception.Message) }
+    $versions = @(Find-V1AttachmentVersions $existing $fileName)
+    $latest = $null; $maxRev = 0
+    foreach ($v in $versions) {
+        if ($v.rev -ge $maxRev) { $maxRev = $v.rev; $latest = $v }
+    }
+    if ($latest) {
+        try {
+            Set-V1AttachmentContent -oid $latest.attachment.oid -href $latest.attachment.href -bytes $bytes -contentType $ctype
+            Add-ItemJournal $Number 'businesslead' 'v1-write' "Replaced '$($latest.fileName)' ($Name, $($latest.attachment.oid)) on $Number in V1. [AI-assisted]"
+            return [pscustomobject]@{ number = $Number; name = $Name; fileName = $latest.fileName; oid = $latest.attachment.oid; path = $full; status = 'replaced' }
+        } catch {
+            $fileName = ('{0}-rev-{1}{2}' -f (Get-V1FileStemInfo $fileName).stem, ($maxRev + 1), (Get-V1FileStemInfo $fileName).ext)
+            $Name = $Name + ' (rev ' + ($maxRev + 1) + ')'
+            Write-Warning ("Could not replace '$($latest.fileName)' on ${Number}: $($_.Exception.Message) - uploading as $fileName.")
+        }
+    }
+    $e = { param($v) [System.Security.SecurityElement]::Escape($v) }
+    $body = '<Asset><Attribute name="Name" act="set">' + (& $e $Name) + '</Attribute><Attribute name="Filename" act="set">' + (& $e $fileName) + '</Attribute><Attribute name="ContentType" act="set">' + (& $e $ctype) + '</Attribute><Relation name="Asset" act="set"><Asset idref="' + (& $e $it[0]._id) + '" /></Relation></Asset>'
+    $created = ConvertFrom-V1Assets (Invoke-V1Post 'rest-1.v1/Data/Attachment' $body)
+    if ($created.Count -eq 0) { throw 'V1 did not return an Attachment asset.' }
+    $oid = [string]$created[0]._id
+    $href = [string]$created[0]._href
+    $num = Get-V1OidNumber $oid $href
+    if (-not $num) { throw "V1 created an Attachment but the id could not be read (id='$oid')." }
+    if (-not $oid) { $oid = 'Attachment:' + $num }
+    try {
+        Set-V1AttachmentContent -oid $oid -href $href -bytes $bytes -contentType $ctype
+    } catch {
+        throw "Attachment $oid was created on $Number but the file content was not uploaded: $($_.Exception.Message)"
+    }
+    Add-ItemJournal $Number 'businesslead' 'v1-write' "Attached '$fileName' ($Name, $oid) to $Number in V1. [AI-assisted]"
+    return [pscustomobject]@{ number = $Number; name = $Name; fileName = $fileName; oid = $oid; path = $full; status = 'attached' }
+}
+
+function Get-V1StoryDocFiles {
+    # The three story artifacts in the item folder (missing entries have an empty path + a note).
+    # -Kind design-plan|test-cases|code-review limits the list to that artifact.
+    param([Parameter(Mandatory = $true)][string]$Number, [string]$Kind)
+    $dir = Find-ItemDir $Number
+    $out = New-Object System.Collections.Generic.List[object]
+    $row = { param($kind, $path, $name, $note, $v1FileName) [pscustomobject]@{ kind = $kind; path = $path; name = $name; note = $note; v1FileName = $v1FileName } }
+    if (-not $dir) {
+        $out.Add((& $row 'design-plan' '' 'Design plan' 'no work item folder' 'design-plan.md'))
+        $out.Add((& $row 'test-cases' '' 'Test case document' 'no work item folder' ''))
+        $out.Add((& $row 'code-review' '' 'AI code review' 'no work item folder' 'AI-code-review.md'))
+    } else {
+        $dp = Join-Path (Join-Path $dir 'dev') 'design-plan.md'
+        $pl = Join-Path (Join-Path $dir 'dev') 'plan.md'
+        if (Test-Path -LiteralPath $dp -PathType Leaf) { $out.Add((& $row 'design-plan' $dp 'Design plan' '' 'design-plan.md')) }
+        elseif (Test-Path -LiteralPath $pl -PathType Leaf) { $out.Add((& $row 'design-plan' $pl 'Design plan' 'used dev\plan.md (no design-plan.md)' 'design-plan.md')) }
+        else { $out.Add((& $row 'design-plan' '' 'Design plan' 'no dev\design-plan.md or dev\plan.md' 'design-plan.md')) }
+        $csvs = @()
+        $tc = Join-Path $dir 'test-cases'
+        if (Test-Path -LiteralPath $tc) {
+            $csvs = @(Get-ChildItem -LiteralPath $tc -Filter '*.csv' -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 })
+        }
+        if ($csvs.Count) {
+            foreach ($c in $csvs) { $out.Add((& $row 'test-cases' $c.FullName ('Test case document (' + $c.Name + ')') '' $c.Name)) }
+        } else { $out.Add((& $row 'test-cases' '' 'Test case document' 'no test-cases\*.csv' '')) }
+        $revs = @()
+        $rv = Join-Path $dir 'reviews'
+        if (Test-Path -LiteralPath $rv) {
+            $revs = @(Get-ChildItem -LiteralPath $rv -Filter 'review-round-*.md' -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 })
+        }
+        $pick = $null; $best = -1
+        foreach ($r in $revs) {
+            $m = [regex]::Match($r.Name, 'review-round-(\d+)')
+            $n = 0; if ($m.Success) { $n = [int]$m.Groups[1].Value }
+            if ($n -gt $best) { $best = $n; $pick = $r }
+        }
+        if (-not $pick -and $revs.Count) { $pick = @($revs | Sort-Object LastWriteTime | Select-Object -Last 1)[0] }
+        if ($pick) { $out.Add((& $row 'code-review' $pick.FullName 'AI code review' '' 'AI-code-review.md')) }
+        else { $out.Add((& $row 'code-review' '' 'AI code review' 'no reviews\review-round-*.md' 'AI-code-review.md')) }
+    }
+    if ($Kind) {
+        $want = $Kind.Trim().ToLowerInvariant()
+        $filtered = New-Object System.Collections.Generic.List[object]
+        foreach ($x in $out) { if ($x.kind -eq $want) { $filtered.Add($x) } }
+        if ($filtered.Count -eq 0) { throw "Unknown story-doc kind '$Kind'. Use design-plan, test-cases or code-review." }
+        $out = $filtered
+    }
+    return (ConvertTo-V1ObjectArray $out)
+}
+
+function Add-V1StoryDocs {
+    <#
+    .SYNOPSIS Attach the design plan, test case document and/or AI code review from the item folder
+              to the VersionOne story. Call it when that artifact is first written, and again whenever
+              it is revised (-Kind limits to one artifact). Replaces the same-name attachment when V1
+              allows it; otherwise uploads a new file with a -rev-N suffix. Never blocks: missing or
+              failed files are reported. No -Confirm (standing kit step).
+    .EXAMPLE Add-V1StoryDocs -Number B-1234567 -Kind design-plan
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$Number,
+        [string]$Kind
+    )
+    $lines = New-Object System.Collections.Generic.List[string]
+    $label = $Number; if ($Kind) { $label = "$Number ($Kind)" }
+    $lines.Add("[V1] Attach-StoryDocs for $label")
+    $ok = 0; $miss = 0; $fail = 0; $replaced = 0
+    foreach ($f in @(Get-V1StoryDocFiles -Number $Number -Kind $Kind)) {
+        if (-not $f.path) {
+            $lines.Add("  $($f.kind): MISSING $($f.name) - $($f.note)"); $miss++; continue
+        }
+        $fn = [System.IO.Path]::GetFileName($f.path)
+        try {
+            $r = Add-V1Attachment -Number $Number -Path $f.path -Name $f.name -V1FileName $f.v1FileName
+            $note = ''; if ($f.note) { $note = ' (' + $f.note + ')' }
+            $verb = 'ATTACHED'; if ($r.status -eq 'replaced') { $verb = 'REPLACED'; $replaced++ }
+            $lines.Add("  $($f.kind): $verb $($r.fileName) ($($r.oid)) as '$($r.name)' on $Number$note")
+            $ok++
+        } catch {
+            $lines.Add("  $($f.kind): FAILED $fn - " + $_.Exception.Message); $fail++
+        }
+    }
+    try {
+        $now = @(Get-V1ItemAttachments $Number)
+        $names = @($now | ForEach-Object { if ($_.fileName) { $_.fileName } else { $_.name } } | Where-Object { $_ } | Select-Object -Unique)
+        if ($names.Count) { $lines.Add("[V1] Attachments now on ${Number}: " + ($names -join ', ')) }
+        else { $lines.Add("[V1] No attachments listed on $Number after this run.") }
+    } catch { $lines.Add("[V1] Could not list attachments on ${Number}: " + $_.Exception.Message.Split([char]10)[0]) }
+    if ($fail -eq 0 -and $miss -eq 0) {
+        $bits = @("$ok file(s)")
+        if ($replaced) { $bits += "$replaced replaced" }
+        $lines.Add("[V1] Required artifacts are on the story (" + ($bits -join ', ') + ').')
+    } else { $lines.Add("[V1] $ok attached or replaced, $miss missing, $fail failed. Continue the story; do not block. Report this to the user; they can attach the missing files in V1 if needed.") }
+    return ($lines -join [Environment]::NewLine)
+}
+
 # ---------------------------------------------------------------- 1.1.1 team scope (per person: local\user.json, git-ignored)
 function Get-V1UserSettingsPath { return (Join-Kit 'local\user.json') }
 
@@ -1169,4 +1437,4 @@ function Get-V1OpenWork {
     return [pscustomobject]@{ team = $t.name; sprint = $sprint; items = $rows; total = $total }
 }
 
-Export-ModuleMember -Function Get-TeamDisplayProposal, Get-UserTeam, Set-V1UserTeamDisplayName, Set-V1TeamFromItem, Save-V1ItemFiles, Invoke-V1Download, Get-V1FileRefs, Repair-V1Config, Get-V1ItemUrl, Invoke-V1Query, Write-V1FeatureContext, Set-V1UserTeamCode, Get-V1FeatureChildren, Get-V1UserSettings, Set-V1UserTeam, Find-V1Team, Resolve-V1Team, Get-V1CurrentIteration, Get-V1OpenWork, Test-V1Auth, Get-V1Item, Get-V1Sprint, Find-V1Items, Get-V1Meta, Export-V1ToWorkItem, Set-V1Status, Add-V1Note, Get-V1RestUrl, Invoke-V1, ConvertFrom-V1Assets
+Export-ModuleMember -Function Get-TeamDisplayProposal, Get-UserTeam, Set-V1UserTeamDisplayName, Set-V1TeamFromItem, Save-V1ItemFiles, Invoke-V1Download, Get-V1FileRefs, Repair-V1Config, Get-V1ItemUrl, Invoke-V1Query, Write-V1FeatureContext, Set-V1UserTeamCode, Get-V1FeatureChildren, Get-V1UserSettings, Set-V1UserTeam, Find-V1Team, Resolve-V1Team, Get-V1CurrentIteration, Get-V1OpenWork, Test-V1Auth, Get-V1Item, Get-V1Sprint, Find-V1Items, Get-V1Meta, Export-V1ToWorkItem, Set-V1Status, Add-V1Note, Add-V1Attachment, Add-V1StoryDocs, Get-V1StoryDocFiles, Get-V1FileStemInfo, Find-V1AttachmentVersions, Get-V1RestUrl, Invoke-V1, ConvertFrom-V1Assets

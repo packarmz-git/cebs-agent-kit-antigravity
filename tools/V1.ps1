@@ -17,6 +17,13 @@
   .\tools\V1.ps1 Sync-Sprint [-Timebox "..."]      (LIST only - same as Get-OpenWork; never creates folders)
   .\tools\V1.ps1 Url -Number B-1234567             (print the REST URL Get-Item calls; E- = Epic)
   .\tools\V1.ps1 Repair-Config                     (Setup-Workspace.ps1 runs it: fixes v1AcFields.Epic)
+  .\tools\V1.ps1 Attach-StoryDocs -Number B-1234567 -Kind design-plan
+  .\tools\V1.ps1 Attach-StoryDocs -Number B-1234567 -Kind test-cases
+  .\tools\V1.ps1 Attach-StoryDocs -Number B-1234567 -Kind code-review
+        (when that artifact is written or revised: attach or replace it on the story; report the names;
+         if a file is missing or upload fails, continue and report - no -Confirm)
+  .\tools\V1.ps1 Add-Attachment -Number B-1234567 -Path work\...\dev\design-plan.md [-Name "Design plan"]
+        (one file under the item folder; replaces the same Filename if it is already on the story)
   Team scope (per person, local\user.json - never committed):
   .\tools\V1.ps1 Get-UserSettings
   .\tools\V1.ps1 List-Teams [-Name pion]          (numbered list of active teams; Find-Team = same)
@@ -26,8 +33,8 @@
         (LIST only: numbered table #, ID, type, title, PI, status - first 25 + total count; the user replies with numbers/IDs -> To-WorkItem for those)
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('Test-Auth', 'Get-Item', 'Get-Sprint', 'Find', 'Get-Meta', 'To-WorkItem', 'Sync-Sprint', 'Url', 'Set-Status', 'Add-Note', 'Get-UserSettings', 'List-Teams', 'Find-Team', 'Set-Team', 'Get-CurrentIteration', 'Get-OpenWork', 'Repair-Config')][string]$Command = 'Test-Auth',
-    [string]$Number, [string]$Team, [string]$Name, [string]$Oid, [string]$Scope, [ValidateSet('', 'Story', 'Defect', 'Feature')][string]$Type = '', [switch]$AllOpen, [string]$Timebox, [string]$Query, [string]$Asset = 'Story', [string]$Find = 'Accept',
+    [Parameter(Position = 0)][ValidateSet('Test-Auth', 'Get-Item', 'Get-Sprint', 'Find', 'Get-Meta', 'To-WorkItem', 'Sync-Sprint', 'Url', 'Set-Status', 'Add-Note', 'Add-Attachment', 'Attach-StoryDocs', 'Get-UserSettings', 'List-Teams', 'Find-Team', 'Set-Team', 'Get-CurrentIteration', 'Get-OpenWork', 'Repair-Config')][string]$Command = 'Test-Auth',
+    [string]$Number, [string]$Team, [string]$Name, [string]$Oid, [string]$Scope, [ValidateSet('', 'Story', 'Defect', 'Feature')][string]$Type = '', [switch]$AllOpen, [string]$Timebox, [string]$Query, [string]$Asset = 'Story', [string]$Find = 'Accept', [string]$Path, [ValidateSet('', 'design-plan', 'test-cases', 'code-review')][string]$Kind = '',
     [string]$XmlFile, [string]$ChildXmlFile, [string]$FeatureXmlFile, [switch]$NoFeature, [switch]$NoChildren, [int]$Pick = 0, [string]$Filter, [string]$Status, [string]$Title, [string]$Text, [switch]$Json, [switch]$NoSetCurrent, [switch]$Confirm, [int]$Max = 25, [string]$Code, [string]$DisplayName
 )
 $ErrorActionPreference = 'Stop'
@@ -126,6 +133,16 @@ try {
         }
         'Set-Status' { Write-Output (Set-V1Status -Number $Number -Status $Status -Confirm:$Confirm) }
         'Add-Note' { Write-Output (Add-V1Note -Number $Number -Title $(if ($Title) { $Title } else { 'CEBS Agent Kit note' }) -Text $Text -Confirm:$Confirm) }
+        'Add-Attachment' {
+            if (-not $Number) { throw 'Add-Attachment needs -Number <ID>.' }
+            if (-not $Path) { throw 'Add-Attachment needs -Path <file> (a file under the item folder).' }
+            $r = Add-V1Attachment -Number $Number -Path $Path -Name $Name
+            Write-Output ("ATTACHED $($r.fileName) ($($r.oid)) as '$($r.name)' on $($r.number)")
+        }
+        'Attach-StoryDocs' {
+            if (-not $Number) { throw 'Attach-StoryDocs needs -Number <ID>.' }
+            Write-Output (Add-V1StoryDocs -Number $Number -Kind $Kind)
+        }
     }
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

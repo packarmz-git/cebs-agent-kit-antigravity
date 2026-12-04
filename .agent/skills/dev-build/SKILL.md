@@ -23,13 +23,13 @@ Act: pick the fastest useful next step for the claimed task (often open the env 
 
 ## Stage `plan` (Dev Lead)
 Entry: testcases AND spec done (`.\tools\Pipeline.ps1 Next`). Start from `architecture/pega-notes.md`, `architecture/rules-inventory.md` and the Architect's exports (rules, references, findings).
-0. **Research, then design** (with the Architect's notes): in dev/test export the rules, create a test case and trace it where the behaviour is unclear; add what you find to `architecture/pega-notes.md` and the inventory. Write `<item>/dev/design-plan.md` from `templates\design-plan.template.md`: approach, rules (from the inventory), toggle, and a `## Gap checklist` - every gap `- [x]` closed with its answer, or an open `- [ ]` for the user. The plan gate needs every gap closed (flow rule `design-gaps`). The Business Lead waits for it.
+0. **Research, then design** (with the Architect's notes): in dev/test export the rules, create a test case and trace it where the behaviour is unclear; add what you find to `architecture/pega-notes.md` and the inventory. Write `<item>/dev/design-plan.md` from `templates\design-plan.template.md`: approach, rules (from the inventory), toggle, and a `## Gap checklist` - every gap `- [x]` closed with its answer, or an open `- [ ]` for the user. The plan gate needs every gap closed (flow rule `design-gaps`). The Business Lead waits for it. As soon as the design plan is written, and again whenever it is revised, attach or replace it on the VersionOne story: `.\tools\V1.ps1 Attach-StoryDocs -Number <ID> -Kind design-plan`. Report the attachment names and confirm they are on the story. If the upload fails, report it and continue; do not block.
 1. `<item>/dev/plan.md` from `templates\plan.template.md` - planning is **complete** here: `## Scope`, `## Rules`, `## Changes per rule` (the exact, smallest change for every rule in rule-list.txt), `## Task split` (every task ID), `## Acceptance checks`; no TODO/TBD/<placeholder> (recommended; `devReadyGate` off by default in 1.1.18). Also toggle, order/dependencies, test-case mapping, risks.
 2. Split into **roughly equal, independent tasks; no rule in two tasks** (use the **dev-tasks** skill):
  `.\tools\Memory.ps1 Add-Task -Story <ID> -Title "..." -Rule "A;B" -Estimate 2 [-Depends T1]` for each, then `.\tools\Memory.ps1 Assign-Tasks -Story <ID>` (balanced by estimate between you and Pega Dev).
 3. Write `dev/rule-list.txt` (all rules of the story).
 ### Done when (plan)
-- [ ] design-plan.md written, gap checklist closed
+- [ ] design-plan.md written, gap checklist closed; attached to the VersionOne story (`Attach-StoryDocs -Kind design-plan`) or the failure reported
 - [ ] plan.md complete (all 5 sections, gate `dev-ready`); tasks.md: every task has rules, owner and estimate; loads within ~1h of each other
 - [ ] `.\tools\Pipeline.ps1 Check -Id <ID> -Stage plan` -> GATE PASS; then `.\tools\Pipeline.ps1 Start -Id <ID> -Stage build -Agent <key>`
 

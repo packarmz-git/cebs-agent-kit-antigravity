@@ -8,7 +8,7 @@ description: "write test cases from AC (CSV), execute them after review, results
 This skill is self-contained. In a new conversation, read this file, then the tools and KB docs listed here. Also read `docs/CONTEXT-MAP.md`, `memory/TEAM-MEMORY.md`, and apply `GEMINI.md` if it exists.
 
 **Use when:** Write test cases from acceptance criteria, or execute them with evidence.
-**Tools:** `.\tools\Dynatrace.ps1`, `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`
+**Tools:** `.\tools\Dynatrace.ps1`, `.\tools\Memory.ps1`, `.\tools\Pipeline.ps1`, `.\tools\V1.ps1`
 **KB:** KB-03, KB-13, KB-14, KB-15, KB-16, KB-23, KB-24
 **Workflows:** `/execute-tests`, `/generate-test-cases`
 
@@ -19,9 +19,9 @@ Owner: QA Lead. Any role asked to write or run a test may use it.
 
 ## Stage `testcases` (runs in parallel with the Architect)
 Entry: intake done. Use templates/TestCases_Template.csv and templates/AC-to-TestCases.prompt.txt.
-Write `<item>/test-cases/<ID>_testcases.csv`: columns TC_ID, AC_ID, Title, Preconditions, Steps, Expected, Data, Priority, Result (Result = "not run"). Positive, negative and toggle-OFF regression cases. Note in the Data column what each case needs; the Test Data agent writes the test data spec after code review and deploy (stage testdata).
+Write `<item>/test-cases/<ID>_testcases.csv`: columns TC_ID, AC_ID, Title, Preconditions, Steps, Expected, Data, Priority, Result (Result = "not run"). Positive, negative and toggle-OFF regression cases. Note in the Data column what each case needs; the Test Data agent writes the test data spec after code review and deploy (stage testdata). As soon as the test case document is written, and again whenever it is revised, attach or replace it on the VersionOne story: `.\tools\V1.ps1 Attach-StoryDocs -Number <ID> -Kind test-cases`. Report the attachment names and confirm they are on the story. If the upload fails, report it and continue; do not block.
 ### Done when (testcases)
-- [ ] every AC id (AC1..n) appears in at least one test case; each case has steps + expected result
+- [ ] every AC id (AC1..n) appears in at least one test case; each case has steps + expected result; the CSV is attached to the VersionOne story (`Attach-StoryDocs -Kind test-cases`) or the failure is reported
 - [ ] a toggle-OFF case proves the old behaviour still works
 - [ ] `.\tools\Pipeline.ps1 Check -Id <ID> -Stage testcases` -> GATE PASS
 

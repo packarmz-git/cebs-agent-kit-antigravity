@@ -54,6 +54,16 @@ When Pega asks for a password to lock or unlock a ruleset version or a branch, e
 
 Order: intake -> test cases + spec (can proceed once both exist) -> plan -> build -> review -> test data -> sign-off (if enabled) -> QA execution.
 
+## VersionOne story docs (when written or revised)
+
+Do not wait until the end of the flow. Attach each artifact to the VersionOne story when it is first written, and again whenever it is revised. Report the attachment names and confirm they are on the story. If the upload fails or a file is missing, report it and continue; do not block.
+
+- Test cases (skill `qa-testing`, when the CSV is written or revised): `.\tools\V1.ps1 Attach-StoryDocs -Number <ID> -Kind test-cases`
+- Design plan (skill `dev-build`, when `dev/design-plan.md` is written or revised): `.\tools\V1.ps1 Attach-StoryDocs -Number <ID> -Kind design-plan`
+- AI code review (skill `code-review`, when `reviews/review-round-<n>.md` is written or revised, including a revise round): `.\tools\V1.ps1 Attach-StoryDocs -Number <ID> -Kind code-review`
+
+The command replaces the existing same-name attachment when V1 allows it; otherwise it uploads a new file with a `-rev-N` suffix.
+
 Loop:
 
 1. `.\tools\Pipeline.ps1 Next -Id <ID>`
