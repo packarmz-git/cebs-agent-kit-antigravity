@@ -70,6 +70,14 @@ function Show-KitActions {
             Write-Msg ("WARNING: daily automation status skipped: " + $_.Exception.Message)
         }
     }
+    $scope = Join-Path $PSScriptRoot 'Show-TeamScope.ps1'
+    if (Test-Path -LiteralPath $scope) {
+        try {
+            & $scope 2>&1 | ForEach-Object { Write-Msg ("$_") }
+        } catch {
+            Write-Msg ("WARNING: Show-TeamScope.ps1 skipped: " + $_.Exception.Message)
+        }
+    }
 }
 
 function Save-Stamp([string]$sha) {

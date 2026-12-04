@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.38)
+# CEBS Agent Kit - Antigravity edition (1.1.39)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -213,7 +213,7 @@ primers, and has the agent re-read the rules, team memory and changed skills so 
 
 Agents will suggest an update when `Update-Kit.ps1 -Check` says the last successful pull was more than a day ago, or the clone is behind.
 
-Kit owners cutting a release: bump the version, add a `CHANGES.md` entry, and include an **Actions for agents** section when the pull needs follow-up work (template and examples: `docs/RELEASE.md`).
+Kit owners cutting a release: bump the version, add a `CHANGES.md` entry, and include an **Actions for agents** section when the pull needs follow-up work (template and examples: `docs/RELEASE.md`). Team leads can also push `team/<CODE>/SCOPE.md` (Pega Pioneers: `team/PP/SCOPE.md`) before the daily call; the repo is public, so that file holds only IDs, short neutral titles, priority, owner and links (see `team/README.md` and `docs/RELEASE.md`).
 
 ## 10. Settings and troubleshooting
 

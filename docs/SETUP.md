@@ -77,6 +77,7 @@ Then open `config.json` (your own copy of `config.template.json`) and fill in th
 - Pega login: `pegaLogin.username` and `pegaLogin.password`. Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each.
 - Ruleset / branch lock or unlock: when Pega asks for a password to lock or unlock a ruleset version or a branch, it is the default Pega password `install` (the same default used for the `_Bot` operator). The agent enters it without asking.
 - Pega application alias: `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL). Exports need it. The template placeholder is `<PEGA_APP_ALIAS>`.
+- Team code: `team` (non-secret; default `PP` for Pega Pioneers). The agent reads only `team/<this code>/SCOPE.md` and ignores other teams. Change it in `config.json` if your team is not PP. If it is missing, the agent will ask you to set it.
 - VersionOne personal access token: `versionOne.token` (create it in V1 > avatar > Applications). The same token is used to attach the design plan, test case document and AI code review to the story when each is written or revised. The V1 user behind the token needs permission to add and update attachments.
 - Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Connect strings and user names come from `config/environments.json`. For a personal URL or host test, use `localOverrides` in `config.json` (not a top-level URL key; those are ignored). The agent signs in with `pegaLogin` on the non-LDAP `/prweb/` form from the shared file (it rewrites `/PRWebLDAP1/` when opening). Use LDAP only if needed; the agent then hands the window to you to log in.
 - Optional: CEBS API client fields if you use those tools. Dynatrace and Octane are UI-only in the kit Playwright browser (no API token required): the agent opens the site, stops on the sign-in page, and waits for you to log in and say you are done.
@@ -189,7 +190,15 @@ If `/automation` is available, the agent can create the automation with you, the
 
 Only if you are not using Antigravity App automations: `.\Setup-Workspace.ps1 -RegisterDailyUpdate` registers a per-user task `CEBS-Agent-Kit-Update` at 07:00 that runs `tools\Update-Kit.ps1`. That path cannot run agent Actions catch-up or send you a summary.
 
-## 10. Troubleshooting
+## 10. Team scope of work
+
+This repository is public. Team scope files live at `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). They may contain only defect or story IDs, short neutral titles, priority, owner, and links (for example SharePoint). Never put customer data, account numbers, or internal investigation detail in those files. Keep richer detail in SharePoint; the agent asks you to open a link only when that detail is needed.
+
+Set `config.json` `team` to your team code if it is not PP (the kit default). At the start of each chat and after `/update-kit`, the agent runs `.	ools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
+
+A kit owner or team lead updates `team/<CODE>/SCOPE.md` and pushes it before the daily call. See `team/README.md`.
+
+## 11. Troubleshooting
 
 - **`Repository not found` on clone.** The repo is public. Cancel any GitHub login from a cached work account, then run `cmdkey /delete:LegacyGeneric:target=git:https://github.com` and clone again (step 2).
 - **`git` or `node` is not recognized.** Finish the installs in step 1 and open a **new** PowerShell window so PATH is updated. Check with `git --version` and `node -v`.

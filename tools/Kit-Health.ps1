@@ -152,6 +152,25 @@ function Show-Config {
         Add-Missing 'Pega app alias is not set - fill config.json pegaApp with your Pega application alias (the part after /prweb/app/ in your Dev Studio URL). Exports need it.'
     }
 
+    try {
+        $team = ''
+        $cfg = Get-KitConfig
+        if ($cfg.Contains('team')) { $team = ([string]$cfg['team']).Trim() }
+        if (-not $team -or (Test-CredPlaceholder $team)) {
+            Add-Missing 'Team code is not set - set config.json team to your team code (PP for Pega Pioneers). This is not a secret.'
+        } elseif ($team -notmatch '^[A-Za-z0-9]{1,16}$') {
+            Add-Missing 'Team code is not a valid folder code - set config.json team to letters and digits only (for example PP).'
+        } else {
+            Add-Ok ("Team code is $team - read only team\$team\SCOPE.md and ignore every other folder under team\")
+            $sf = Join-Kit ("team\$team\SCOPE.md")
+            if (-not (Test-Path -LiteralPath $sf)) {
+                Write-Output ("NOTE: team\$team\SCOPE.md is missing - add it from templates\team-scope.template.md; do not read another team's folder")
+            }
+        }
+    } catch {
+        Add-Missing 'Team code is not set - set config.json team to your team code (PP for Pega Pioneers). This is not a secret.'
+    }
+
     $pegaOk = $false
     try {
         $pg = Get-PegaCreds ''
@@ -257,6 +276,11 @@ function Show-Config {
         else { Write-Output "NOTE: kit actions not yet recorded (kit $kv) - run .\tools\Apply-KitActions.ps1, carry out any Actions for agents, then -MarkApplied" }
     }
     Show-DailyKitUpdateAutomationStatus
+    $scope = Join-Path $PSScriptRoot 'Show-TeamScope.ps1'
+    if (Test-Path -LiteralPath $scope) {
+        try { & $scope 2>&1 | ForEach-Object { Write-Output ("$_") } }
+        catch { Write-Output ("WARNING: Show-TeamScope.ps1 skipped: " + $_.Exception.Message) }
+    }
 }
 
 if (-not $Config) { Show-Health }

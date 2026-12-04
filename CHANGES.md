@@ -1,8 +1,16 @@
-# CEBS Agent Kit - Antigravity package 1.1.38
+# CEBS Agent Kit - Antigravity package 1.1.39
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.39
+
+- Team-level scope of work lives in the repo at `team/<CODE>/SCOPE.md` (Pega Pioneers: `team/PP/SCOPE.md`, from `templates/team-scope.template.md`: date updated, announcements, regression defects, focus items, notes). Kit config `team` is a non-secret team folder code (default `PP`). The agent reads only `team/<that code>/SCOPE.md` at the start of each chat and after each pull, summarizes new or changed items, and ignores every other team's folder. This repository is public: those files may hold only IDs, short neutral titles, priority, owner, and links; never customer data or internal detail. Richer detail stays in SharePoint; the agent asks the dev to open a link only when needed.
+
+### Actions for agents
+
+1. If kit config `team` is missing or a placeholder, ask the dev to set `config.json` `team` to their team code (PP for Pega Pioneers). This is not a secret. Then run `.	ools\Show-TeamScope.ps1`, read ONLY `team/<that code>/SCOPE.md`, summarize current or changed items for the dev (announcements, regression defects, focus items, notes), and run `.	ools\Show-TeamScope.ps1 -MarkRead`. Ignore every other folder under `team/`. Do not put customer data or internal detail in the file or in chat. If a row has a SharePoint link and richer detail is needed, ask the dev to open it.
 
 ## 1.1.38
 

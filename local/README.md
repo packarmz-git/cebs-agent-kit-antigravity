@@ -5,6 +5,7 @@ Everything here is yours: the kit never overwrites it, and it is not meant to be
 | Put here | Picked up by |
 |---|---|
 | `local/applied-version` | `Apply-KitActions.ps1` - the last kit version whose Actions for agents were carried out (written by `-MarkApplied`) |
+| `local/last-team-scope` | `Show-TeamScope.ps1 -MarkRead` - hash of the last `team/<code>/SCOPE.md` the agent summarized |
 | `local/daily-kit-update.automation.md` | `Setup-Workspace.ps1` - copy of the daily update automation prompt and schedule (from `templates/daily-kit-update.automation.md`) |
 | `local/config.json` | the kit tools (loaded after config.example.json and config.json) |
 | `local/instructions/*.instructions.md` | generated primers (`app-primer`, `pega-primer`) from `.\tools\Build-AppPrimer.ps1`; agents read them first (`/app-check`) |

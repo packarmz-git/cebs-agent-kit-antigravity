@@ -213,6 +213,7 @@ function Get-KitConfig {
     $cfg = [ordered]@{
         pegaHost       = ''
         pegaApp        = ''
+        team           = 'PP'
         downloadsDir   = ''
         memoryRoot     = 'memory'
         workRoot       = 'work'

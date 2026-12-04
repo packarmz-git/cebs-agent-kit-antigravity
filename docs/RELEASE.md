@@ -58,3 +58,9 @@ Other typical steps:
 - Ask the dev to fill a named `config.json` field if a credential changed; the agent never types or echoes the value.
 
 Do not list ordinary "recontextualize / re-read the orientation rule" work. `/update-kit` already has the agent do that when it prints `AGENT: RECONTEXTUALIZE`.
+
+## Team scope of work
+
+This repository is public. Team-level scope lives in `team/<CODE>/SCOPE.md` (start a new team from `templates/team-scope.template.md`). Put only IDs, short neutral titles, priority, owner, and links in that file. Never put customer data, account numbers, or internal investigation detail in the repo. Keep richer detail in SharePoint; the agent asks the dev to open a link only when needed.
+
+A kit owner or team lead updates the team's SCOPE.md and pushes it before the daily call. Agents read only `team/<the clone's config team code>/SCOPE.md` and ignore every other folder under `team/`.
