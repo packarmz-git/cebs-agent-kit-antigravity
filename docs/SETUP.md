@@ -196,7 +196,7 @@ This repository is public. Team instructions live in `team/<CODE>/SCOPE.md` (Peg
 
 Set `config.json` `team` to your team code if it is not PP (the kit default). At the start of each chat and after `/update-kit`, the agent runs `.\tools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
 
-A kit owner or team lead updates `team/<CODE>/SCOPE.md` and pushes it before the daily call. See `team/README.md`.
+A kit owner, a team lead, or a developer (through the agent) can update `team/<CODE>/SCOPE.md`. When a dev asks to add, change, or remove a team instruction or defect item, the agent shows the exact entry, gets the dev's OK, then runs `.\tools\Update-TeamScope.ps1` (workflow `/update-team-scope`). That script edits only this clone's team SCOPE.md, runs a public-repo safety check, commits that path only, and pushes to main with the dev's git credentials so other clones get the change on the next pull or daily update. If the push to main is rejected (no write access or branch protection), it pushes `scope/<CODE>-<date>` and prints a GitHub compare URL for a PR; the agent tells the dev. Developers need write access to push directly to main. See `team/README.md`.
 
 ### Enterprise Case Documents sync
 

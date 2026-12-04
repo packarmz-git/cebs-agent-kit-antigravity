@@ -25,6 +25,12 @@ None.
 
 None.
 
+## Instructions
+
+Short standing instructions for this team (neutral and public-safe). If there are none, keep the `None.` line.
+
+None.
+
 ## Notes
 
 None.

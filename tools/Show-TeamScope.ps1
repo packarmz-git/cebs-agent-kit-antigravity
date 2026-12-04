@@ -120,7 +120,7 @@ if ($prev -and ([string]$prev.Team -eq $code) -and ([string]$prev.Hash -eq $hash
 
 if ($changed) {
     Write-Msg 'AGENT: SCOPE-CHANGED'
-    Write-Msg 'Read ONLY this team scope file (and no other folder under team\). Summarize new or changed items for the dev (announcements, regression defects, focus items, notes). This repo is public: do not add customer data or internal detail to the file or to chat. This file is the source of team instructions; SharePoint links are optional references only. Work from it even if SharePoint sync is not set up. Then run: .\tools\Show-TeamScope.ps1 -MarkRead'
+    Write-Msg 'Read ONLY this team scope file (and no other folder under team\). Summarize new or changed items for the dev (announcements, regression defects, focus items, instructions, notes). This repo is public: do not add customer data or internal detail to the file or to chat. This file is the source of team instructions; SharePoint links are optional references only. Work from it even if SharePoint sync is not set up. Then run: .\tools\Show-TeamScope.ps1 -MarkRead'
 } else {
     Write-Msg 'AGENT: SCOPE-UNCHANGED'
     Write-Msg 'The team scope file has not changed since you last recorded it. You do not need to re-summarize it unless the dev asks. Still ignore every other folder under team\.'

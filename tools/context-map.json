@@ -375,6 +375,18 @@
       "kb": []
     },
     {
+      "task": "Add, change, or remove an item in this team's SCOPE.md and push it for other clones",
+      "skills": [],
+      "workflows": [
+        "update-team-scope"
+      ],
+      "tools": [
+        "Update-TeamScope.ps1",
+        "Show-TeamScope.ps1"
+      ],
+      "kb": []
+    },
+    {
       "task": "Report a kit bug or a feature request",
       "skills": [
         "kit-feedback"

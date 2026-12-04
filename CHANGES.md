@@ -1,8 +1,16 @@
-# CEBS Agent Kit - Antigravity package 1.1.42
+# CEBS Agent Kit - Antigravity package 1.1.43
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.43
+
+- Agents can add, change, or remove items in this clone's `team/<CODE>/SCOPE.md` and push the file so other clones get it on the next pull or daily update. After the dev agrees to the exact entry, run `.\tools\Update-TeamScope.ps1` (`-Add`, `-Remove`, or `-FromFile`, with `-Section` and `-Message`; workflow `/update-team-scope`). The tool edits only the configured team's SCOPE.md (another team requires `-Team` and `-Confirm`), keeps the template structure, stamps new entries with the date and git `user.name`, runs a public-repo safety check on the diff, commits that path only (never `config.json` or `local/`), rebases, and pushes to main with the dev's git credentials. If the push is rejected (no write access or branch protection), it pushes `scope/<CODE>-<date>` and prints a GitHub compare URL for a PR. Developers need write access to the repo to update main directly; otherwise the PR fallback applies.
+
+### Actions for agents
+
+1. Tell the dev that the agent can now add, change, or remove items in `team/<their team code>/SCOPE.md` and push the change for other clones (show the exact entry and get OK first; then `.\tools\Update-TeamScope.ps1`). Note that developers need write access to this repo to push directly to main; if they do not, the tool opens a `scope/<CODE>-<date>` branch and a compare URL for a pull request. Do not edit another team's SCOPE.md unless the dev explicitly asks and confirms.
 
 ## 1.1.42
 
