@@ -428,12 +428,12 @@
         "report-issue"
       ],
       "tools": [
-        "New-KitIssue.ps1"
+        "Report-KitBug.ps1"
       ],
       "kb": []
     },
     {
-      "task": "Log a KB gap, report a kit bug, or summarize open KB gaps and kit bugs (SharePoint CEBS Agent Kit folder)",
+      "task": "Check kb/gaps before researching, log a KB gap with findings, report a kit bug, or summarize open KB gaps and kit bugs (kb/gaps and kit-bugs in the kit repo)",
       "skills": [
         "kit-feedback",
         "kb-search"
@@ -445,8 +445,7 @@
       "tools": [
         "Log-KbGap.ps1",
         "Report-KitBug.ps1",
-        "Show-KitFeedback.ps1",
-        "Show-TeamSync.ps1"
+        "Show-KitFeedback.ps1"
       ],
       "kb": []
     }

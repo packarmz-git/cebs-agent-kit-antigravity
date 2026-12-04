@@ -26,7 +26,10 @@ You should see a Git version and a Node version (18 or later). Edge and Antigrav
 
 ## 2. Clone the kit
 
-The repo is **public**. No GitHub sign-in is required.
+The repo is **private**: `https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`. Before you clone:
+
+1. Sign into GitHub in the browser with your **FedEx GitHub account** through FedEx SSO: `https://github.com/enterprises/fedex/sso`.
+2. Ask **Marshal Packard** to add that FedEx GitHub account as a collaborator on the repo, and accept the invitation.
 
 Open PowerShell and go to your Documents folder (or another simple folder that is not OneDrive-synced):
 
@@ -35,18 +38,16 @@ cd $HOME\Documents
 ```
 
 ```powershell
-git clone https://github.com/packarmz-git/cebs-agent-kit-antigravity.git
+git clone https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity.git
 ```
 
-If a GitHub login window appears from a cached work account, **cancel** it and let the public clone continue.
+If a GitHub sign-in window appears, sign in with your FedEx GitHub account (it goes through FedEx SSO). If the clone fails
+with `Repository not found` (404) or `403`, you are not signed in with the FedEx account through SSO, or Marshal has not
+added you as a collaborator yet; fix that, then run the `git clone` command again.
 
-If the clone fails with `Repository not found`, a saved work credential is probably being sent. Clear it:
-
-```powershell
-cmdkey /delete:LegacyGeneric:target=git:https://github.com
-```
-
-Then run the `git clone` command again.
+Already have a clone from the old public repo (`github.com/packarmz-git/...`)? `/update-kit`, Kit-Health and the daily
+update re-point it once (`AGENT: KIT-REPO-MOVED`, `git remote set-url origin` to the URL above) and fetch; a 403 / 404
+prints `AGENT: KIT-REPO-ACCESS` (sign in through FedEx SSO, ask Marshal for collaborator access).
 
 ## 3. First-run setup
 
@@ -196,7 +197,7 @@ Only if you are not using Antigravity App automations: `.\Setup-Workspace.ps1 -R
 
 ## 10. Team scope of work
 
-This repository is public. Team instructions live in `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). That file is self-contained: write the actual announcements, regression defect list entries, focus items, and short neutral instructions in the file. SharePoint links are optional references only. The agent works from SCOPE.md alone when no SharePoint sync is configured and does not block work waiting for sync. Put only IDs, short neutral titles, priority, owner, short neutral instructions, and optional links in those files. Never put customer data, account numbers, or internal investigation detail there.
+The kit repository is private (FedEx GitHub), but keep the rules written for a public repo. Team instructions live in `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). That file is self-contained: write the actual announcements, regression defect list entries, focus items, and short neutral instructions in the file. SharePoint links are optional references only. The agent works from SCOPE.md alone when no SharePoint sync is configured and does not block work waiting for sync. Put only IDs, short neutral titles, priority, owner, short neutral instructions, and optional links in those files. Never put customer data, account numbers, or internal investigation detail there.
 
 Set `config.json` `team` to your team code if it is not PP (the kit default). At the start of each chat and after `/update-kit`, the agent runs `.\tools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
 
@@ -211,9 +212,9 @@ Team instructions and items stay in `team/<CODE>/SCOPE.md` (updated by git pull)
 3. When OneDrive finishes, tell the agent the local path of that synced Documents library folder (the library root, not a team subfolder). The agent records it in `local/enterprise-case-documents-sync.json` (gitignored; older `local/team-sync.json` files are still read) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and verifies the folder exists. The agent never asks for SharePoint or OneDrive credentials.
 4. If the folder is missing or not yet recorded, setup, Kit-Health, and `/update-kit` print `AGENT: SETUP-SHAREPOINT-SYNC` and the agent reminds you until the top-level Enterprise Case Documents folder is set up. This reminder does not block other work; the agent keeps using `team/<CODE>/SCOPE.md` until then.
 
-### KB gaps and kit bug reports (1.1.46)
+### KB gaps and kit bug reports (1.1.47: in the repo, not SharePoint)
 
-The agent logs KB gaps (`.\tools\Log-KbGap.ps1`: anything it had to look up that the KB should have covered) and kit bugs (`.\tools\Report-KitBug.ps1`: a kit tool that failed or misbehaved) on its own. Each entry is one markdown file in the synced library above, `Documents/CaseCrusadersSystems/CEBS Agent Kit/KB Gaps` or `.../Bug Reports` (config `kitFeedbackFolder`; subfolders are created if missing). The folder is found when the library is synced as `Documents` or `Shared Documents` or when the sync starts at a subfolder. Not synced: entries wait in `local\kit-feedback-queue\` (`AGENT: SETUP-SHAREPOINT-SYNC`); folder not found: `AGENT: SETUP-KIT-FEEDBACK-FOLDER`. Kit-Health and the daily automation move queued files over and show the open counts; `.\tools\Show-KitFeedback.ps1` lists open items; `-Resolve <file>` closes one. Optional: set `devInitials` in `config.json`.
+The agent logs KB gaps and kit bugs on its own, as one markdown file per entry in the kit repo: `kb/gaps/` and `kit-bugs/` (`<yyyy-MM-dd-HHmm>_<TEAM>_<initials>_<slug>.md`). Before researching a topic it runs `.\tools\Log-KbGap.ps1 -Search '<words>'` and reuses earlier findings. When it finds an answer the KB should have held, it logs the gap at that point WITH the findings, so the KB update needs no new research: `-Topic`, `-LookedUp`, `-Findings` (the answer), `-HowFound` (exact queries, rule names, classes, tables, file paths, steps), `-Caveats`, `-Env`, `-AppliesTo`, `-ProposedKbText` and `-KbTarget` (KB file and section), or `-FindingsFile`. An open gap with the same topic gets the new findings appended (dated, with initials). Kit bugs: `.\tools\Report-KitBug.ps1` (open duplicates are skipped). Each write is published like Update-TeamScope: only that file is committed, main is fast-forwarded and pushed; a rejected push goes to a branch with a PR link. Offline or no access: the entry waits in `local\kit-feedback-queue\` and Kit-Health or the daily automation publishes it (`AGENT: KIT-REPO-ACCESS` on 403 / 404). `.\tools\Show-KitFeedback.ps1` lists open gaps by proposed KB target and bugs by tool; `Log-KbGap.ps1 -Resolve <file> -KbCommit <sha> -KbFile '<KB file, section>'` and `Report-KitBug.ps1 -Resolve <file> -FixCommit <sha>` close them. Optional: set `devInitials` in `config.json`. 1.1.46 entries still queued or in the SharePoint `CaseCrusadersSystems/CEBS Agent Kit` folder are imported into the repo once. SharePoint stays only for the Enterprise Case Documents sync and PPM documents.
 
 ### Team PPM folder (where story documents are filed)
 
@@ -231,7 +232,7 @@ Each release folder also gets one master workbook (`<CODE> <Mon YYYY> Release.xl
 
 ## 11. Troubleshooting
 
-- **`Repository not found` on clone.** The repo is public. Cancel any GitHub login from a cached work account, then run `cmdkey /delete:LegacyGeneric:target=git:https://github.com` and clone again (step 2).
+- **`Repository not found` / 403 on clone, fetch or `/update-kit` (`AGENT: KIT-REPO-ACCESS`).** The repo is private. Sign into GitHub with your FedEx GitHub account through FedEx SSO (`https://github.com/enterprises/fedex/sso`) and ask Marshal Packard to add that account as a collaborator, then try again (step 2).
 - **`git` or `node` is not recognized.** Finish the installs in step 1 and open a **new** PowerShell window so PATH is updated. Check with `git --version` and `node -v`.
 - **No `playwright` server in the MCP list.** Re-run `.\tools\Enable-PlaywrightMcp.ps1 -Install`, then restart Antigravity or refresh MCP servers. Fallback: paste `playwright\mcp_config.json` into **View raw config** (step 5). Confirm `node -v` works in the same terminal.
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).

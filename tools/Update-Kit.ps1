@@ -19,7 +19,8 @@ param([switch]$Check)
 $ErrorActionPreference = 'Continue'
 $kit = Split-Path -Parent $PSScriptRoot
 $stamp = Join-Path $kit 'local\.last-kit-update'
-$remoteUrl = 'https://github.com/packarmz-git/cebs-agent-kit-antigravity.git'
+. "$PSScriptRoot\_KitRepo.ps1"
+$remoteUrl = $script:KitRepoUrl   # 1.1.47: private repo on the FedEx managed GitHub account
 $staleHours = 24
 
 function Write-Msg([string]$t) { Write-Output $t }
@@ -152,12 +153,16 @@ if ($dirty.Count -gt 0) {
     exit 3
 }
 
+# 1.1.47: a clone still pointing at the old public repo is re-pointed (that exact URL only)
+foreach ($l in @(Repair-KitOrigin -KitDir $kit -NoFetch)) { Write-Msg $l }
+
 $fetchArgs = @('fetch')
 if ($hasUpstream) { $fetchArgs += $upstream.Split('/')[0] }
 $fetchOut = Invoke-Git @fetchArgs
 if ($script:GitExit -ne 0) {
-    Write-Msg 'git fetch failed (network or credentials). Nothing was changed.'
+    Write-Msg 'git fetch failed (network or credentials). Nothing else was changed.'
     if ($fetchOut) { Write-Msg (($fetchOut -join [Environment]::NewLine)) }
+    if (Test-KitRepoAccessError ($fetchOut -join ' ')) { foreach ($l in (Get-KitRepoAccessLines)) { Write-Msg $l } }
     exit 2
 }
 

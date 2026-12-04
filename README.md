@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.46)
+# CEBS Agent Kit - Antigravity edition (1.1.47)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -39,12 +39,12 @@ memory/  work/  local/  dashboard/  feedback/   other runtime folders are yours 
 - Git for Windows (clone and updates).
 - Node.js 18+ (`node`, `npx`) and Microsoft Edge for the Playwright browser.
 - Network access to what you use: VersionOne, the Pega test environments (L1-L6), Oracle test databases, Dynatrace.
-- Optional: `gh` (kit issues).
 
 ## 3. Clone and first run
 
-The copy-paste walkthrough (one command per block) is **[docs/SETUP.md](docs/SETUP.md)**. The repo is public; no GitHub
-sign-in is required to clone. If a login window appears from a cached work account, cancel it (see SETUP.md step 2).
+The copy-paste walkthrough (one command per block) is **[docs/SETUP.md](docs/SETUP.md)**. The repo is **private**
+(`https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`): sign into GitHub with your FedEx GitHub account through FedEx SSO
+(`https://github.com/enterprises/fedex/sso`), and ask Marshal Packard to add that account as a collaborator before you clone.
 
 Summary: clone into a simple folder (not OneDrive-synced), run `Setup-Workspace.ps1`, install the Playwright MCP server,
 then in Antigravity use **File > Open Folder** on that clone. It is a plain workspace: nothing else to import.
@@ -52,7 +52,7 @@ The always-on rule `00-cebs-orientation` and the eight role rules show up in the
 are picked up from `.agent/`.
 
 ```powershell
-git clone https://github.com/packarmz-git/cebs-agent-kit-antigravity.git
+git clone https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity.git
 ```
 
 ```powershell
@@ -174,7 +174,7 @@ Every script is a normal PowerShell 5.1 script in `tools/`; run them in the term
 `tools/README.md` lists them all: `V1` (VersionOne), `Memory` (work items, notes, task board), `Pipeline` (stages and gates),
 `Export-Rules` / `Export-BranchRules` / `Review-RuleExport` (Pega rule XML), `Db-Query` (Oracle, read-only), `Api-Case` / `New-ApiCase` /
 `Api-Spec` (CEBS API), `Analyze-Tracer`, `Dynatrace`, `Search-KB` / `Import-KnowledgeBase`, `Build-AppPrimer`, `Build-KitIndex`,
-`Update-Dashboard`, `Kit-Health`, `Audit-Skills`, `Share-Learnings`, `New-KitIssue`, `Log-KbGap` / `Report-KitBug` / `Show-KitFeedback` and more. The agent uses them as helpers; nothing forces a wrapper.
+`Update-Dashboard`, `Kit-Health`, `Audit-Skills`, `Share-Learnings`, `Log-KbGap` / `Report-KitBug` / `Show-KitFeedback` and more. The agent uses them as helpers; nothing forces a wrapper.
 `docs/kit-index.md` is the generated index of all of it.
 
 All work is on the **test environments L1-L6**. Production hosts are refused by the tools.
@@ -182,12 +182,16 @@ All work is on the **test environments L1-L6**. Production hosts are refused by 
 Rule lookups (1.1.46) return the latest version of each rule by default, look several rules up in one batched query and
 cap searches at 20 rows (`Db-Query.ps1 -RuleName ...`; older versions or branch copies only when the task needs them).
 
-**KB gaps and kit bugs (1.1.46).** The agent logs, on its own, anything it had to look up that the KB should have covered
-(`Log-KbGap.ps1`) and any kit tool that failed or misbehaved (`Report-KitBug.ps1`). Each entry is one small markdown file in
-the synced Enterprise Case Documents library, `Documents/CaseCrusadersSystems/CEBS Agent Kit/KB Gaps` and `.../Bug Reports`
-(config `kitFeedbackFolder`); not git, because FedEx enterprise GitHub accounts cannot push to this public repo. Without the
-sync the files wait in `local/kit-feedback-queue/` until Kit-Health or the daily run moves them. Kit-Health shows the open
-counts; `Show-KitFeedback.ps1` summarizes open items; `-Resolve <file>` closes one.
+**KB gaps and kit bugs (1.1.47: in the repo).** Before researching a topic the agent checks `kb/gaps/`
+(`Log-KbGap.ps1 -Search '<words>'`) and reuses earlier findings. When it finds an answer the KB should have held, it logs a
+gap WITH its findings, ready to drop into the KB: the answer, how it was found (exact queries, rule names, classes, tables,
+file paths, steps), caveats, the env and version, and a proposed KB text block with the target KB file and section
+(`-Findings`, `-HowFound`, `-ProposedKbText`, `-KbTarget`, or `-FindingsFile`). New findings on an open topic are appended
+to that file (dated, with initials). A kit tool that failed or misbehaved is filed with `Report-KitBug.ps1`. Each entry is
+one markdown file in the repo, `kb/gaps/` or `kit-bugs/`, published like Update-TeamScope (that file only, push to main,
+else a branch and PR link). Offline or no access: queued in `local/kit-feedback-queue/` until Kit-Health or the daily run
+publishes it. Kit-Health shows the open counts; `Show-KitFeedback.ps1` lists open gaps by proposed KB target and bugs by
+tool; `Log-KbGap.ps1 -Resolve <file> -KbCommit <sha> -KbFile '<KB file, section>'` closes a gap once the KB has it.
 
 ## 8. Where to add rules, fixes, and notes
 

@@ -1,5 +1,5 @@
 <#
-  _RepoPublish.ps1 - shared helpers for kit tools that edit one tracked file and publish it to the public repo
+  _RepoPublish.ps1 - shared helpers for kit tools that edit one tracked file and publish it to the kit repo (private since 1.1.47; the public-repo safety rules still apply)
   (Update-TeamScope.ps1, Update-StoryLog.ps1). Dot-source after _Common.ps1. Windows PowerShell 5.1, pure ASCII.
   Holds the git runner, the public-repo safety check (Find-SafetyIssues) and the PR-branch URL helper.
   Publish-RepoFile (end of this file) commits ONE path, pushes to main, retries on a fresh main when another

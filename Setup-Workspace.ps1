@@ -115,7 +115,7 @@ Write-Host ''
 if (Test-Path -LiteralPath (Join-Path $kit '.git')) {
     Write-Host 'Updates: this is a git clone. Later, run tools\Update-Kit.ps1 (or /update-kit) to pull the latest skills, KB and team memory.'
 } else {
-    Write-Host 'Updates: this folder is not a git clone. To receive updates, clone https://github.com/packarmz-git/cebs-agent-kit-antigravity.git and Open Folder on that clone.'
+    Write-Host 'Updates: this folder is not a git clone. To receive updates, clone https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity.git (private: FedEx GitHub account via SSO, collaborator access from Marshal Packard) and Open Folder on that clone.'
 }
 Write-Host ''
 Install-DailyKitUpdateAutomation

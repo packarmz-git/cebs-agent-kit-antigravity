@@ -18,6 +18,9 @@ param([switch]$Config)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_Common.ps1"
 . "$PSScriptRoot\_DailyAutomation.ps1"
+. "$PSScriptRoot\_KitRepo.ps1"
+# 1.1.47: the kit repo moved; re-point a clone whose origin is still the old public URL, then fetch
+foreach ($l in @(Repair-KitOrigin -KitDir $script:KitRoot)) { Write-Output $l }
 $cfg = Get-KitConfig
 $hp = New-Object System.Collections.Generic.List[string]
 $hi = New-Object System.Collections.Generic.List[string]
