@@ -8,6 +8,7 @@ Everything here is yours: the kit never overwrites it, and it is not meant to be
 | `local/last-team-scope` | `Show-TeamScope.ps1 -MarkRead` - hash of the last `team/<code>/SCOPE.md` the agent summarized |
 | `local/enterprise-case-documents-sync.json` | `Show-TeamSync.ps1 -Path` - local OneDrive path of the TOP-LEVEL synced Enterprise Case Documents library (optional; team instructions stay in `team/<CODE>/SCOPE.md`) |
 | `local/team-sync.json` | older stamp still read by `Show-TeamSync.ps1` if the new file is missing |
+| `local/team-ppm-folder.json` | `Show-TeamPpmFolder.ps1 -Path` - local OneDrive path of YOUR team's SharePoint folder that contains `PPM - TC + CR` (where `File-PpmDocs.ps1` files the PPM docs) |
 | `local/daily-kit-update.automation.md` | `Setup-Workspace.ps1` - copy of the daily update automation prompt and schedule (from `templates/daily-kit-update.automation.md`) |
 | `local/config.json` | the kit tools (loaded after config.example.json and config.json) |
 | `local/instructions/*.instructions.md` | generated primers (`app-primer`, `pega-primer`) from `.\tools\Build-AppPrimer.ps1`; agents read them first (`/app-check`) |

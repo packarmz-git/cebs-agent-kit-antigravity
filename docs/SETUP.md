@@ -60,6 +60,8 @@ cd cebs-agent-kit-antigravity
 
 This creates the runtime folders, builds the application primers and `docs\kit-index.md`, and checks Node.js. It does not create `config.json` (you copy `config.template.json` yourself in the next step). Every step only warns on failure; you can run the script again at any time.
 
+Every run also checks the team PPM folder (`local\team-ppm-folder.json`, see section 10) and prints `AGENT: SETUP-TEAM-PPM-FOLDER` until it is recorded.
+
 Every run also writes `local\daily-kit-update.automation.md` and checks for an existing Antigravity Automation (marker `CEBS-KIT-DAILY-UPDATE`). If none is found, the script prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION` so the agent (or you) can create a daily 07:00 automation. See [Daily kit update automation](#daily-kit-update-automation) below.
 
 Optional fallback if you are not using Antigravity App automations: register a daily Windows scheduled task (07:00, this Windows user, no admin) that only runs `tools\Update-Kit.ps1` (it cannot run the agent catch-up or send you a summary):
@@ -206,6 +208,18 @@ Team instructions and items stay in `team/<CODE>/SCOPE.md` (updated by git pull)
 2. Click **Sync**, and sync the **TOP-LEVEL Documents** library of that site, not a Pega Pioneers folder, not any other team folder, and not a subfolder.
 3. When OneDrive finishes, tell the agent the local path of that synced Documents library folder (the library root, not a team subfolder). The agent records it in `local/enterprise-case-documents-sync.json` (gitignored; older `local/team-sync.json` files are still read) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and verifies the folder exists. The agent never asks for SharePoint or OneDrive credentials.
 4. If the folder is missing or not yet recorded, setup, Kit-Health, and `/update-kit` print `AGENT: SETUP-SHAREPOINT-SYNC` and the agent reminds you until the top-level Enterprise Case Documents folder is set up. This reminder does not block other work; the agent keeps using `team/<CODE>/SCOPE.md` until then.
+
+### Team PPM folder (where story documents are filed)
+
+PPM documents (human code review, test case file, manual steps, L6 test attestation) are filed in your TEAM's SharePoint folder, inside `PPM - TC + CR`. This is separate from the kit-wide Enterprise Case Documents sync above.
+
+1. In the browser, open your team's SharePoint folder (for example `Enterprise Case - Pega Pioneers`) and click **Sync** so OneDrive keeps it on this PC. (Open your own team site; the kit does not carry a URL for it.)
+2. Tell the agent the local path of that synced team folder: the folder that **contains** `PPM - TC + CR` (with PI folders such as `PP CY25 PI 05` inside it). The agent records it in `local/team-ppm-folder.json` (gitignored) with `.\tools\Show-TeamPpmFolder.ps1 -Path '<folder>'` and checks that `PPM - TC + CR` is inside. If you give it the `PPM - TC + CR` folder itself, its parent is recorded.
+3. Until it is recorded, setup, Kit-Health, and `/update-kit` print `AGENT: SETUP-TEAM-PPM-FOLDER` and the agent reminds you. This does not block other work; you can file the documents later.
+
+How documents are filed (`/file-ppm-docs`, `.\tools\File-PpmDocs.ps1`): `PPM - TC + CR\<CODE> CY<yy> PI <nn>\<Mon YYYY>\CR | Manual Steps | TC | Test Attestation` (the release folder is the month and year only, for example `Oct 2025`; a new one is created from `Template for release folder` when it exists). Defects go straight into that PI folder's `Defects` folder. File names keep the original extension: `B123456_CR_<reviewer initials>`, `B123456_TC_<dev initials>`, `B123456_Manual_Steps` (if present), `B123456_L6_Results` (only after the story is deployed to L6). The tool never renames, moves or deletes existing files or folders, and it asks you to confirm the PI and the release month when it cannot derive them.
+
+Each release folder also gets one master workbook (`<CODE> <Mon YYYY> Release.xlsx`; change the pattern with `ppmReleaseWorkbookName` in `config.json`, tokens `{TEAM}` and `{RELEASE}`), one row per story, using the same columns as the release table email. It is written directly (no Excel or module needed). If the file is open in Excel or being synced, it is not changed: close it and the agent re-runs the refresh. The team story log `team/<CODE>/STORIES.md` (public: IDs, neutral titles, initials, PI, release month) is updated by the same command.
 
 ## 11. Troubleshooting
 

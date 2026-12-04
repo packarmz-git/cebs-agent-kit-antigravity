@@ -21,6 +21,10 @@
   Enterprise Case SharePoint site, not a team folder or subfolder; never ask for
   credentials). Team instructions stay in team\<CODE>\SCOPE.md; the reminder does
   not block work when sync is not set up.
+  Every run also checks the TEAM SharePoint folder where PPM documents are filed (local\team-ppm-folder.json,
+  recorded with tools\Show-TeamPpmFolder.ps1 -Path). If it is missing, it prints AGENT: SETUP-TEAM-PPM-FOLDER
+  (sync your team's SharePoint library with OneDrive and give the agent the local folder that contains
+  "PPM - TC + CR"). This is separate from the kit-wide Enterprise Case Documents sync and never blocks work.
   -RegisterDailyUpdate is an optional Windows Task Scheduler fallback only.
   -UnregisterDailyUpdate removes that Windows task.
 .EXAMPLE
@@ -119,6 +123,11 @@ $sync = Join-Path $kit 'tools\Show-TeamSync.ps1'
 if (Test-Path -LiteralPath $sync) {
     try { & $sync 2>&1 | ForEach-Object { Write-Host $_ } }
     catch { Write-Host ("WARNING: Show-TeamSync.ps1 skipped: " + $_.Exception.Message) }
+}
+$ppmf = Join-Path $kit 'tools\Show-TeamPpmFolder.ps1'
+if (Test-Path -LiteralPath $ppmf) {
+    try { & $ppmf 2>&1 | ForEach-Object { Write-Host $_ } }
+    catch { Write-Host ("WARNING: Show-TeamPpmFolder.ps1 skipped: " + $_.Exception.Message) }
 }
 if ($UnregisterDailyUpdate) { Unregister-DailyKitUpdate }
 elseif ($RegisterDailyUpdate) { Register-DailyKitUpdate }

@@ -368,6 +368,7 @@
         "Apply-KitActions.ps1",
         "Show-TeamScope.ps1",
         "Show-TeamSync.ps1",
+        "Show-TeamPpmFolder.ps1",
         "Audit-Skills.ps1",
         "Build-KitIndex.ps1",
         "Build-AppPrimer.ps1"
@@ -383,6 +384,22 @@
       "tools": [
         "Update-TeamScope.ps1",
         "Show-TeamScope.ps1"
+      ],
+      "kb": []
+    },
+    {
+      "task": "A story is complete or deployed to L6: file its PPM docs (CR, TC, manual steps, L6 results) in the team SharePoint folder, update the release workbook and the team story log",
+      "skills": [
+        "story-flow"
+      ],
+      "workflows": [
+        "file-ppm-docs",
+        "update-story-log"
+      ],
+      "tools": [
+        "File-PpmDocs.ps1",
+        "Update-StoryLog.ps1",
+        "Show-TeamPpmFolder.ps1"
       ],
       "kb": []
     },

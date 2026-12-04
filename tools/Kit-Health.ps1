@@ -286,6 +286,11 @@ function Show-Config {
         try { & $sync 2>&1 | ForEach-Object { Write-Output ("$_") } }
         catch { Write-Output ("WARNING: Show-TeamSync.ps1 skipped: " + $_.Exception.Message) }
     }
+    $ppmf = Join-Path $PSScriptRoot 'Show-TeamPpmFolder.ps1'
+    if (Test-Path -LiteralPath $ppmf) {
+        try { & $ppmf 2>&1 | ForEach-Object { Write-Output ("$_") } }
+        catch { Write-Output ("WARNING: Show-TeamPpmFolder.ps1 skipped: " + $_.Exception.Message) }
+    }
 }
 
 if (-not $Config) { Show-Health }

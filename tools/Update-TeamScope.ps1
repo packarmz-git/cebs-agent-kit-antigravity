@@ -48,6 +48,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_Common.ps1"
+. "$PSScriptRoot\_RepoPublish.ps1"
 
 function Write-Msg([string]$t) { Write-Output $t }
 
@@ -64,52 +65,9 @@ function Test-TeamCodeSafe([string]$code) {
     return [bool]($code -match '^[A-Za-z0-9]{1,16}$')
 }
 
-function Get-GitExe {
-    $cmd = Get-Command git -ErrorAction SilentlyContinue
-    if (-not $cmd) { return $null }
-    return $cmd.Source
-}
-
-function Invoke-Git {
-    param([Parameter(ValueFromRemainingArguments=$true)][string[]]$GitArgs)
-    $git = Get-GitExe
-    if (-not $git) { throw 'git was not found on PATH.' }
-    $root = Get-KitRoot
-    $prev = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    $out = & $git -C $root @GitArgs 2>&1
-    $code = $LASTEXITCODE
-    $ErrorActionPreference = $prev
-    $lines = New-Object System.Collections.Generic.List[string]
-    foreach ($row in @($out)) {
-        if ($null -eq $row) { continue }
-        $lines.Add(([string]$row).TrimEnd())
-    }
-    return @{ ExitCode = [int]$code; Text = [string]::Join("`n", $lines.ToArray()); Lines = $lines }
-}
-
 function Get-GitText([string[]]$GitArgs) {
     $r = Invoke-Git @GitArgs
     return $r
-}
-
-function Convert-ToAsciiName([string]$name) {
-    $s = ([string]$name).Trim()
-    if (-not $s) { return '' }
-    $chars = New-Object System.Collections.Generic.List[char]
-    foreach ($ch in $s.ToCharArray()) {
-        $n = [int]$ch
-        if ($n -ge 32 -and $n -le 126) { $chars.Add($ch) }
-    }
-    $out = -join $chars
-    $out = $out.Trim()
-    return $out
-}
-
-function Get-GitUserName {
-    $r = Invoke-Git 'config' '--get' 'user.name'
-    if ($r.ExitCode -ne 0) { return '' }
-    return (Convert-ToAsciiName $r.Text)
 }
 
 function Get-TodayDate {
@@ -416,101 +374,6 @@ function Add-DefectItem {
     return @{ Ok = $true; Reason = $reason; Lines = $out; Entry = $entryOut }
 }
 
-function Get-Excerpt([string]$s, [int]$max) {
-    $t = ($s -replace '\s+', ' ').Trim()
-    if ($t.Length -le $max) { return $t }
-    return ($t.Substring(0, $max) + '...')
-}
-
-function Test-HostAllowed([string]$hostName) {
-    $h = $hostName.Trim().TrimEnd('.').ToLowerInvariant()
-    if (-not $h) { return $false }
-    if ($h -eq 'sharepoint.com' -or $h.EndsWith('.sharepoint.com')) { return $true }
-    return $false
-}
-
-function Test-PhraseAllowed([string]$phrase) {
-    $p = $phrase.Trim().ToLowerInvariant()
-    $ok = @(
-        'pega pioneers', 'enterprise case', 'share point', 'sharepoint documents',
-        'version one', 'dev studio', 'case ebs', 'agent kit', 'git hub',
-        'one drive', 'power shell', 'focus items', 'regression defects'
-    )
-    foreach ($x in $ok) { if ($p -eq $x) { return $true } }
-    return $false
-}
-
-function Find-SafetyIssues([string]$diffText) {
-    $issues = New-Object System.Collections.Generic.List[object]
-    $added = New-Object System.Collections.Generic.List[string]
-    foreach ($line in ($diffText -split "`n", 0)) {
-        if ($line.StartsWith('+++')) { continue }
-        if ($line.StartsWith('+')) { $added.Add($line.Substring(1)) }
-    }
-    $blob = [string]::Join("`n", $added.ToArray())
-    if ($added.Count -gt 25) {
-        $issues.Add(@{ Reason = 'long pasted log'; Excerpt = ("diff adds " + $added.Count + " lines") })
-    }
-    foreach ($line in $added) {
-        if ($line.Length -gt 400) {
-            $issues.Add(@{ Reason = 'long pasted log'; Excerpt = (Get-Excerpt $line 80) })
-        }
-    }
-    if ($blob -match '(?i)(stack trace|at [A-Z][A-Za-z0-9_]+\.[A-Za-z0-9_\.]+|Caused by:|Exception in thread)') {
-        $issues.Add(@{ Reason = 'long pasted log'; Excerpt = (Get-Excerpt $Matches[0] 80) })
-    }
-    if ($blob -match '(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|-----BEGIN OPENSSH PRIVATE KEY-----)') {
-        $issues.Add(@{ Reason = 'password/token/key'; Excerpt = 'PEM/private key block' })
-    }
-    $rxSecret = '(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|authorization|bearer)\s*[:=]\s*\S+'
-    $ms = [regex]::Matches($blob, $rxSecret)
-    foreach ($m in $ms) { $issues.Add(@{ Reason = 'password/token/key'; Excerpt = (Get-Excerpt $m.Value 80) }) }
-    $rxTok = '(?i)\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{16,})\b'
-    foreach ($m in [regex]::Matches($blob, $rxTok)) { $issues.Add(@{ Reason = 'password/token/key'; Excerpt = (Get-Excerpt $m.Value 20) }) }
-    $rxConn = '(?i)\b((server|data source|initial catalog|user id|uid|pwd|password)=[^;\s]+|jdbc:\w+:|mongodb(\+srv)?://|postgres(ql)?://|mysql://|redis://)'
-    foreach ($m in [regex]::Matches($blob, $rxConn)) { $issues.Add(@{ Reason = 'connection string'; Excerpt = (Get-Excerpt $m.Value 80) }) }
-    foreach ($m in [regex]::Matches($blob, '\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b')) {
-        $issues.Add(@{ Reason = 'hostname/IP/port'; Excerpt = $m.Value })
-    }
-    foreach ($m in [regex]::Matches($blob, '(?i)\b((?:https?|ftp)://)([^/\s:]+)(?::(\d{2,5}))?')) {
-        $hostName = $m.Groups[2].Value
-        $port = $m.Groups[3].Value
-        if ($hostName -match '^\[' ) { $issues.Add(@{ Reason = 'hostname/IP/port'; Excerpt = (Get-Excerpt $m.Value 80) }); continue }
-        if (-not (Test-HostAllowed $hostName)) {
-            $issues.Add(@{ Reason = 'hostname/IP/port'; Excerpt = (Get-Excerpt $m.Value 80) })
-        } elseif ($port) {
-            $issues.Add(@{ Reason = 'hostname/IP/port'; Excerpt = (Get-Excerpt $m.Value 80) })
-        }
-    }
-    # bare hostnames (not already part of a URL we scanned)
-    foreach ($m in [regex]::Matches($blob, '(?i)(?<![:/\w])\b([a-z0-9][-a-z0-9]*\.)+[a-z]{2,}\b')) {
-        $hostName = $m.Value
-        if (Test-HostAllowed $hostName) { continue }
-        if ($blob -match ('(?i)https?://' + [regex]::Escape($hostName))) { continue }
-        $issues.Add(@{ Reason = 'hostname/IP/port'; Excerpt = $hostName })
-    }
-    foreach ($m in [regex]::Matches($blob, '(?i)(?<=\s|^)\\\\[A-Za-z0-9._-]+\\')) {
-        $issues.Add(@{ Reason = 'hostname/IP/port'; Excerpt = (Get-Excerpt $m.Value 80) })
-    }
-    foreach ($m in [regex]::Matches($blob, '(?i)\bport\s*[:=]\s*\d{2,5}\b')) {
-        $issues.Add(@{ Reason = 'hostname/IP/port'; Excerpt = $m.Value })
-    }
-    foreach ($m in [regex]::Matches($blob, '(?i)\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b')) {
-        $issues.Add(@{ Reason = 'customer data (email)'; Excerpt = $m.Value })
-    }
-    foreach ($m in [regex]::Matches($blob, '(?:\+?1[\s.\-]?)?(?:\(|\b)\d{3}(?:\)|\b)[\s.\-]?\d{3}[\s.\-]?\d{4}\b')) {
-        $issues.Add(@{ Reason = 'customer data (phone)'; Excerpt = $m.Value })
-    }
-    foreach ($m in [regex]::Matches($blob, '\b\d{12,22}\b')) {
-        $issues.Add(@{ Reason = 'customer data (tracking number or long ID)'; Excerpt = $m.Value })
-    }
-    foreach ($m in [regex]::Matches($blob, '\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b')) {
-        if (Test-PhraseAllowed $m.Value) { continue }
-        $issues.Add(@{ Reason = 'customer data (name beyond initials or handle)'; Excerpt = $m.Value })
-    }
-    return @($issues.ToArray())
-}
-
 function Write-SafetyBlock($issues) {
     Write-Msg 'AGENT: TEAM-SCOPE-BLOCKED'
     Write-Msg 'The SCOPE.md change was not committed. Public-repo safety check failed:'
@@ -522,42 +385,6 @@ function Write-SafetyBlock($issues) {
     Write-Msg 'Shorten or rewrite the entry (IDs, short neutral titles, priority, owner as initials or a handle, short neutral instructions only) and run the command again after the dev agrees.'
 }
 
-function Get-OriginUrl {
-    $r = Invoke-Git 'remote' 'get-url' 'origin'
-    if ($r.ExitCode -ne 0) { return '' }
-    return $r.Text.Trim()
-}
-
-function Get-CompareUrl([string]$origin, [string]$branch) {
-    $u = $origin.Trim()
-    if ($u -match '^git@github\.com:([^/]+)/(.+?)(\.git)?$') {
-        $owner = $Matches[1]; $repo = $Matches[2] -replace '\.git$', ''
-        return ("https://github.com/" + $owner + "/" + $repo + "/compare/main..." + $branch)
-    }
-    if ($u -match '^https?://github\.com/([^/]+)/(.+?)(\.git)?/?$') {
-        $owner = $Matches[1]; $repo = $Matches[2] -replace '\.git$', ''
-        return ("https://github.com/" + $owner + "/" + $repo + "/compare/main..." + $branch)
-    }
-    return ''
-}
-
-function Get-HeadBranch {
-    $r = Invoke-Git 'rev-parse' '--abbrev-ref' 'HEAD'
-    if ($r.ExitCode -ne 0) { return '' }
-    return $r.Text.Trim()
-}
-
-function Get-StagedFiles {
-    $r = Invoke-Git 'diff' '--cached' '--name-only' '--'
-    $names = New-Object System.Collections.Generic.List[string]
-    if ($r.ExitCode -ne 0) { return $names }
-    foreach ($line in $r.Lines) {
-        $s = $line.Trim()
-        if ($s) { $names.Add(($s -replace '\\', '/')) }
-    }
-    return @($names.ToArray())
-}
-
 function Test-ScopeAlreadyDirty([string]$relPosix) {
     $r = Invoke-Git 'status' '--porcelain' '--' $relPosix
     if ($r.ExitCode -ne 0) { return $true }
@@ -565,19 +392,6 @@ function Test-ScopeAlreadyDirty([string]$relPosix) {
         if ($line.Trim()) { return $true }
     }
     return $false
-}
-
-function Write-FileUtf8([string]$path, [string]$text, [string]$nl) {
-    $payload = $text
-    if ($nl -eq "`r`n") { $payload = ($text -replace "`n", "`r`n") }
-    if (-not $payload.EndsWith($nl)) { $payload = $payload + $nl }
-    $enc = New-Object System.Text.UTF8Encoding $false
-    [System.IO.File]::WriteAllText($path, $payload, $enc)
-}
-
-function Get-UnifiedDiff([string]$relPosix) {
-    $r = Invoke-Git 'diff' '--' $relPosix
-    return $r.Text
 }
 
 # --- main ---
@@ -661,6 +475,8 @@ if (-not $author) {
     Write-Msg 'git user.name is not set (or is not ASCII). Ask the dev to set it (git config user.name), then re-run. Nothing was changed.'
     exit 1
 }
+# 1.1.44: the public file carries initials or a handle, never a full name (and the safety check flags two capitalized words).
+$author = ConvertTo-AuthorStamp $author
 $date = Get-TodayDate
 
 $origBytes = [System.IO.File]::ReadAllText($scopePath)

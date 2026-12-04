@@ -86,6 +86,14 @@ function Show-KitActions {
             Write-Msg ("WARNING: Show-TeamSync.ps1 skipped: " + $_.Exception.Message)
         }
     }
+    $ppmf = Join-Path $PSScriptRoot 'Show-TeamPpmFolder.ps1'
+    if (Test-Path -LiteralPath $ppmf) {
+        try {
+            & $ppmf 2>&1 | ForEach-Object { Write-Msg ("$_") }
+        } catch {
+            Write-Msg ("WARNING: Show-TeamPpmFolder.ps1 skipped: " + $_.Exception.Message)
+        }
+    }
 }
 
 function Save-Stamp([string]$sha) {

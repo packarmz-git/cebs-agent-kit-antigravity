@@ -13,7 +13,7 @@ This skill is self-contained. In a new conversation, read this file, then the to
 **Prerequisites:** a work-item ID the user named; Windows PowerShell from the kit folder; Playwright MCP only if a stage needs the Pega browser.
 **Tools:** `.\tools\Pipeline.ps1`, `.\tools\Memory.ps1`, `.\tools\V1.ps1`.
 **KB:** KB-00 (index), KB-32 (glossary). Stage-specific skills add their own KB docs (see `docs/CONTEXT-MAP.md`).
-**Workflows:** `/run-story`, `/resume-story`.
+**Workflows:** `/run-story`, `/resume-story`, `/file-ppm-docs`.
 
 ## Practice
 
@@ -78,6 +78,12 @@ Pega browser stages use the Playwright MCP tools (`pega-portal-browser`). If tho
 "pause" -> `.\tools\Pipeline.ps1 Pause -Id <ID> -Note "<next step>"`. "override: skip <rule>" -> `.\tools\Pipeline.ps1 Override` (user only, with `-UserOk`). Merged and Deployed only with the user's explicit OK.
 
 Long work can stay in this conversation, or the user can start a new chat and `/resume-story <ID>` (files on disk are the source of truth; the new chat will not have this chat's messages).
+
+## PPM docs and the team story log (story complete; deployed to L6)
+
+- When the story is complete (AI code review passed, human code review file received, test case file written), run `/file-ppm-docs`: `.\tools\File-PpmDocs.ps1 -Story <ID> -Release <YYYY-MM> -Pi '<PI>' -Dev <XX> -Reviewer <YY> -Title '<short neutral title>'`. It files `B<nnn>_CR_<reviewer>`, `B<nnn>_TC_<dev>` and `B<nnn>_Manual_Steps` (if present) in the team SharePoint folder (`PPM - TC + CR\<CODE> CY<yy> PI <nn>\<Mon YYYY>\CR | TC | Manual Steps`), adds the story to the release's master workbook, and adds the story to `team/<CODE>/STORIES.md`. Defects (`D-` IDs) go straight into the PI folder's `Defects` folder.
+- After the story is deployed to L6 and the L6 attestation exists, run it again with `-Stage L6` (files `B<nnn>_L6_Results` in `Test Attestation`, updates the workbook row and the story log).
+- The release month is year and month only. Confirm the PI and the release month with the dev if they cannot be derived. If the team folder is not set up, the tool prints `AGENT: SETUP-TEAM-PPM-FOLDER` (`.\tools\Show-TeamPpmFolder.ps1`). Details: workflow `/file-ppm-docs`.
 
 ## Review (after build)
 
