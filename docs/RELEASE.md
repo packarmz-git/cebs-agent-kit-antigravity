@@ -1,0 +1,60 @@
+# Cutting a kit release (kit owner)
+
+This is the process for publishing a new Antigravity kit version (for example 1.1.37) so every clone can pull it with `/update-kit`.
+
+## Version bump
+
+1. Choose the next version (usually the next patch: 1.1.36 -> 1.1.37).
+2. Set `kitVersion` in `config.example.json` to that value.
+3. Update the title version in `README.md` and `CHANGES.md`.
+4. Add a `## X.Y.Z` section at the top of `CHANGES.md` (newest first) that describes the change.
+5. Add an **Actions for agents** subsection to that entry (template below). Use `None.` when the pull needs no follow-up work.
+6. Commit and push to `main`. You deploy the package to users yourself; agents and users then run `/update-kit` or `.\tools\Update-Kit.ps1`.
+
+Do not put secrets in `CHANGES.md`, `config.example.json`, or any other tracked file.
+
+## Actions for agents
+
+After a pull, or when a new conversation starts and the kit version has changed, each agent runs `.\tools\Apply-KitActions.ps1`. That script compares `local\applied-version` (gitignored, per machine) with the current `kitVersion` and prints every **Actions for agents** item for each version in between, in order. If the stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). The agent carries out every pending version in order, gives the dev one combined summary, and records the current version with `.\tools\Apply-KitActions.ps1 -MarkApplied`.
+
+Write steps that are **concrete and idempotent** (safe to run again). The agent will not skip a release that has already been recorded. Anything irreversible, or anything that touches credentials, must tell the agent to **ask the dev first**. The agent never puts secrets in chat.
+
+### Template
+
+```markdown
+## X.Y.Z
+
+- <What changed, in one or more bullets. User-facing and agent-facing notes.>
+
+### Actions for agents
+
+1. <A concrete, idempotent step the agent must do after pulling this version.>
+2. Ask the dev to <enter a new password or token into the named config.json field>. Do not ask for the secret in chat and never echo it.
+```
+
+When the pull needs no follow-up:
+
+```markdown
+### Actions for agents
+
+None.
+```
+
+### Example (credentials updated)
+
+If you rotated a shared expectation, or a new feature needs a token that some clones may not have:
+
+```markdown
+### Actions for agents
+
+1. Credentials updated: `versionOne.token` was rotated. Ask the dev to paste the new personal token into `config.json` `versionOne.token` (create it in V1 > avatar > Applications). Do not ask for the token in chat and never echo it. Then run `.\tools\V1.ps1 Test-Auth` to confirm (the tool reads the token itself).
+```
+
+Other typical steps:
+
+- Re-read `config/environments.json` (shared URLs changed; never edit that file locally).
+- Run `.\Setup-Workspace.ps1` (safe to re-run; it never creates `config.json`; it also refreshes `local\daily-kit-update.automation.md` and reports whether the daily automation exists).
+- Ask the dev to run `.\tools\Db-Query.ps1 -InstallDriver` if the Oracle driver must be reinstalled.
+- Ask the dev to fill a named `config.json` field if a credential changed; the agent never types or echoes the value.
+
+Do not list ordinary "recontextualize / re-read the orientation rule" work. `/update-kit` already has the agent do that when it prints `AGENT: RECONTEXTUALIZE`.

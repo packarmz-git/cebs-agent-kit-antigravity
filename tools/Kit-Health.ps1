@@ -240,6 +240,21 @@ function Show-Config {
     } else {
         Write-Output 'SETUP: OK'
     }
+    $kv = ''
+    try { $kv = [string](([System.IO.File]::ReadAllText((Join-Kit 'config.example.json')) | ConvertFrom-Json).kitVersion) } catch { }
+    $av = ''
+    $ap = Join-Kit 'local\applied-version'
+    if (Test-Path -LiteralPath $ap) {
+        try {
+            $raw = [System.IO.File]::ReadAllText($ap)
+            if ($raw -match '(?m)^version\s*=\s*(\d+\.\d+\.\d+)\s*$') { $av = $Matches[1] }
+            elseif ($raw.Trim() -match '^(\d+\.\d+\.\d+)$') { $av = $Matches[1] }
+        } catch { }
+    }
+    if ($kv -and $av -ne $kv) {
+        if ($av) { Write-Output "NOTE: kit actions pending (applied $av, kit is $kv) - run .\tools\Apply-KitActions.ps1, carry out the steps, then -MarkApplied" }
+        else { Write-Output "NOTE: kit actions not yet recorded (kit $kv) - run .\tools\Apply-KitActions.ps1, carry out any Actions for agents, then -MarkApplied" }
+    }
 }
 
 if (-not $Config) { Show-Health }

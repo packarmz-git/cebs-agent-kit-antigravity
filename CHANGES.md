@@ -1,22 +1,51 @@
-# CEBS Agent Kit - Antigravity package 1.1.36
+# CEBS Agent Kit - Antigravity package 1.1.37
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
+
+Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.37
+
+- After a kit update, agents run the **Actions for agents** listed for every skipped version in this file (`tools/Apply-KitActions.ps1`), in order, and give the dev one combined summary. The last applied version is stored in `local/applied-version` (gitignored, per machine). If that stamp is missing, catch-up starts at 1.1.33. Kit owners write those steps when cutting a release; see `docs/RELEASE.md`.
+- `Setup-Workspace.ps1` writes `local/daily-kit-update.automation.md` (from `templates/daily-kit-update.automation.md`) and checks for an existing Antigravity Automation (marker `CEBS-KIT-DAILY-UPDATE`). If none is found, it prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION` and the steps to create a daily 07:00 automation. The script cannot enable or grant permissions in the Automations UI; `-RegisterDailyUpdate` remains an optional Windows Task Scheduler fallback only.
+
+### Actions for agents
+
+1. Migrate `config.json` to the current kit structure (safe to re-run; skip any part already done). Copy `config.json` to a timestamped backup under `local\` (for example `local\config.json.bak-1.1.37`). Compare it with `config.example.json`. Since 1.1.33, URLs and hosts live in `config/environments.json`; `config.json` holds only secrets and per-user fields (`pegaLogin`, `pegaApp`, passwords, tokens, optional `localOverrides`). Remove or leave unused any stale URL/host keys (`pegaUrl`, `pegaUrlLdap`, `allowedHosts`, `webAllowedHosts`, `v1BaseUrl`, `octane`, API `baseUrl`/`tokenUrl`, Dynatrace tenant URLs, and similar); do not invent replacement URLs. Keep every secret and per-user value. Add any keys that exist in `config.example.json` but are missing from `config.json`, using the example placeholders. Ask the dev to fill any missing secret values into `config.json` themselves. Do not ask for secrets in chat and never echo them. Confirm with `.\tools\Kit-Health.ps1 -Config`.
+2. Confirm `config.json` `versionOne.token` is set (not missing and not a placeholder). Version 1.1.36 uses it to attach the design plan, test cases and AI code review to the VersionOne story. If it is missing, ask the dev to create a personal token in V1 > avatar > Applications and paste it into that field themselves. Do not ask for the token in chat and never echo it. You may check with `.\tools\Kit-Health.ps1 -Config` or `.\tools\V1.ps1 Test-Auth` (those tools read the token themselves).
+3. Make sure a daily kit-update automation exists (idempotent). Run `.\Setup-Workspace.ps1` if `local\daily-kit-update.automation.md` is missing (the script writes that file from the template and prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION` when no matching automation is found). If Antigravity App `/automation` is available, create a Daily 07:00 automation (computer timezone) using the prompt in `templates/daily-kit-update.automation.md` (marker `CEBS-KIT-DAILY-UPDATE`). New automations start Paused; ask the dev to review permissions, turn it on, and optionally run a test so unattended runs can execute `tools\Update-Kit.ps1` and `tools\Apply-KitActions.ps1`. If `/automation` is not available, give the dev the exact steps in `docs/SETUP.md` (Daily kit update automation). Do not invent a sidecar.json by hand. Do not register the Windows scheduled task unless the dev asks for that fallback.
 
 ## 1.1.36
 
 - Attach the design plan (`dev/design-plan.md`, or `dev/plan.md` if there is no design plan), the test case document (`test-cases/*.csv`) and the AI code review (`reviews/review-round-*.md`) to the VersionOne story when each is first written, and again whenever it is revised: `tools/V1.ps1 Attach-StoryDocs -Number <ID> -Kind design-plan|test-cases|code-review` (wired into `dev-build`, `qa-testing` and `code-review`, not only at the end of the flow). The command replaces the existing same-name attachment when V1 allows it; if replace fails, it uploads a new file with a `-rev-N` suffix. It reports the attachment names and confirms they are on the story. If a file is missing or the upload fails, it reports the failure and the agent continues (this is not a pipeline gate and does not need `-Confirm`). Other V1 writes (`Set-Status`, `Add-Note`) still need the user's OK. This does not replace the human `PPM/CodeReview` file required later for merge. Documented in orientation, story-flow, code-review, dev-build, qa-testing, versionone, team memory, SETUP, and the pipeline docs.
 
+### Actions for agents
+
+1. Confirm `config.json` `versionOne.token` is set (not missing and not a placeholder). This release uses it to attach the design plan, test cases and AI code review to the VersionOne story. If it is missing, ask the dev to create a personal token in V1 > avatar > Applications and paste it into that field themselves. Do not ask for the token in chat and never echo it. You may check with `.\tools\Kit-Health.ps1 -Config` or `.\tools\V1.ps1 Test-Auth` (those tools read the token themselves).
+
 ## 1.1.35
 
 - When Pega asks for a password to lock or unlock a ruleset version or a branch, the agent enters the default Pega password `install` (the same default used for the `_Bot` operator) without asking, and does not echo it in chat. Documented in orientation, `dev-build`, `story-flow` (branch and product file), `pega-portal-browser`, team memory, and SETUP.
+
+### Actions for agents
+
+None.
 
 ## 1.1.34
 
 - Story review (workflow `/review-export` / `/export-and-review`, skill `code-review`) is run by the same agent in this conversation: there is no hand-off and no second reviewer. The review exports **all** rules on the story branch (`Export-BranchRules.ps1` / `export-branch-rules`), not only `dev/rule-list.txt`. The export is checked against the story description and acceptance criteria (VersionOne / Octane or story notes), as well as the spec, toggle and guardrails. Findings cover logic gaps, missing requirements, consistency problems and risks. Documented in story-flow, orientation, team memory, and the pipeline docs.
 
+### Actions for agents
+
+None.
+
 ## 1.1.33
 
 - Environment URLs and other non-secret endpoints live in `config/environments.json` (shared, git-tracked). The kit owner edits and pushes that file; `/update-kit` picks up the change for everyone. Users never edit it locally. `Get-KitConfig` loads it first and treats it as authoritative for Pega `/prweb/` URLs (non-LDAP and LDAP), CEBS API URLs, Oracle connect/user, Dynatrace tenant and segment, Octane, the VersionOne base URL, and allowed hosts. `config.json` holds only secrets and per-user fields (`pegaLogin`, `pegaApp`, passwords, tokens). URL keys still listed in `config.json` or `local/config.json` are ignored (one warning). An explicit `localOverrides` block is allowed for a personal test. `Kit-Health.ps1 -Config` checks that the shared file exists and no longer treats missing URLs in `config.json` as a setup gap. Documented in SETUP, README, orientation, team memory, `pega-portal-browser`, and `/update-kit`.
+
+### Actions for agents
+
+1. Migrate `config.json` so URLs and hosts come from `config/environments.json` (safe to re-run; skip any part already done). Copy `config.json` to a timestamped backup under `local\`. Compare it with `config.example.json`. Move or drop stale URL/host keys (`pegaUrl`, `pegaUrlLdap`, `allowedHosts`, `webAllowedHosts`, `v1BaseUrl`, `octane`, API `baseUrl`/`tokenUrl`, Dynatrace tenant URLs, and similar); do not invent replacement URLs (the shared file already has them). Keep every secret and per-user value (`pegaLogin`, `pegaApp`, passwords, tokens, optional `localOverrides`). Add any keys that exist in `config.example.json` but are missing from `config.json`, using the example placeholders. Ask the dev to fill any missing secret values into `config.json` themselves. Do not ask for secrets in chat and never echo them. Confirm with `.\tools\Kit-Health.ps1 -Config`.
 
 ## 1.1.32
 

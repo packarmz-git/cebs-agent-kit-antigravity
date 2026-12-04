@@ -356,7 +356,7 @@
       ]
     },
     {
-      "task": "Update the kit from git, or audit that skills and the context map still match the files",
+      "task": "Update the kit from git, apply Actions for agents from CHANGES.md, or audit that skills and the context map still match the files",
       "skills": [
         "kit-feedback"
       ],
@@ -365,6 +365,7 @@
       ],
       "tools": [
         "Update-Kit.ps1",
+        "Apply-KitActions.ps1",
         "Audit-Skills.ps1",
         "Build-KitIndex.ps1",
         "Build-AppPrimer.ps1"

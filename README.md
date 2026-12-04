@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.36)
+# CEBS Agent Kit - Antigravity edition (1.1.37)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -201,10 +201,10 @@ and does not stash anything.
 ```
 
 Or in a conversation: `/update-kit` (recommended). It pulls, reports the commits and files that changed, rebuilds the local
-primers, and has the agent re-read the rules, team memory and changed skills so the current chat uses the new versions. If you have local changes to *tracked* files
+primers, and has the agent re-read the rules, team memory and changed skills so the current chat uses the new versions. If `CHANGES.md` lists **Actions for agents** for any version you skipped, the agent runs those next in order and gives you one combined summary (and asks you if a credential must be refreshed; never paste secrets into the chat). If `local\applied-version` is missing, catch-up starts at 1.1.33. If you have local changes to *tracked* files
 (for example an unpublished edit to `TEAM-MEMORY.md`), the pull is refused so nothing is overwritten; commit or move those first.
 
-Optional, this PC only: register a daily scheduled task (07:00, your Windows user, no admin) that runs the same script:
+`Setup-Workspace.ps1` writes `local\daily-kit-update.automation.md` and prints steps to create a daily 07:00 Antigravity Automation if one does not already exist (see `docs/SETUP.md`). Optional fallback, this PC only: a Windows scheduled task (07:00, your Windows user, no admin) that runs `Update-Kit.ps1` only:
 
 ```powershell
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
@@ -212,6 +212,8 @@ Optional, this PC only: register a daily scheduled task (07:00, your Windows use
 ```
 
 Agents will suggest an update when `Update-Kit.ps1 -Check` says the last successful pull was more than a day ago, or the clone is behind.
+
+Kit owners cutting a release: bump the version, add a `CHANGES.md` entry, and include an **Actions for agents** section when the pull needs follow-up work (template and examples: `docs/RELEASE.md`).
 
 ## 10. Settings and troubleshooting
 

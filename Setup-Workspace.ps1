@@ -9,8 +9,11 @@
     - clones / updates the CEBS API (Swagger) portal next to the kit (skip with -NoApiPortal)
     - checks Node.js for the Playwright MCP server and prints what is left to do
   Every step only warns on failure.
-  -RegisterDailyUpdate   optional: register a per-user Windows scheduled task that runs tools\Update-Kit.ps1
-                         once a day at 07:00 (this PC only; no admin needed). -UnregisterDailyUpdate removes it.
+  Every run also writes local\daily-kit-update.automation.md (from the template) and checks for an
+  existing Antigravity Automation (marker CEBS-KIT-DAILY-UPDATE). If none is found, it prints steps
+  for the agent or the dev to create a daily 07:00 automation; it does not invent one in the
+  Automations UI. -RegisterDailyUpdate is an optional Windows Task Scheduler fallback only.
+  -UnregisterDailyUpdate removes that Windows task.
 .EXAMPLE
   .\Setup-Workspace.ps1
   .\Setup-Workspace.ps1 -NoDriver -NoApiPortal
@@ -36,6 +39,59 @@ function Unregister-DailyKitUpdate {
     if ($LASTEXITCODE -eq 0) { Write-Host "Removed scheduled task '$taskName'." }
     else { Write-Host ("No daily update task to remove (or it could not be deleted): " + ($o -join ' ')) }
 }
+
+function Get-GeminiSidecarRoots {
+    $seen = @{}
+    foreach ($base in @($env:USERPROFILE, $env:HOME)) {
+        if (-not $base) { continue }
+        $r = Join-Path $base '.gemini\config\sidecars'
+        if ($seen.ContainsKey($r)) { continue }
+        $seen[$r] = $true
+        $r
+    }
+}
+
+function Find-DailyKitUpdateAutomation {
+    foreach ($root in @(Get-GeminiSidecarRoots)) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $root -Filter 'sidecar.json' -Recurse -File -ErrorAction SilentlyContinue)) {
+            try { $raw = [System.IO.File]::ReadAllText($f.FullName) } catch { continue }
+            if ($raw -notmatch 'CEBS-KIT-DAILY-UPDATE') { continue }
+            $name = $f.Directory.Name
+            try {
+                $j = $raw | ConvertFrom-Json
+                if ($j.PSObject.Properties['display_name'] -and $j.display_name) { $name = [string]$j.display_name }
+            } catch { }
+            [pscustomobject]@{ name = $name; path = $f.FullName }
+        }
+    }
+}
+
+function Install-DailyKitUpdateAutomation {
+    # Idempotent: refresh local\daily-kit-update.automation.md from the template, skip creating
+    # anything if an Antigravity Automation with marker CEBS-KIT-DAILY-UPDATE already exists,
+    # otherwise print create steps for the agent or the dev.
+    $src = Join-Path $kit 'templates\daily-kit-update.automation.md'
+    $dst = Join-Path $kit 'local\daily-kit-update.automation.md'
+    if (Test-Path -LiteralPath $src) {
+        $dir = Split-Path -Parent $dst
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        Copy-Item -LiteralPath $src -Destination $dst -Force
+        Write-Host "Daily kit-update automation prompt written to local\daily-kit-update.automation.md"
+    } else {
+        Write-Host 'WARNING: templates\daily-kit-update.automation.md is missing; cannot write the daily automation prompt.'
+    }
+    $hits = @(Find-DailyKitUpdateAutomation)
+    if ($hits.Count) {
+        foreach ($h in $hits) { Write-Host ("Daily kit-update automation: already present (" + $h.name + ").") }
+        return
+    }
+    Write-Host 'Daily kit-update automation: not found in Antigravity Automations (~/.gemini/config/sidecars).'
+    Write-Host 'AGENT: CREATE-DAILY-UPDATE-AUTOMATION'
+    Write-Host 'Create a Daily 07:00 automation (computer timezone) with /automation, using the prompt in templates\daily-kit-update.automation.md (also copied to local\daily-kit-update.automation.md). New automations start Paused; ask the dev to review permissions, turn it on, and optionally run a test so unattended runs can execute tools\Update-Kit.ps1 and tools\Apply-KitActions.ps1.'
+    Write-Host 'If /automation is not available in this surface, ask the dev to follow docs\SETUP.md (Daily kit update automation).'
+}
+
 if ($UnregisterDailyUpdate -and -not $RegisterDailyUpdate) { Unregister-DailyKitUpdate; exit 0 }
 function Step([string]$rel, [object[]]$argv, [string]$prefix = '') {
     $p = Join-Path $kit $rel; if (-not (Test-Path -LiteralPath $p)) { return }
@@ -83,6 +139,8 @@ if (Test-Path -LiteralPath (Join-Path $kit '.git')) {
 } else {
     Write-Host 'Updates: this folder is not a git clone. To receive updates, clone https://github.com/packarmz-git/cebs-agent-kit-antigravity.git and Open Folder on that clone.'
 }
+Write-Host ''
+Install-DailyKitUpdateAutomation
 if ($UnregisterDailyUpdate) { Unregister-DailyKitUpdate }
 elseif ($RegisterDailyUpdate) { Register-DailyKitUpdate }
 $global:LASTEXITCODE = 0

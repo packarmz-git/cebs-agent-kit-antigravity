@@ -10,5 +10,6 @@
 | `ppm/ManualSteps-template.md` | Manual steps doc for `ManualSteps/` |
 | `release-table.html` | Header/style template for the per-release table (`.\tools\Pipeline.ps1 ReleaseRow`) |
 | `rules-inventory.template.md` | Architect: `architecture/rules-inventory.md` (spec gate) |
+| `daily-kit-update.automation.md` | Daily 07:00 Antigravity Automation prompt (marker `CEBS-KIT-DAILY-UPDATE`); `Setup-Workspace.ps1` copies it to `local/` and prints create steps if the automation is missing |
 | `design-plan.template.md` | Pega Dev Lead: `dev/design-plan.md` with the gap checklist (plan gate) |
 | `test-data-spec.template.md` | Test Data: `test-data/test-data-spec.md` (testdata gate) |

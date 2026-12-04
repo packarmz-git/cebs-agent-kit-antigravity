@@ -9,6 +9,7 @@
   (default) fetch, git pull --ff-only, print the commits and files that changed, then rebuild
            local\instructions primers (gitignored) when the knowledge base, skills, tools or docs changed.
   After a successful run (including "already up to date") the stamp local\.last-kit-update is written.
+  The script then runs Apply-KitActions.ps1 so the agent sees any pending Actions for agents from CHANGES.md.
 .EXAMPLE
   .\tools\Update-Kit.ps1
   .\tools\Update-Kit.ps1 -Check
@@ -50,6 +51,16 @@ function Get-LastStamp {
     }
     return $null
 }
+function Show-KitActions {
+    $apply = Join-Path $PSScriptRoot 'Apply-KitActions.ps1'
+    if (-not (Test-Path -LiteralPath $apply)) { return }
+    try {
+        & $apply 2>&1 | ForEach-Object { Write-Msg ("$_") }
+    } catch {
+        Write-Msg ("WARNING: Apply-KitActions.ps1 skipped: " + $_.Exception.Message)
+    }
+}
+
 function Save-Stamp([string]$sha) {
     $dir = Split-Path -Parent $stamp
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
@@ -167,6 +178,7 @@ if ($Check) {
         Write-Msg "No new commits, but the last update was more than $staleHours hours ago. Running the update script is still fine (it will fetch and confirm)."
     }
     if ($behind -eq 0 -and $ahead -eq 0) { Save-Stamp $head }
+    Show-KitActions
     exit 0
 }
 
@@ -177,6 +189,7 @@ if ($ahead -gt 0) {
 if ($behind -eq 0) {
     Save-Stamp $head
     Write-Msg 'Done. Nothing new to apply.'
+    Show-KitActions
     exit 0
 }
 
@@ -238,4 +251,5 @@ Write-Output 'AGENT: RECONTEXTUALIZE'
 Write-Output 'Re-read now, in this order, and replace what you loaded earlier in this chat: .agent/rules/00-cebs-orientation.md, memory/TEAM-MEMORY.md, docs/CONTEXT-MAP.md, docs/SKILLS-INDEX.md, GEMINI.md.'
 if ($skillsChanged.Count) { Write-Output ('Changed skills (re-read any you already loaded in this chat): ' + ($skillsChanged -join ', ')) }
 Write-Output 'Then tell the user in one or two lines what changed that affects their work.'
+Show-KitActions
 exit 0

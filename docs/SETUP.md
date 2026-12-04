@@ -58,9 +58,11 @@ cd cebs-agent-kit-antigravity
 .\Setup-Workspace.ps1
 ```
 
-This creates `config.json` and the runtime folders, builds the application primers and `docs\kit-index.md`, and checks Node.js. Every step only warns on failure; you can run the script again at any time.
+This creates the runtime folders, builds the application primers and `docs\kit-index.md`, and checks Node.js. It does not create `config.json` (you copy `config.template.json` yourself in the next step). Every step only warns on failure; you can run the script again at any time.
 
-Optional: also register a daily update task (07:00, this Windows user, no admin). Run this instead of, or after, the command above:
+Every run also writes `local\daily-kit-update.automation.md` and checks for an existing Antigravity Automation (marker `CEBS-KIT-DAILY-UPDATE`). If none is found, the script prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION` so the agent (or you) can create a daily 07:00 automation. See [Daily kit update automation](#daily-kit-update-automation) below.
+
+Optional fallback if you are not using Antigravity App automations: register a daily Windows scheduled task (07:00, this Windows user, no admin) that only runs `tools\Update-Kit.ps1` (it cannot run the agent catch-up or send you a summary):
 
 ```powershell
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
@@ -164,7 +166,30 @@ To check whether an update is available, without applying it:
 
 In a conversation, run `/update-kit`. It pulls and then has the agent re-read the rules, team memory and any changed skills, so the chat you are in picks up the changes without starting a new one. If you ran `git pull` yourself, tell the agent "I pulled the kit" and it will do the same.
 
-## 9. Troubleshooting
+If `CHANGES.md` lists **Actions for agents** for any version you skipped (for example a credential that must be refreshed, or a `config.json` structure change), the agent runs `.\tools\Apply-KitActions.ps1`, carries out every pending version in order, and gives you one combined summary. It asks you for anything only you can do (a new password or token). It never asks you to paste a secret into the chat: you put it in `config.json` yourself. If `local\applied-version` is missing, catch-up starts at 1.1.33. Kit owners: how to write that section is in `docs/RELEASE.md`.
+
+## 9. Daily kit update automation
+
+`Setup-Workspace.ps1` cannot create or enable an Antigravity Automation by itself (new automations start Paused, and unattended runs need permissions the user grants). It does the closest real thing: it writes the prompt and schedule to `local\daily-kit-update.automation.md` (from `templates/daily-kit-update.automation.md`) and, if no automation with marker `CEBS-KIT-DAILY-UPDATE` already exists under `~/.gemini/config/sidecars`, it prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION`.
+
+The daily job should: check the kit repo for a newer version; pull with `.\tools\Update-Kit.ps1`; run `.\tools\Apply-KitActions.ps1` and carry out every skipped version in order; give you one combined summary. Anything that needs a credential or an irreversible change still asks you first.
+
+### Create it in Antigravity App (recommended)
+
+1. Open **Antigravity App** (this is not available in the IDE or CLI).
+2. Open the **Automations** tab, then **Create with Prompt** (or type `/automation` in a conversation).
+3. Set the schedule to **Daily** at **07:00** in your computer's timezone (or pin it with `CRON_TZ=America/New_York 0 7 * * *`).
+4. Paste the prompt from `templates/daily-kit-update.automation.md` (or the copy in `local\daily-kit-update.automation.md`). Keep the marker `CEBS-KIT-DAILY-UPDATE` in the prompt.
+5. The new automation starts **Paused**. Review its permissions. A test run (**Run Now**) is recommended so later unattended runs are allowed to execute `tools\Update-Kit.ps1` and `tools\Apply-KitActions.ps1`.
+6. Turn it **on** in the Automations tab.
+
+If `/automation` is available, the agent can walk those steps with you on first run after setup. Do not hand-write `sidecar.json`.
+
+### Optional Windows Task Scheduler fallback
+
+Only if you are not using Antigravity App automations: `.\Setup-Workspace.ps1 -RegisterDailyUpdate` registers a per-user task `CEBS-Agent-Kit-Update` at 07:00 that runs `tools\Update-Kit.ps1`. That path cannot run agent Actions catch-up or send you a summary.
+
+## 10. Troubleshooting
 
 - **`Repository not found` on clone.** The repo is public. Cancel any GitHub login from a cached work account, then run `cmdkey /delete:LegacyGeneric:target=git:https://github.com` and clone again (step 2).
 - **`git` or `node` is not recognized.** Finish the installs in step 1 and open a **new** PowerShell window so PATH is updated. Check with `git --version` and `node -v`.
