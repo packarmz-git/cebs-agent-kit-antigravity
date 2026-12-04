@@ -24,7 +24,7 @@ if ($Path -notmatch '^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+$') {
     exit 2
 }
 if (-not (Get-KitUserConfigFile) -and -not (Get-LegacyCredentialFile)) {
-    Write-Output ("MISSING: config.json is not present. Copy config.template.json to config.json and fill {0}." -f $Path)
+    Write-Output ("MISSING: config.json is not present. Get your config.json from Marshal Packard (with {0} set) and save it in the kit folder." -f $Path)
     exit 3
 }
 

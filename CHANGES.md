@@ -1,8 +1,21 @@
-# CEBS Agent Kit - Antigravity package 1.1.47
+# CEBS Agent Kit - Antigravity package 1.1.48
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity (private; FedEx GitHub account via SSO, collaborator access from Marshal Packard).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.48
+
+- **config.json comes from Marshal Packard; devs never create, copy or fill it.** Every script and agent message that told the dev to copy `config.template.json`, replace `<CAPS>` placeholders, or fill / set a `config.json` field now says to get an updated `config.json` from Marshal Packard and save it in the kit folder (next to `Setup-Workspace.ps1`). Covered: `Setup-Workspace.ps1` (header, missing-file warning, leftover `credentials.json` note, next steps), `tools/Kit-Health.ps1` (every `MISSING` / optional line and the agent guidance after `SETUP: INCOMPLETE`), `Get-ConfigValue.ps1`, `V1.psm1`, `Export-Rules.ps1`, `Api-Case.ps1`, `Db-Query.ps1`, `Dynatrace.ps1`, `Show-TeamScope.ps1`, `Update-TeamScope.ps1`, `tools/README.md`, `tools/context-map.json`, `kb/urls.md`, `config.template.json` / `config.example.json` notes, and docs/RELEASE.md.
+- **Kit-Health MISSING lines name the field** (for example `Pega login is not set (config.json pegaLogin.username / pegaLogin.password) - get an updated config.json from Marshal Packard with pegaLogin set`), so the dev can tell Marshal exactly what is missing.
+- **Agents never contact Marshal themselves.** Standing instructions (orientation rule 5 and the pegaApp note, skills `intake`, `versionone`, `db-query`, `rule-export`, `fastest-source`, `export-branch-rules`, `cebs-api-cases`, workflows `/new-work-item`, `/sync-sprint-from-v1`, `/update-kit`, and the daily automation template) now say: tell the user to get an updated `config.json` from Marshal Packard, naming the missing field; never create or edit `config.json` for them.
+- `config.template.json` stays as a layout reference only. Message text only: config loading, field names, placeholder handling and exit codes are unchanged.
+- Setup docs (README, docs/SETUP.md, installation guide): first step is getting invited to the private repo; then allow local scripts (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, `Get-ExecutionPolicy -List`, `-ExecutionPolicy Bypass` fallback under Group Policy) before `Setup-Workspace.ps1`; the config.json step is only "get it from Marshal Packard".
+
+### Actions for agents
+
+1. Tell the dev once: `config.json` now comes only from Marshal Packard. If `.\tools\Kit-Health.ps1 -Config` reports a `config.json` field MISSING, the dev asks Marshal Packard for an updated file, naming that field. Do not contact Marshal yourself, and do not create, copy or edit `config.json` for the dev.
+2. From now on, whenever a tool or Kit-Health names a missing or rejected `config.json` field, tell the user to get an updated `config.json` from Marshal Packard and name the exact field. Never ask for or echo the value.
 
 ## 1.1.47
 

@@ -33,7 +33,7 @@
       "kb": []
     },
     {
-      "task": "Fill local config.json (Pega login, VersionOne token, passwords) or check setup",
+      "task": "Local config.json (from Marshal Packard: Pega login, VersionOne token, passwords) or check setup",
       "skills": [
         "db-query",
         "dynatrace-test-check",

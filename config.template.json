@@ -1,5 +1,5 @@
 {
-  "_readme": "Your private file. Copy this to config.json in the kit folder (gitignored; the kit never creates it). URLs and hosts live in config/environments.json (shared, git-tracked; /update-kit picks up changes; never edit that file locally). Fill only secrets and per-user fields here. Replace each <CAPS> placeholder; any placeholder you leave is treated as not set. Never commit config.json.",
+  "_readme": "Layout reference only. Devs do not copy or fill this: each dev gets config.json from Marshal Packard and saves it in the kit folder (gitignored; the kit never creates it). URLs and hosts live in config/environments.json (shared, git-tracked; /update-kit picks up changes; never edit that file locally). config.json holds only secrets and per-user fields; any <CAPS> placeholder left in it is treated as not set. Never commit config.json.",
   "_pegaApp": "Your Pega application alias (the part after /prweb/app/ in the Dev Studio URL). Exports need it. Replace the placeholder; change it if yours differs.",
   "pegaApp": "<PEGA_APP_ALIAS>",
   "pegaEnv": "L1",

@@ -61,7 +61,7 @@ Other typical steps:
 - Re-read `config/environments.json` (shared URLs changed; never edit that file locally).
 - Run `.\Setup-Workspace.ps1` (safe to re-run; it never creates `config.json`; it also refreshes `local\daily-kit-update.automation.md` and reports whether the daily automation exists).
 - Ask the dev to run `.\tools\Db-Query.ps1 -InstallDriver` if the Oracle driver must be reinstalled.
-- Ask the dev to fill a named `config.json` field if a credential changed; the agent never types or echoes the value.
+- If a credential or `config.json` field changed, tell the dev to get an updated config.json from Marshal Packard, naming the field (the agent never contacts Marshal, and never types or echoes the value).
 
 Do not list ordinary "recontextualize / re-read the orientation rule" work. `/update-kit` already has the agent do that when it prints `AGENT: RECONTEXTUALIZE`.
 

@@ -16,10 +16,10 @@
     with -Like, fragment search on pyRuleName / pxInsName. Default = LATEST version only (highest pyRuleSetVersion per rule
     type + class + rule name + ruleset, via ROW_NUMBER() OVER (PARTITION BY ...)); -AllVersions returns every version.
   - Connection (connect string host:port/service or TNS descriptor, user, password) per env: from config.json
-    (environments.<env>.db; copy config.template.json and fill the password), else a leftover DPAPI store local\secrets\db.json (git-ignored).
+    (environments.<env>.db; the dev gets config.json from Marshal Packard), else a leftover DPAPI store local\secrets\db.json (git-ignored).
     Never printed; agents never read either file. No popup. -Reset -ConfirmReset (the USER only, in their own terminal)
-    clears a leftover store; fill config.json afterwards. 1.1.16: an unreadable leftover store or a value that does not
-    decrypt stops with CRED STORE UNREADABLE / DECRYPT FAILED (fill config.json instead; nothing is overwritten).
+    clears a leftover store; config.json (from Marshal Packard) is used afterwards. 1.1.16: an unreadable leftover store or a value that does not
+    decrypt stops with CRED STORE UNREADABLE / DECRYPT FAILED (get an updated config.json from Marshal Packard instead; nothing is overwritten).
     Connect string forms (1.1.16): host:port/service, //host:port/service, host:port:SID, jdbc:oracle:thin:@..., a TNS descriptor,
     ldap://<directory>[:389]/<service>,cn=OracleContext[,dc=...] (resolved read-only like SQL Developer: anonymous bind,
     filter (cn=<service>), orclNetDescString), or a TNS alias. Never-Prod is checked on the resolved database host / service,
@@ -136,7 +136,7 @@ if ($Check) {
     Write-Output ('Driver: ' + $(if ($d) { 'found' } elseif ($mock) { 'mock (tests)' } else { 'NOT found - run tools\Db-Query.ps1 -InstallDriver (or set config dbDriverPath)' }))
     try { $st = Read-DbCredStore } catch { Write-Output $_.Exception.Message; exit 3 }
     $sn = Get-SecretStoreNote (Get-DbCredFile); if ($sn) { Write-Output $sn }
-    foreach ($e in $script:DbEnvNames) { $c = Get-DbCreds $e; if (@($c._failed).Count) { Write-Output ("{0}: DECRYPT FAILED ({1}) - leftover store not readable by this Windows user; fill config.json environments.{0}.db" -f $e, (@($c._failed) -join ', ')); continue }; $pf = $(if ($c.dbConnect) { ' (form: ' + (ConvertTo-OracleDataSource $c.dbConnect).kind + ')' } else { '' }); $have = @(@('dbConnect', 'dbUser', 'dbPassword') | Where-Object { $c[$_] }); Write-Output ("{0}: {1}" -f $e, $(if ($have.Count -eq 3) { ('connection saved' + $pf) } elseif ($have.Count) { 'partly saved - fill the rest in config.json environments.' + $e + '.db' } else { 'not set - fill config.json environments.' + $e + '.db' })) }
+    foreach ($e in $script:DbEnvNames) { $c = Get-DbCreds $e; if (@($c._failed).Count) { Write-Output ("{0}: DECRYPT FAILED ({1}) - leftover store not readable by this Windows user; get an updated config.json from Marshal Packard with environments.{0}.db set" -f $e, (@($c._failed) -join ', ')); continue }; $pf = $(if ($c.dbConnect) { ' (form: ' + (ConvertTo-OracleDataSource $c.dbConnect).kind + ')' } else { '' }); $have = @(@('dbConnect', 'dbUser', 'dbPassword') | Where-Object { $c[$_] }); Write-Output ("{0}: {1}" -f $e, $(if ($have.Count -eq 3) { ('connection saved' + $pf) } elseif ($have.Count) { 'partly saved - get an updated config.json from Marshal Packard with environments.' + $e + '.db complete' } else { 'not set - get an updated config.json from Marshal Packard with environments.' + $e + '.db set' })) }
     exit 0
 }
 if (-not $Env) { Write-Output 'Db-Query: -Env L1..L6 is required (never Prod).'; exit 2 }
@@ -172,14 +172,14 @@ if (-not $ro.ok) { Write-Output "REFUSED (read-only): $($ro.why). Db-Query runs 
 # ---- connection (never printed)
 if ($Reset -and -not $ConfirmReset) { Write-Output "REFUSED: -Reset deletes the saved $Env DB connection. Only the user resets it, in their own terminal: tools\Db-Query.ps1 -Env $Env -Reset -ConfirmReset (a copy stays in local\secrets\db.json.bak1). Agents never run it."; exit 2 }
 try {
-    if ($Reset) { Clear-DbCreds $Env; Write-Output "Saved DB connection for $Env cleared (previous store kept as local\secrets\db.json.bak1). Fill config.json environments.$Env.db." }
+    if ($Reset) { Clear-DbCreds $Env; Write-Output "Saved DB connection for $Env cleared (previous store kept as local\secrets\db.json.bak1). Get an updated config.json from Marshal Packard with environments.$Env.db set." }
     $cr = Get-DbCreds $Env
 } catch { Write-Output $_.Exception.Message; exit 3 }
-if (@($cr._failed).Count) { Write-Output "DECRYPT FAILED: leftover $Env DB connection ($(@($cr._failed) -join ', ')) in local\secrets\db.json cannot be decrypted by this Windows user. Fill config.json environments.$Env.db instead (password, and connect/user if they are not already defaulted)."; exit 3 }
+if (@($cr._failed).Count) { Write-Output "DECRYPT FAILED: leftover $Env DB connection ($(@($cr._failed) -join ', ')) in local\secrets\db.json cannot be decrypted by this Windows user. Get an updated config.json from Marshal Packard with environments.$Env.db set instead (password, and connect/user if they are not already defaulted)."; exit 3 }
 $miss = @(@('dbConnect', 'dbUser', 'dbPassword') | Where-Object { -not $cr[$_] })
 if ($miss.Count) {
     $need = ($miss -join ', ')
-    Write-Output "BLOCKED: no DB connection for $Env (missing $need). Fill config.json environments.$Env.db (password at least; connect and user are kit defaults for L1/L3/L4/L6). DB credentials: $contact."
+    Write-Output "BLOCKED: no DB connection for $Env (missing $need). Get an updated config.json from Marshal Packard with environments.$Env.db set (password at least; connect and user are kit defaults for L1/L3/L4/L6). DB credentials: $contact."
     exit 3
 }
 # 1.1.16: normalise the connect string (ODP.NET Data Source); LDAP URLs are resolved read-only to the TNS descriptor

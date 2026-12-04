@@ -25,9 +25,9 @@ This skill is self-contained. In a new conversation, read this file, then the to
  - `EXPORT: OK <folder>` - read the XML / review report and answer.
  - `EXPORT: URL <url>` - open it in Playwright as above, then `-WaitOnly`.
  - `EXPORT: NEEDS-SIGNIN` / `EXPORT: SIGNIN-URL` - sign in in Playwright with `pegaLogin` (Get-ConfigValue), then `browser_navigate` the export URL and `-WaitOnly`. Do not launch the Windows default browser (no `-OpenDefaultBrowser` unless the user asked for it).
- - `EXPORT: TIMEOUT env=<env> url=<export URL>` (exit 5) - NOT proof of a missing sign-in. Check the Playwright tab: zip or GUID file elsewhere -> `-ZipPath <file>`; still downloading -> `-WaitOnly`; a Pega sign-in page -> fill `pegaLogin` in that window, then `browser_navigate` the export URL again and `-WaitOnly`; an error page ("Resource Requested ...") -> report the printed URL, or fill `config.json` `pegaApp` if the URL used `/PRServlet` because the app alias was missing.
+ - `EXPORT: TIMEOUT env=<env> url=<export URL>` (exit 5) - NOT proof of a missing sign-in. Check the Playwright tab: zip or GUID file elsewhere -> `-ZipPath <file>`; still downloading -> `-WaitOnly`; a Pega sign-in page -> fill `pegaLogin` in that window, then `browser_navigate` the export URL again and `-WaitOnly`; an error page ("Resource Requested ...") -> report the printed URL, or, if the URL used `/PRServlet` because the app alias was missing, tell the user to get an updated config.json from Marshal Packard with `pegaApp` set.
  - `EXPORT: NEEDS-URL env=<env>` (exit 3) - ask the user that env's Pega URL once (`Memory.ps1 Pega-Url`), re-run.
- - `EXPORT: NEEDS-APP` (exit 3) - ask the user to fill `config.json` `pegaApp` with their Pega application alias (the part after `/prweb/app/` in the Dev Studio URL). Exports need it.
+ - `EXPORT: NEEDS-APP` (exit 3) - tell the user to get an updated config.json from Marshal Packard with `config.json` `pegaApp` set (their Pega application alias, the part after `/prweb/app/` in the Dev Studio URL; never contact Marshal yourself). Exports need it.
 - No browsing, Dev Studio search, inbox or status first; every Pega role (Dev Lead, Dev, Architect, Code Review,
  Defects) runs it the same way.
 

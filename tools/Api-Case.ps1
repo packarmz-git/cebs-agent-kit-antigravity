@@ -7,7 +7,7 @@
   - Never Prod: Prod host patterns (and bare custsvc.fedex.com) are always refused. Kit-default L1/L3/L4/L6 CEBS API
     hosts are pre-allowed (no -AllowHost). Any other host must be on allowedHosts / webAllowedHosts (added only with
     the user's OK: tools\Memory.ps1 Url -Set ... -AllowHost).
-  - Credentials: fill config.json cebsApi.clientId / clientSecret (or cebsApi.<env>). Silent fallback: leftover env vars
+  - Credentials: config.json cebsApi.clientId / clientSecret (or cebsApi.<env>), provided by Marshal Packard. Silent fallback: leftover env vars
     or local\secrets\api.json if already present. Never printed, logged or prompted.
   - Token request style per env (config apiEnvs.<env>.tokenRequest): form (default) | basic | json - match the spec's
     auth/token definition (<apiPortalPath>\openapi\paths\token.yaml).
@@ -48,14 +48,14 @@ function Need-Url([string]$name, [string]$suggest, [string]$what) {
 }
 $base = Need-Url "CEBS API $Env" (EC 'suggestBaseUrl') "base URL of the case API in $Env$(if ((EC 'apim' 'true') -eq 'False') { ', non-APIM (direct Pega)' })"
 # token URL (1.1.12): saved URL list, else local\secrets\api.json, else the spec's securitySchemes / securityDefinitions
-# tokenUrl for this env; still missing -> fill config.json environments.<env>.api.tokenUrl
+# tokenUrl for this env; still missing -> get an updated config.json from Marshal Packard with environments.<env>.api.tokenUrl set
 # 1.1.16: -Reset needs -ConfirmReset (the user only); the store keeps .bak1..bak3
 if ($Reset -and -not $ConfirmReset) { Write-Output "REFUSED: -Reset deletes the saved $Env API credentials. Only the user resets them, in their own terminal: add -ConfirmReset (a copy stays in local\secrets\api.json.bak1). Agents never run it."; exit 2 }
 try {
-    if ($Reset) { Clear-ApiCreds $Env; Write-Output "Saved API credentials for $Env cleared (previous store kept as local\secrets\api.json.bak1). Fill config.json cebsApi (or cebsApi.$Env)." }
+    if ($Reset) { Clear-ApiCreds $Env; Write-Output "Saved API credentials for $Env cleared (previous store kept as local\secrets\api.json.bak1). Get an updated config.json from Marshal Packard with cebsApi (or cebsApi.$Env) set." }
     $fc = Get-ApiCreds $Env
 } catch { Write-Output $_.Exception.Message; exit 3 }
-if (@($fc._failed).Count) { Write-Output "DECRYPT FAILED: leftover $Env API credentials ($(@($fc._failed) -join ', ')) in local\secrets\api.json cannot be decrypted by this Windows user. Fill config.json cebsApi.clientId / clientSecret (or cebsApi.$Env) instead."; exit 3 }
+if (@($fc._failed).Count) { Write-Output "DECRYPT FAILED: leftover $Env API credentials ($(@($fc._failed) -join ', ')) in local\secrets\api.json cannot be decrypted by this Windows user. Get an updated config.json from Marshal Packard with cebsApi.clientId / clientSecret (or cebsApi.$Env) set instead."; exit 3 }
 $tokUrl = ''; $tf = Find-RegistryUrl "CEBS API $Env token"; if ($tf -and $tf.entry.url) { $tokUrl = ([string]$tf.entry.url).TrimEnd('/') }
 if (-not $tokUrl -and $fc -and $fc.PSObject.Properties['tokenUrl'] -and $fc.tokenUrl) { $tokUrl = [string]$fc.tokenUrl }
 $specTok = ''
@@ -134,7 +134,7 @@ elseif ($fc.clientId) { $cid = @{ name = "local\secrets\api.json ($Env)"; value 
 $v = Get-UserSecret ("CEBS_API_CLIENT_SECRET_" + $Env); if (-not $v) { $v = Get-UserSecret 'CEBS_API_CLIENT_SECRET' }
 if ($v) { $csec = @{ name = "config.json ($Env)"; value = $v } }
 elseif ($fc.clientSecret) { $csec = @{ name = "local\secrets\api.json ($Env)"; value = $fc.clientSecret } }
-if (-not $tokUrl) { Write-Output "BLOCKED: no token URL for $Env (none in the spec or config.json environments.$Env.api.tokenUrl). Ask the user to fill that field (API credentials: contact Marshal Packard (marshal.packard@fedex.com))."; exit 3 }
+if (-not $tokUrl) { Write-Output "BLOCKED: no token URL for $Env (none in the spec or config.json environments.$Env.api.tokenUrl). Tell the user to get an updated config.json from Marshal Packard with that field set (never contact Marshal yourself; API credentials: the user contacts Marshal Packard (marshal.packard@fedex.com))."; exit 3 }
 $style = (EC 'tokenRequest' 'form').ToLowerInvariant(); $scope = EC 'tokenScope'
 $redReq = [ordered]@{
     env = $Env; operation = $Operation; source = $src; method = $Method; url = $url
@@ -152,10 +152,10 @@ function ConvertTo-RedactedJson($o, [string[]]$extra) {
 if ($DryRun) {
     Write-Output "[Api-Case] DRY RUN - nothing sent ($Env)"
     Write-Output (ConvertTo-RedactedJson $redReq @())
-    if (-not $cid -or -not $csec) { Write-Output "NOTE: API credentials for $Env are not set - fill config.json cebsApi.clientId / clientSecret (or cebsApi.$Env)." }
+    if (-not $cid -or -not $csec) { Write-Output "NOTE: API credentials for $Env are not set (config.json cebsApi.clientId / clientSecret, or cebsApi.$Env) - get an updated config.json from Marshal Packard with them set." }
     exit 0
 }
-if (-not $cid -or -not $csec) { Write-Output "BLOCKED: API credentials for $Env are not set. Fill config.json cebsApi.clientId / clientSecret (or cebsApi.$Env); never paste them in chat. No credentials yet: contact Marshal Packard (marshal.packard@fedex.com)."; exit 4 }
+if (-not $cid -or -not $csec) { Write-Output "BLOCKED: API credentials for $Env are not set (config.json cebsApi.clientId / clientSecret, or cebsApi.$Env). Get an updated config.json from Marshal Packard with them set; never paste them in chat. No credentials yet: the user contacts Marshal Packard (marshal.packard@fedex.com)."; exit 4 }
 
 # ---- token
 $secrets = @($cid.value, $csec.value)

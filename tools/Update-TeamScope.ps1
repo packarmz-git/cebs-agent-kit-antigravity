@@ -400,13 +400,13 @@ $codeConfigured = Get-KitTeamCode
 if (-not $codeConfigured) {
     Write-Msg '[Kit] Team code: missing'
     Write-Msg 'AGENT: ASK-TEAM-CODE'
-    Write-Msg 'Ask the dev to set config.json team to their team code (PP for Pega Pioneers). This is not a secret. Do not guess. Then re-run the command. Nothing was changed.'
+    Write-Msg 'Tell the dev to get an updated config.json from Marshal Packard with team set (config.json team, their team code; not a secret). Never contact Marshal yourself. Do not guess. Then re-run the command. Nothing was changed.'
     exit 1
 }
 if (-not (Test-TeamCodeSafe $codeConfigured)) {
     Write-Msg ("[Kit] Team code is not a valid folder code: $codeConfigured")
     Write-Msg 'AGENT: ASK-TEAM-CODE'
-    Write-Msg 'Ask the dev to set config.json team to a letters-and-digits code (for example PP). Nothing was changed.'
+    Write-Msg 'Tell the dev to get an updated config.json from Marshal Packard with team set to a letters-and-digits code (config.json team, for example PP). Never contact Marshal yourself. Nothing was changed.'
     exit 1
 }
 

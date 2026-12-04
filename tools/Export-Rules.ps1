@@ -31,7 +31,7 @@
   name only; the exact version is resolved at code review.
   Result (1.1.14, machine-readable last lines): EXPORT: OK <folder> (exit 0) | EXPORT: NEEDS-SIGNIN env=<env> signin=<url>
   (exit 4: Pega sent its sign-in page) | EXPORT: TIMEOUT env=<env> url=<export URL> (1.1.15, exit 5: no zip - NOT a sign-in;
-  never run -SignIn for it) | EXPORT: NEEDS-URL env=<env> (exit 3) | EXPORT: NEEDS-APP (exit 3: fill config.json pegaApp).
+  never run -SignIn for it) | EXPORT: NEEDS-URL env=<env> (exit 3) | EXPORT: NEEDS-APP (exit 3: config.json pegaApp is not set; get an updated config.json from Marshal Packard).
   -SignIn prints the env URL for the Playwright window (use -OpenDefaultBrowser only to Start-Process it). If a Pega login
   appears, the agent fills config.json pegaLogin with Get-ConfigValue.ps1, then browser_navigate the export URL again.
   This script never sees, asks for, or stores credentials. It polls Downloads / tmp\downloads / .playwright-mcp / %TEMP%\playwright* for a NEW
@@ -118,7 +118,7 @@ function Get-ExportApp {
 }
 function Out-NeedsApp {
     Write-Output "EXPORT: NEEDS-APP env=$envLabel"
-    Write-Output 'Fill config.json pegaApp with your Pega application alias (the part after /prweb/app/ in your Dev Studio URL). Exports need it. Then re-run.'
+    Write-Output 'config.json pegaApp is not set (your Pega application alias, the part after /prweb/app/ in your Dev Studio URL). Get an updated config.json from Marshal Packard with pegaApp set. Exports need it. Then re-run.'
     exit 3
 }
 $script:ExportUrl = ''
@@ -127,7 +127,7 @@ function Out-Timeout([string]$why, [string]$dirs) {
     # 1.1.15: no zip is NOT proof of a missing sign-in (the user is often signed in; the zip may have gone to another folder,
     #   or the tab shows an error). Only Out-NeedsSignIn (a sign-in page came back) asks for a sign-in.
     Write-Output "EXPORT: TIMEOUT env=$envLabel url=$(if ($script:ExportUrl) { $script:ExportUrl } else { '-' })"
-    Write-Output "No RuleExports zip $why in: $dirs. Do NOT treat TIMEOUT as a missing sign-in. Look at the Playwright tab: a saved zip or a GUID / extensionless file -> Export-Rules.ps1 -ZipPath <file> (PK magic bytes are enough); still downloading -> Export-Rules.ps1 -WaitOnly; a Pega sign-in page -> fill config.json pegaLogin in that window (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values), then browser_navigate the export URL again and run -WaitOnly; 'Resource Requested' / an error page -> report the URL above (or fill config.json pegaApp if the URL used /PRServlet because the app alias was missing)."
+    Write-Output "No RuleExports zip $why in: $dirs. Do NOT treat TIMEOUT as a missing sign-in. Look at the Playwright tab: a saved zip or a GUID / extensionless file -> Export-Rules.ps1 -ZipPath <file> (PK magic bytes are enough); still downloading -> Export-Rules.ps1 -WaitOnly; a Pega sign-in page -> fill config.json pegaLogin in that window (.\tools\Get-ConfigValue.ps1 -Path pegaLogin.username / pegaLogin.password; never echo the values), then browser_navigate the export URL again and run -WaitOnly; 'Resource Requested' / an error page -> report the URL above (or, if the URL used /PRServlet because the app alias was missing, get an updated config.json from Marshal Packard with pegaApp set)."
     exit 5
 }
 function Out-NeedsSignIn([string]$why) {

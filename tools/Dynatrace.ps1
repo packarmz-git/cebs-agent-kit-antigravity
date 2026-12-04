@@ -293,7 +293,7 @@ if ($mode -eq 'browser') {
     $B.Add("  2 Results: download the table as CSV into $rf, or read the rendered rows and write them there (header timestamp,loglevel,content).")
     $B.Add("  3 Summarize: tools\Dynatrace.ps1 Summarize -InputFile `"$rf`" -Env $Env$(if ($corr.Count) { ' -CaseId ' + ($corr -join ',') })$(if ($Item) { ' -Item ' + $Item })")
     $B.Add("  Problems: run the second query in the .dql file; list open problems in the report.")
-    $B.Add("API instead: the user fills config.json dynatrace.platformToken (or classicToken / OAuth client); this call then uses it automatically.")
+    $B.Add("API instead: the user gets an updated config.json from Marshal Packard with dynatrace.platformToken (or classicToken / OAuth client) set; this call then uses it automatically.")
     Write-Output ($B -join "`n")
     exit 0
 }

@@ -388,7 +388,7 @@ function Get-V1Meta {
         $pref = 'BacklogItem'; if ($Asset -eq 'Epic') { $pref = 'PortfolioItem' }
         $acName = @(@($acAll | Where-Object { $_ -match "(?i)$pref`$" }) + @($acAll | Where-Object { $Asset -ne 'Epic' -or $_ -notmatch '(?i)BacklogItem$' })) | Select-Object -First 1
         $cf = Join-Kit 'config.json'
-        if (-not (Test-Path -LiteralPath $cf)) { Write-Host '[V1] config.json is missing, so the field names were not saved. Copy config.template.json to config.json and fill it in.'; return }
+        if (-not (Test-Path -LiteralPath $cf)) { Write-Host '[V1] config.json is missing, so the field names were not saved. Get your config.json from Marshal Packard and save it in the kit folder, then run this again.'; return }
         $j = [System.IO.File]::ReadAllText($cf) | ConvertFrom-Json
         if (-not ($j.PSObject.Properties.Name -contains 'v1Fields') -or $null -eq $j.v1Fields) { $j | Add-Member -NotePropertyName v1Fields -NotePropertyValue ([pscustomobject]@{}) -Force }
         $j.v1Fields | Add-Member -NotePropertyName $Asset -NotePropertyValue $names -Force
@@ -426,7 +426,7 @@ function Test-V1Auth {
     #>
     param([int]$TimeoutSec = 20)
     $tok = (Get-V1Token)
-    if (-not $tok) { return [pscustomobject]@{ status = 'missing'; detail = 'V1_TOKEN is not set. Fill config.json versionOne.token (V1 > avatar > Applications; never paste a token into chat).' } }
+    if (-not $tok) { return [pscustomobject]@{ status = 'missing'; detail = 'V1_TOKEN is not set (config.json versionOne.token). Get an updated config.json from Marshal Packard with versionOne.token set (never paste a token into chat).' } }
     try { $url = Get-V1RestUrl (New-V1Query 'Member' "IsSelf='true'" @('Name')) } catch { return [pscustomobject]@{ status = 'error'; detail = $_.Exception.Message } }
     try {
         $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec $TimeoutSec -Headers @{ Authorization = ('Bearer ' + $tok); Accept = 'application/xml' }

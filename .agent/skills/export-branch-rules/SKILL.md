@@ -43,7 +43,7 @@ User says any of: "export branch PP_B2950259", "export all rules in branch B2950
 - `BRANCH: EMPTY` - ruleset exists but no Rule-* rows visible in `ruleLookupView`.
 - `BRANCH: NEEDS-ENV` - ask L1..L6 once, re-run.
 - `BRANCH: URL` / `EXPORT: URL` - `browser_navigate` the printed URL in Playwright (sign in with `config.json` `pegaLogin` via Get-ConfigValue if a login page appears, then navigate the export URL again). Then re-run the printed `Export-BranchRules.ps1 ... -WaitOnly` command (do not call `Export-Rules -WaitOnly` yourself; the branch script waits and continues the next batch, which may print another URL). Do not launch the Windows default browser (no `-OpenDefaultBrowser` unless the user asked for it).
-- `EXPORT: NEEDS-SIGNIN` / `EXPORT: TIMEOUT` / `EXPORT: NEEDS-APP` / `BRANCH: DB-FAIL` - same handling as the **rule-export** skill (TIMEOUT is not a missing sign-in; NEEDS-APP means fill `config.json` `pegaApp`).
+- `EXPORT: NEEDS-SIGNIN` / `EXPORT: TIMEOUT` / `EXPORT: NEEDS-APP` / `BRANCH: DB-FAIL` - same handling as the **rule-export** skill (TIMEOUT is not a missing sign-in; NEEDS-APP means the user gets an updated `config.json` from Marshal Packard with `pegaApp` set).
 
 ## Reuses
 - `.\tools\Db-Query.ps1` (list branch rules / base versions on `config.ruleLookupView`, default `pr4_rule_vw`). 1.1.46: batched -

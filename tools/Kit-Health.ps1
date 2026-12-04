@@ -94,13 +94,13 @@ function Show-Health {
 function Show-Config {
     $cfgPath = Join-Kit 'config.json'
     if (-not (Test-Path -LiteralPath $cfgPath)) {
-        Add-Missing 'config.json is missing. Copy config.template.json to config.json in the kit folder and replace the <CAPS> placeholders with your own values (the kit never creates this file for you).'
+        Add-Missing 'config.json is missing - get your config.json from Marshal Packard and save it in the kit folder (next to Setup-Workspace.ps1). Do not create or fill it yourself.'
     } else {
         try { $null = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json; Add-Ok 'config.json present' }
         catch {
             $tn = $_.Exception.GetType().Name
             if ($tn -match 'Json' -or $_.Exception.Message -match '(?i)JSON|cannot be converted') {
-                Add-Missing ("config.json is not valid JSON ($tn) - fix the file (a trailing comma is a common cause), or replace it with a fresh copy of config.template.json. Do not paste the contents into chat.")
+                Add-Missing ("config.json is not valid JSON ($tn) - get an updated config.json from Marshal Packard and replace this file. Do not paste the contents into chat.")
             } else {
                 Add-Missing ("config.json could not be read ($tn) - fix the file or permissions. Do not paste the contents into chat.")
             }
@@ -143,18 +143,18 @@ function Show-Config {
         }
     }
     if ($legacy) {
-        Add-Opt ("leftover credentials.json is still present (" + (Get-RelKit $legacy) + ") - tools read it as a fallback; prefer moving those values into config.json")
+        Add-Opt ("leftover credentials.json is still present (" + (Get-RelKit $legacy) + ") - tools read it as a fallback; get an updated config.json from Marshal Packard that includes those values")
     }
 
     try {
         $app = [string](Get-KitConfig)['pegaApp']
         if (Test-CredPlaceholder $app) {
-            Add-Missing 'Pega app alias is not set - fill config.json pegaApp with your Pega application alias (the part after /prweb/app/ in your Dev Studio URL). Exports need it.'
+            Add-Missing 'Pega app alias is not set (config.json pegaApp) - get an updated config.json from Marshal Packard with pegaApp set (your Pega application alias, the part after /prweb/app/ in your Dev Studio URL). Exports need it.'
         } else {
             Add-Ok 'Pega app alias is set (config.json pegaApp; value not shown)'
         }
     } catch {
-        Add-Missing 'Pega app alias is not set - fill config.json pegaApp with your Pega application alias (the part after /prweb/app/ in your Dev Studio URL). Exports need it.'
+        Add-Missing 'Pega app alias is not set (config.json pegaApp) - get an updated config.json from Marshal Packard with pegaApp set (your Pega application alias, the part after /prweb/app/ in your Dev Studio URL). Exports need it.'
     }
 
     try {
@@ -162,9 +162,9 @@ function Show-Config {
         $cfg = Get-KitConfig
         if ($cfg.Contains('team')) { $team = ([string]$cfg['team']).Trim() }
         if (-not $team -or (Test-CredPlaceholder $team)) {
-            Add-Missing 'Team code is not set - set config.json team to your team code (PP for Pega Pioneers). This is not a secret.'
+            Add-Missing 'Team code is not set (config.json team) - get an updated config.json from Marshal Packard with team set to your team code. This is not a secret.'
         } elseif ($team -notmatch '^[A-Za-z0-9]{1,16}$') {
-            Add-Missing 'Team code is not a valid folder code - set config.json team to letters and digits only (for example PP).'
+            Add-Missing 'Team code is not a valid folder code (config.json team; letters and digits only, for example PP) - get an updated config.json from Marshal Packard with team corrected.'
         } else {
             Add-Ok ("Team code is $team - read only team\$team\SCOPE.md and ignore every other folder under team\")
             $sf = Join-Kit ("team\$team\SCOPE.md")
@@ -173,22 +173,22 @@ function Show-Config {
             }
         }
     } catch {
-        Add-Missing 'Team code is not set - set config.json team to your team code (PP for Pega Pioneers). This is not a secret.'
+        Add-Missing 'Team code is not set (config.json team) - get an updated config.json from Marshal Packard with team set to your team code. This is not a secret.'
     }
 
     $pegaOk = $false
     try {
         $pg = Get-PegaCreds ''
         if (@($pg._failed).Count) {
-            Add-Missing 'Pega login in the leftover encrypted store cannot be decrypted by this Windows user - fill config.json pegaLogin.username and pegaLogin.password'
+            Add-Missing 'Pega login in the leftover encrypted store cannot be decrypted by this Windows user (config.json pegaLogin.username / pegaLogin.password) - get an updated config.json from Marshal Packard with pegaLogin set'
         } elseif ($pg.user -and $pg.password) {
             Add-Ok 'Pega login present (config.json pegaLogin; value not shown)'
             $pegaOk = $true
         } else {
-            Add-Missing 'Pega login is not set - fill config.json pegaLogin.username and pegaLogin.password. Do not paste the password into chat'
+            Add-Missing 'Pega login is not set (config.json pegaLogin.username / pegaLogin.password) - get an updated config.json from Marshal Packard with pegaLogin set. Do not paste the password into chat'
         }
     } catch {
-        Add-Missing 'Pega login is not set - fill config.json pegaLogin.username and pegaLogin.password'
+        Add-Missing 'Pega login is not set (config.json pegaLogin.username / pegaLogin.password) - get an updated config.json from Marshal Packard with pegaLogin set'
     }
 
     $defaultDbEnvs = @('L1', 'L3', 'L4', 'L6')
@@ -204,12 +204,12 @@ function Show-Config {
     }
     if ($withPwd.Count) {
         Add-Ok ("Oracle password filled for " + ($withPwd -join ', ') + " (connect/user are kit defaults; .\tools\Db-Query.ps1)")
-        if ($noPwd.Count) { Add-Opt ("Oracle password not set for " + ($noPwd -join ', ') + " - fill config.json environments.<env>.db.password if you use that env") }
+        if ($noPwd.Count) { Add-Opt ("Oracle password not set for " + ($noPwd -join ', ') + " (config.json environments.<env>.db.password) - if you use that env, get an updated config.json from Marshal Packard with it set") }
         if ($failed.Count) { Add-Opt ("Oracle saved password not readable for " + ($failed -join ', ') + " - re-enter config.json environments.<env>.db.password") }
     } else {
         $extra = ''
         if ($failed.Count) { $extra = ' Saved password not readable for ' + ($failed -join ', ') + '.' }
-        Add-Missing ("Oracle password is not set for L1/L3/L4/L6 - fill config.json environments.<env>.db.password (connect strings and user CASEEBS_DEV_RO_APP are already defaulted).$extra")
+        Add-Missing ("Oracle password is not set for L1/L3/L4/L6 (config.json environments.<env>.db.password) - get an updated config.json from Marshal Packard with the password set for each env you use (connect strings and user CASEEBS_DEV_RO_APP are already defaulted).$extra")
     }
 
     $dtTok = $false
@@ -228,7 +228,7 @@ function Show-Config {
     try {
         $v1s = Get-V1TokenStored
         if (@($v1s._failed).Count) {
-            Add-Missing 'VersionOne token in the leftover encrypted store cannot be decrypted by this Windows user - fill config.json versionOne.token'
+            Add-Missing 'VersionOne token in the leftover encrypted store cannot be decrypted by this Windows user (config.json versionOne.token) - get an updated config.json from Marshal Packard with versionOne.token set'
             $v1ok = $true
         } elseif ($v1s.token) {
             Add-Ok 'VersionOne token saved (DPAPI, this Windows user)'
@@ -238,7 +238,7 @@ function Show-Config {
     if (-not $v1ok) {
         $v1 = $null; try { $v1 = Get-UserSecret 'V1_TOKEN' } catch { }
         if ($v1) { Add-Ok 'VersionOne token present (config.json versionOne.token; value not shown)' }
-        else { Add-Missing 'VersionOne token is not set - fill config.json versionOne.token (V1 > avatar > Applications). Do not paste the token into chat' }
+        else { Add-Missing 'VersionOne token is not set (config.json versionOne.token) - get an updated config.json from Marshal Packard with versionOne.token set. Do not paste the token into chat' }
     }
 
     Add-Ok 'Octane is UI-driven (Playwright skill octane-browser); no API key is required'
@@ -249,7 +249,7 @@ function Show-Config {
         if ($v) { $api = $true; break }
     }
     if ($api) { Add-Ok 'CEBS API client present (optional)' }
-    else { Add-Opt 'CEBS API client not set (optional) - fill config.json cebsApi.clientId / clientSecret' }
+    else { Add-Opt 'CEBS API client not set (optional; config.json cebsApi.clientId / cebsApi.clientSecret) - if you need it, get an updated config.json from Marshal Packard with cebsApi set' }
 
     $pw = Test-PlaywrightInstalled
     if ($pw.ok) { Add-Ok ("Playwright MCP: " + $pw.why) }
@@ -261,7 +261,7 @@ function Show-Config {
     foreach ($l in $miss) { Write-Output ("  MISSING: $l") }
     if ($miss.Count) {
         Write-Output 'SETUP: INCOMPLETE'
-        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing, the user copies config.template.json to config.json (do not create it for them); if config/environments.json is missing, restore it from git (never copy URLs into config.json); fill the named secret fields in config.json; .\tools\Enable-PlaywrightMcp.ps1 -Install and refresh MCP servers. The agent has standing permission to use any value already set in config.json (Get-ConfigValue.ps1) without asking, including to sign in to Pega. Never invent or guess values, and never echo a credential in the chat.'
+        Write-Output 'Ask the user to finish setup, naming the MISSING lines. Typical fixes: if config.json is missing or a config.json field is MISSING, tell the user to get an updated config.json from Marshal Packard, naming each missing field (never create or edit config.json for them, and never contact Marshal yourself); if config/environments.json is missing, restore it from git (never copy URLs into config.json); .\tools\Enable-PlaywrightMcp.ps1 -Install and refresh MCP servers. The agent has standing permission to use any value already set in config.json (Get-ConfigValue.ps1) without asking, including to sign in to Pega. Never invent or guess values, and never echo a credential in the chat.'
     } else {
         Write-Output 'SETUP: OK'
     }

@@ -1,8 +1,8 @@
 {
-  "kitVersion": "1.1.47",
+  "kitVersion": "1.1.48",
   "_readme": "Kit defaults that are not environment URLs, read automatically; do not copy or edit. Environment URLs, Oracle connect/user, Dynatrace tenant/segment, Octane, VersionOne base URL and allowed hosts live in config/environments.json (shared, git-tracked; the kit owner edits and pushes; /update-kit picks up changes; never edit it locally). Your own secrets go in config.json, which you copy from config.template.json yourself (the kit never creates it). config.json is gitignored and is not repo content. Load order: config/environments.json (authoritative for URLs and hosts) < config.example.json (non-URL kit defaults) < config.json / local\\config.json (secrets and per-user fields only; team is a non-secret per-clone field). URL keys still listed in config.json are ignored (one warning); use localOverrides for a personal test. Keys starting with _ are comments. Fill passwords and tokens only in your local config.json; never put secrets in this example and never commit config.json. Pega login is config.json pegaLogin.username / pegaLogin.password; the VersionOne token is config.json versionOne.token. team is the non-secret team folder code (default PP).",
 
-  "_pegaApp": "Leave empty here (not a kit default). Each user fills config.json pegaApp with their Pega application alias (the part after /prweb/app/ in the Dev Studio URL). Exports need it.",
+  "_pegaApp": "Leave empty here (not a kit default). Each user's config.json (from Marshal Packard) sets pegaApp to their Pega application alias (the part after /prweb/app/ in the Dev Studio URL). Exports need it.",
   "pegaApp": "",
   "pegaEnv": "L1",
   "_ppmReleaseWorkbookName": "File name of the master workbook that File-PpmDocs.ps1 keeps in each release folder (PPM - TC + CR\\<PI>\\<Mon YYYY>). Tokens: {TEAM} (team code) and {RELEASE} (for example Oct 2025). Default: {TEAM} {RELEASE} Release.xlsx.",
@@ -26,7 +26,7 @@
   "_versionOne": "The personal access token belongs in your local config.json versionOne.token (V1 > avatar > Applications). baseUrl lives in config/environments.json. Leave token empty in this example.",
   "versionOne": { "token": "" },
 
-  "_cebsApi": "Optional OAuth2 client for Api-Case.ps1. API URLs live in config/environments.json. Fill clientId / clientSecret in your local config.json (or the L1 / L3 / L4 / L6 objects to override one env).",
+  "_cebsApi": "Optional OAuth2 client for Api-Case.ps1. API URLs live in config/environments.json. clientId / clientSecret come in your local config.json from Marshal Packard (or the L1 / L3 / L4 / L6 objects to override one env).",
   "cebsApi": {
     "clientId": "",
     "clientSecret": "",

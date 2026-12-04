@@ -7,7 +7,7 @@
 - Epic / portfolio AC field: `Custom_AcceptanceCriteriaPortfolioItem`
 - Field discovery (fast; meta.v1 is slow): https://www19.v1host.com/FedEx/rest-1.v1/Data/AttributeDefinition?where=AssetType.Name='Story'&sel=Name&find=Accept&findin=Name
 - Timebox (sprint) name format: `CEBS - CY26 - PI.05.01`
-- Personal access token: V1 -> avatar -> Applications (assumed location - confirm on first use). Stored in config.json versionOne.token.
+- Personal access token: V1 -> avatar -> Applications (assumed location - confirm on first use). Stored in config.json versionOne.token (provided by Marshal Packard).
 - Item page: https://www19.v1host.com/FedEx/assetdetail.v1?oid=Story:<oid>
 
 ## Pega (dev / test only - never Prod)
@@ -16,7 +16,7 @@
 - Export-Rules builds that URL from any saved shape (`https://host:port`, `/prweb`, `/PRWeb/`, `/prweb/app/<alias>/...`,
   `/prweb/PRServlet`, `/prweb/PRAuth/...`, with query / hash): origin + `/prweb/app/<alias>/?pyActivity=...`; the alias is
   `-App`, else the one in the saved URL, else `config.json` `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL;
-  fill it in `config.json` when unset - placeholders count as unset; exports need it). Fallback form (`exportUrlForm: "servlet"`):
+  when unset, get an updated `config.json` from Marshal Packard - placeholders count as unset; exports need it). Fallback form (`exportUrlForm: "servlet"`):
   `<origin>/prweb/PRServlet?pyActivity=...`. The L1 saved URL stays the base `/prweb/` form. `ExportRuleXMLBatch` matches the
   exact Applies-To class (no inheritance); a wildcard `*` returns `INVALID ENTRY`. If the result is NOT FOUND, find the
   defining class (Dev Studio search, or `pr4_rule_vw` by exact `pyRuleName`, latest version only, with the `db-query` skill) and retry.

@@ -49,7 +49,7 @@ Ask the user only for what no source has (an env, a URL, a yes/no) - one questio
 ## Fallbacks
 - `EXPORT: URL` -> `browser_navigate` in Playwright; if a Pega login appears, sign in with `pegaLogin` (Get-ConfigValue; never echo values) and navigate the export URL again, then `-WaitOnly`.
 - `EXPORT: NEEDS-SIGNIN` / `EXPORT: SIGNIN-URL` -> sign in in Playwright with `pegaLogin`, then `browser_navigate` the export URL and `-WaitOnly`. Do not open the Windows default browser.
-- `EXPORT: NEEDS-APP` -> ask the user to fill `config.json` `pegaApp` (the alias after `/prweb/app/` in the Dev Studio URL).
+- `EXPORT: NEEDS-APP` -> tell the user to get an updated config.json from Marshal Packard with `config.json` `pegaApp` set (the alias after `/prweb/app/` in the Dev Studio URL; never contact Marshal yourself).
 - `EXPORT: TIMEOUT` -> NOT a sign-in (never `-SignIn`): `-ZipPath <file>` / `-WaitOnly`, or show the user the printed URL (rule-export skill).
 - `EXPORT: NEEDS-URL` -> ask that env's URL once (`Memory.ps1 Pega-Url -Env <L?>`), re-run.
 - Rule NOT FOUND in `_summary.txt` -> check class / type in the app map or KB, retry once with `*` as the class; then Dev Studio search (last resort, say why).

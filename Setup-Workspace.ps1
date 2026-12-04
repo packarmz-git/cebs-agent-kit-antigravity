@@ -3,7 +3,7 @@
   One-time (and re-runnable) setup of the CEBS Agent Kit workspace for Antigravity. No admin needed. Never deletes anything.
 .DESCRIPTION
   Run it once from the kit folder after you open the folder in Antigravity (or any time later; it is idempotent):
-    - checks that config.json exists (it never creates it; copy config.template.json yourself) and creates the runtime folders (local, memory, work, tmp; all gitignored)
+    - checks that config.json exists (it never creates it; the dev gets config.json from Marshal Packard) and creates the runtime folders (local, memory, work, tmp; all gitignored)
     - builds the application primer (local\instructions, gitignored) and checks the kit index; it never modifies tracked repo files
     - installs the pinned Oracle driver for tools\Db-Query.ps1 (skip with -NoDriver)
     - clones / updates the CEBS API (Swagger) portal next to the kit (skip with -NoApiPortal)
@@ -80,7 +80,7 @@ function Step([string]$rel, [object[]]$argv, [string]$prefix = '') {
 }
 $cfg = Join-Path $kit 'config.json'
 if (-not (Test-Path -LiteralPath $cfg)) {
-    Write-Host 'WARNING: config.json is missing. Copy config.template.json to config.json in the kit folder and replace the <CAPS> placeholders with your own values (the kit never creates this file for you). Then run .\tools\Kit-Health.ps1 -Config.'
+    Write-Host 'WARNING: config.json is missing. Get your config.json from Marshal Packard and save it in the kit folder (next to Setup-Workspace.ps1). Do not create or fill it yourself. Then run .\tools\Kit-Health.ps1 -Config.'
 }
 $gem = Join-Path $kit 'GEMINI.md'
 $gex = Join-Path $kit 'GEMINI.example.md'
@@ -89,7 +89,7 @@ if ((-not (Test-Path -LiteralPath $gem)) -and (Test-Path -LiteralPath $gex)) {
     Write-Host 'Created GEMINI.md from GEMINI.example.md (your personal memory, auto-loaded into every chat; gitignored).'
 }
 if (Test-Path -LiteralPath (Join-Path $kit 'credentials.json')) {
-    Write-Host 'Note: a leftover credentials.json is still present. Tools read it as a fallback; prefer moving those values into config.json.'
+    Write-Host 'Note: a leftover credentials.json is still present. Tools read it as a fallback; get an updated config.json from Marshal Packard that includes those values.'
 }
 foreach ($d in @('local', 'memory\shared', 'memory\archive', 'work', 'work\_shared', 'tmp')) {
     $p = Join-Path $kit $d; if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }
@@ -108,7 +108,7 @@ Step 'tools\Enable-PlaywrightMcp.ps1' @('-Check') '  '
 Write-Host ''
 Write-Host 'Next steps (see README.md):'
 Write-Host '  1. Add the playwright server in Antigravity: Agent panel > ... > MCP Servers > Manage MCP Servers > View raw config (paste playwright\mcp_config.json).'
-Write-Host '  2. Open config.json and fill the placeholders (Pega login, VersionOne token, Oracle passwords, Dynatrace tokens). Check with .\tools\Kit-Health.ps1 -Config.'
+Write-Host '  2. Save the config.json you got from Marshal Packard in this folder (do not create or fill it yourself). Check with .\tools\Kit-Health.ps1 -Config; send any missing field it names to Marshal Packard for an updated file.'
 Write-Host '  3. In Antigravity, File > Open Folder on this directory; start a new conversation and describe the task (type / for workflows).'
 Step 'tools\Kit-Health.ps1' @()
 Write-Host ''
