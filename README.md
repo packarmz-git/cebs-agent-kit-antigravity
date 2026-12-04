@@ -16,7 +16,7 @@ AGENTS.md                      pointer for agents to the orientation rule
 README.md                      this file
 GEMINI.example.md              template for your personal GEMINI.md (gitignored)
 Setup-Workspace.ps1            one-time (re-runnable) setup script
-config.template.json           your config template with <CAPS> placeholders (copy it to config.json yourself)
+config.template.json           config layout reference for the kit owner (devs get config.json from Marshal Packard)
 config.example.json            kit defaults (read automatically; do not edit)
 .agent/
   rules/00-cebs-orientation.md always-on, self-sufficient orientation (enough for a new chat)
@@ -81,7 +81,7 @@ Setup-Workspace checks that `config.json` exists (it does not create it), create
 application and Pega primers (`local/instructions/`) and `docs/kit-index.md`, installs the free Oracle driver for `Db-Query`
 (skip with `-NoDriver`), clones the CEBS API portal next to the kit (skip with `-NoApiPortal`), and checks Node.js. Every
 step only warns on failure, and it can be run again at any time. Then continue with the Playwright browser (section 4),
-personal tokens (section 5), and a role (section 6). Optional personal notes: copy `GEMINI.example.md` to `GEMINI.md`.
+your `config.json` from Marshal Packard (section 5), and a role (section 6). Optional personal notes: copy `GEMINI.example.md` to `GEMINI.md`.
 
 ## 4. Playwright MCP server
 
@@ -113,19 +113,19 @@ Rule exports land in Downloads, `<kit>\tmp\downloads`, `.playwright-mcp\` or the
 
 ## 5. Local config and tokens
 
-Nothing secret is in this package. Your local `config.json` (Pega URLs, DB, tokens, Pega login) stays on your machine (gitignored; not repo content).
+Nothing secret is in this package. Get your `config.json` from Marshal Packard and save it in the kit folder as `config.json` (next to `Setup-Workspace.ps1`; for example `%USERPROFILE%\Documents\cebs-agent-kit-antigravity\config.json`). Do not create it, copy it from `config.template.json`, or fill it in yourself. It stays on your machine (gitignored; `git pull` never overwrites it). Never commit it or paste it into a chat. If `.\tools\Kit-Health.ps1 -Config` reports something in it missing, send that line to Marshal Packard for an updated file. Environment URLs and other non-secret endpoints live in `config/environments.json` (shared, git-tracked; never edit it locally). Dynatrace and Octane are used in the Playwright UI (no API token required).
 
-Copy `config.template.json` to `config.json` (the kit never creates it; Setup and Kit-Health only tell you if it is missing). That file is yours alone. Environment URLs and other non-secret endpoints live in `config/environments.json` (shared, git-tracked; `/update-kit` picks up changes; never edit it locally). Replace the `<CAPS>` placeholders in `config.json` with your secrets (Pega login, VersionOne token, Oracle passwords, optional CEBS API client). Dynatrace and Octane are used in the Playwright UI (no API token required). There is no prompting script; edit the file.
+For reference, what the file holds:
 
-| What | Where it lives | Set with |
+| What | Where it lives | Provided by |
 |---|---|---|
-| Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; fill password) | `config.json` (`environments.<env>.db.password`). Fallback: `local/secrets/db.json` (DPAPI) | fill the password in `config.json`; `.\tools\Db-Query.ps1 -Check` shows status |
+| Oracle test DB (L1/L3/L4/L6 connect + user are kit defaults; password in config.json) | `config.json` (`environments.<env>.db.password`). Fallback: `local/secrets/db.json` (DPAPI) | Marshal Packard (in your `config.json`); `.\tools\Db-Query.ps1 -Check` shows status |
 | Dynatrace (NPE tenant and `pcf-fedex-eai` / `pcf-eai: 3534799` segment are kit defaults; API is rejected) | `config.json` (`dynatrace.tenantUrl`) | Playwright UI flow (skill `dynatrace-test-check`): open the tenant, hand off sign-in, query Logs, summarize with a screenshot. A token is not required. |
-| V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | fill `config.json` `versionOne.token` (V1 > avatar > Applications). The same token attaches the design plan, test cases and AI code review when each is written or revised (the V1 user needs permission to add and update attachments) |
+| V1 personal access token | `config.json` (`versionOne.token`). Silent fallback: leftover env var or `local/secrets/v1.json` | Marshal Packard (in your `config.json`). The same token attaches the design plan, test cases and AI code review when each is written or revised (the V1 user needs permission to add and update attachments) |
 | Octane workspace (UI only; no API key) | `config.json` `octane` (baseUrl, sharedSpaceId `642011`, workspaceId `6006`) | already defaulted; open in Playwright (skill `octane-browser`, workflow `/octane`). The agent hands off sign-in and waits until you say you are done, then looks up, comments or updates items in the UI. |
-| CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | fill `config.json` `cebsApi.clientId` / `clientSecret` (or `cebsApi.<env>`) |
-| Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | fill `config.json`. Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with it on the non-LDAP `/prweb/` URL without asking; MFA / SSO device prompts stay yours. Use the LDAP `/prweb/PRWebLDAP1/` form only if needed; the agent then hands the window to you. |
-| Pega application alias | `config.json` `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL) | fill `config.json`; placeholders count as unset. Exports need it. |
+| CEBS API client (optional per-env L1 / L3 / L4 / L6) | `config.json` (`cebsApi`), or leftover user environment variables / `local/secrets/api.json` | Marshal Packard (in your `config.json`) |
+| Pega login (username + password) | `config.json` `pegaLogin.username` / `pegaLogin.password`. Silent fallback: leftover `local/secrets/pega.json` | Marshal Packard (in your `config.json`). Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with it on the non-LDAP `/prweb/` URL without asking; MFA / SSO device prompts stay yours. Use the LDAP `/prweb/PRWebLDAP1/` form only if needed; the agent then hands the window to you. |
+| Pega application alias | `config.json` `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL) | Marshal Packard (in your `config.json`); placeholders count as unset. Exports need it. |
 | Your V1 team and team code | `local/user.json` | `.\tools\V1.ps1 List-Teams` then `Set-Team` |
 | Pega URLs and other env endpoints | `config/environments.json` (shared, git-tracked) | maintained centrally; `/update-kit` picks up changes; never edit it locally. Prefer the non-LDAP `/prweb/` form; both `/prweb/` and `/prweb/PRWebLDAP1/` are accepted. A URL still listed in `config.json` is ignored. For a personal test, use `localOverrides`. |
 | Pega / SSO session | the Playwright Edge profile (kept by Playwright MCP on your PC; `-Write` pins it under `.sessions/playwright`) | you, in the browser window |
@@ -245,7 +245,7 @@ Kit owners cutting a release: bump the version, add a `CHANGES.md` entry, and in
 
 ## 10. Settings and troubleshooting
 
-- `config.json` (your copy of `config.template.json`; yours, gitignored, never overwritten by git pull) holds Pega URLs, allowed hosts, pipeline limits and V1 fields.
+- `config.json` (from Marshal Packard; yours, gitignored, never overwritten by git pull; do not edit it) holds Pega URLs, allowed hosts, pipeline limits and V1 fields.
 - Update the KB from a folder of source documents: `.\tools\Import-KnowledgeBase.ps1 -Source "C:\path\to\CEBS KB"` (then commit the KB if it should be shared).
 - Pause every agent: create an empty file named `STOP` in the kit folder; delete it to continue.
 - Dashboard: `.\tools\Update-Dashboard.ps1 -Action Render` writes `dashboard/index.html`.

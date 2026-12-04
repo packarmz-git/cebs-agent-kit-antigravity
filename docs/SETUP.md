@@ -79,7 +79,7 @@ Otherwise run setup:
 .\Setup-Workspace.ps1
 ```
 
-This creates the runtime folders, builds the application primers and `docs\kit-index.md`, and checks Node.js. It does not create `config.json` (you copy `config.template.json` yourself in the next step). Every step only warns on failure; you can run the script again at any time.
+This creates the runtime folders, builds the application primers and `docs\kit-index.md`, and checks Node.js. It does not create `config.json` (you get that file from Marshal Packard in the next step). Every step only warns on failure; you can run the script again at any time.
 
 Every run also checks the team PPM folder (`local\team-ppm-folder.json`, see section 10) and prints `AGENT: SETUP-TEAM-PPM-FOLDER` until it is recorded.
 
@@ -91,27 +91,13 @@ Optional fallback if you are not using Antigravity App automations: register a d
 .\Setup-Workspace.ps1 -RegisterDailyUpdate
 ```
 
-Then open `config.json` (your own copy of `config.template.json`) and fill in the secret placeholders (Pega login, VersionOne token, Oracle passwords). Leave a value as a placeholder if you are unsure. Environment URLs live in `config/environments.json` (shared, git-tracked; `/update-kit` picks up changes; never edit it locally). Secrets belong only in your local `config.json` (gitignored; never commit it).
-
 ## 4. Local config (`config.json`)
 
-`config.json` is not repo content. Each user keeps their own (gitignored). Copy `config.template.json` to `config.json` yourself; the kit never creates it. `Setup-Workspace.ps1` and `Kit-Health.ps1 -Config` only tell you when it is missing. Because `config.json` is gitignored, `git pull` and the daily update never overwrite it. Replace each `<CAPS>` placeholder with your own value; any placeholder you leave is treated as not set. Environment URLs, Oracle connect/user, Dynatrace tenant/segment, Octane, the VersionOne base URL and allowed hosts live in `config/environments.json` (maintained centrally; never edit it locally). Open `config.json` and fill only the empty secrets:
+Get your `config.json` from Marshal Packard and save it in the kit folder as `config.json` (next to `Setup-Workspace.ps1`; for example `%USERPROFILE%\Documents\cebs-agent-kit-antigravity\config.json`). Do not create it, copy it from `config.template.json`, or fill it in yourself.
 
-- Pega login: `pegaLogin.username` and `pegaLogin.password`. Create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, or the default password `install`, so this one `pegaLogin` works everywhere. If you keep per-environment logins, use that same shared password in each.
-- Ruleset / branch lock or unlock: when Pega asks for a password to lock or unlock a ruleset version or a branch, it is the default Pega password `install` (the same default used for the `_Bot` operator). The agent enters it without asking.
-- Pega application alias: `pegaApp` (the part after `/prweb/app/` in the Dev Studio URL). Exports need it. The template placeholder is `<PEGA_APP_ALIAS>`.
-- Team code: `team` (non-secret; default `PP` for Pega Pioneers). The agent reads only `team/<this code>/SCOPE.md` and ignores other teams. Change it in `config.json` if your team is not PP. If it is missing, the agent will ask you to set it.
-- VersionOne personal access token: `versionOne.token` (create it in V1 > avatar > Applications). The same token is used to attach the design plan, test case document and AI code review to the story when each is written or revised. The V1 user behind the token needs permission to add and update attachments.
-- Oracle password for each env you use (`environments.L1.db.password`, and the same for L3, L4, L6). Connect strings and user names come from `config/environments.json`. For a personal URL or host test, use `localOverrides` in `config.json` (not a top-level URL key; those are ignored). The agent signs in with `pegaLogin` on the non-LDAP `/prweb/` form from the shared file (it rewrites `/PRWebLDAP1/` when opening). Use LDAP only if needed; the agent then hands the window to you to log in.
-- Optional: CEBS API client fields if you use those tools. Dynatrace and Octane are UI-only in the kit Playwright browser (no API token required): the agent opens the site, stops on the sign-in page, and waits for you to log in and say you are done.
+`config.json` is gitignored, so `git pull` and the daily update never overwrite it. Never commit it, and never paste its contents into a chat. Environment URLs live in `config/environments.json` (shared, git-tracked; never edit it locally).
 
-There is no prompting script. Edit `config.json` directly.
-
-If the copy did not run, do it yourself:
-
-```powershell
-copy config.template.json config.json
-```
+Pega side (not in `config.json`): create the `xxxxx_Bot` operator in each environment you use (L1, L3, L4, L6) with the same password, so the one Pega login in your `config.json` works everywhere. When Pega asks for a password to lock or unlock a ruleset version or a branch, it is the default Pega password `install`; the agent enters it without asking.
 
 To confirm what is still missing (no secret values are printed):
 
@@ -119,15 +105,13 @@ To confirm what is still missing (no secret values are printed):
 .\tools\Kit-Health.ps1 -Config
 ```
 
-`SETUP: INCOMPLETE` names the exact gaps. To list or test a database connection after you have filled the file:
+`SETUP: INCOMPLETE` names the exact gaps. If anything in `config.json` is reported missing, send that line to Marshal Packard for an updated file; do not edit it yourself. To test a database connection:
 
 ```powershell
 .\tools\Db-Query.ps1 -Check
 ```
 
 Searches return 20 rows by default and rule lookups return the latest version of each rule (1.1.46; skill `db-query`).
-
-A leftover `credentials.json` from an earlier kit is still read as a fallback; move those values into `config.json` when you can.
 
 ## 5. Playwright browser
 
@@ -219,7 +203,7 @@ Only if you are not using Antigravity App automations: `.\Setup-Workspace.ps1 -R
 
 The kit repository is private (FedEx GitHub), but keep the rules written for a public repo. Team instructions live in `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). That file is self-contained: write the actual announcements, regression defect list entries, focus items, and short neutral instructions in the file. SharePoint links are optional references only. The agent works from SCOPE.md alone when no SharePoint sync is configured and does not block work waiting for sync. Put only IDs, short neutral titles, priority, owner, short neutral instructions, and optional links in those files. Never put customer data, account numbers, or internal investigation detail there.
 
-Set `config.json` `team` to your team code if it is not PP (the kit default). At the start of each chat and after `/update-kit`, the agent runs `.\tools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
+Your team code is `config.json` `team` (the kit default is PP); it is set in the file you get from Marshal Packard. At the start of each chat and after `/update-kit`, the agent runs `.\tools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
 
 A kit owner, a team lead, or a developer (through the agent) can update `team/<CODE>/SCOPE.md`. When a dev asks to add, change, or remove a team instruction or defect item, the agent shows the exact entry, gets the dev's OK, then runs `.\tools\Update-TeamScope.ps1` (workflow `/update-team-scope`). That script edits only this clone's team SCOPE.md, runs a public-repo safety check, commits that path only, and pushes to main with the dev's git credentials so other clones get the change on the next pull or daily update. If the push to main is rejected (no write access or branch protection), it pushes `scope/<CODE>-<date>` and prints a GitHub compare URL for a PR; the agent tells the dev. Developers need write access to push directly to main. See `team/README.md`.
 
@@ -259,6 +243,6 @@ Each release folder also gets one master workbook (`<CODE> <Mon YYYY> Release.xl
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
 - **`Update-Kit.ps1` says this folder is not a git clone.** Clone with git (step 2). An unzipped copy will not receive `git pull` updates.
 - **`Update-Kit.ps1` refuses the pull.** You have local changes to tracked files (for example an unpublished edit to `memory\TEAM-MEMORY.md`). Commit or move those changes, then run the update again. The script never stashes or discards your files.
-- **Tokens or VersionOne / API access.** Fill `config.json`: `versionOne.token` for VersionOne, `cebsApi` for the CEBS API, `pegaLogin` for the Pega username and password. Dynatrace and Octane have no API key (UI in the Playwright browser, with a login handoff). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
-- **Database connection not set.** Fill `config.json` `environments.<env>.db.password` for L1, L3, L4 or L6 (connect strings and user come from `config/environments.json`). Then `.\tools\Db-Query.ps1 -Check`. Never Prod.
+- **Tokens, VersionOne / API access, or Pega login missing.** These come from the `config.json` Marshal Packard gives you. Send him the `MISSING` lines from `.\tools\Kit-Health.ps1 -Config` for an updated file; do not edit it yourself. Dynatrace and Octane have no API key (UI in the Playwright browser, with a login handoff). Check with `.\tools\Kit-Health.ps1 -Config`. Never paste a token into the chat.
+- **Database connection not set.** Ask Marshal Packard for an updated `config.json`, then run `.\tools\Db-Query.ps1 -Check`. Never Prod.
 - **Agents suddenly stop and mention PAUSED.** An empty file named `STOP` in the kit folder pauses every agent. Delete that file to continue.
