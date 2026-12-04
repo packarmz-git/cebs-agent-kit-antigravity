@@ -10,10 +10,10 @@ The non-secret team code is kit config `team` (default `PP` in `config.example.j
 
 ## This repository is public
 
-Put only IDs, short neutral titles, priority, owner, and links in `SCOPE.md`. Never put customer data, account numbers, or internal investigation detail in this repo. Keep richer detail in SharePoint. The agent asks the dev to open a link only when that detail is needed.
+`SCOPE.md` is self-contained and is the source of team instructions (git/pull). Write the actual announcements, regression defect list entries, focus items, and short neutral instructions in the file. SharePoint links are optional references only. The agent works from SCOPE.md alone when no SharePoint sync is configured and does not block work waiting for sync. Put only IDs, short neutral titles, priority, owner, short neutral instructions, and optional links in `SCOPE.md`. Never put customer data, account numbers, or internal investigation detail in this repo.
 
 Check with `.\tools\Show-TeamScope.ps1`. After summarizing new or changed items, run `.\tools\Show-TeamScope.ps1 -MarkRead`.
 
-## SharePoint library
+## Enterprise Case Documents (SharePoint)
 
-Each SCOPE.md file has a SharePoint library section (library URL and optional document names, public links only). Devs open that library and click Sync on the TOP-LEVEL folder of the library, not a subfolder. The agent records the local OneDrive path in `local/team-sync.json` (gitignored) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'`, verifies the folder exists, and reads team documents such as the regression defects list from there. It never asks for credentials. If the folder is missing, the agent reminds the dev until sync is set up.
+SharePoint sync is optional. The library to sync is kit-wide, not per team: the TOP-LEVEL Documents library of the Enterprise Case SharePoint site. The public URL belongs in `config/enterprise-case-documents.md`. Leave it as None. until the kit owner fills it in; do not invent the URL. Devs who set it up click Sync on that Documents library at the top level, not a Pega Pioneers folder, not any other team folder, and not a subfolder. The agent records the local OneDrive path of that Documents library root in `local/enterprise-case-documents-sync.json` (gitignored; older `local/team-sync.json` files are still read) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and verifies the folder exists. Paths in `team/<CODE>/SCOPE.md` are optional references inside that already-synced library. The agent never asks for credentials. If the folder is missing, the agent reminds the dev until sync is set up, but keeps using `team/<CODE>/SCOPE.md` and does not block work.

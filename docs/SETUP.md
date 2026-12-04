@@ -192,20 +192,20 @@ Only if you are not using Antigravity App automations: `.\Setup-Workspace.ps1 -R
 
 ## 10. Team scope of work
 
-This repository is public. Team scope files live at `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). They may contain only defect or story IDs, short neutral titles, priority, owner, and links (for example SharePoint). Never put customer data, account numbers, or internal investigation detail in those files. Keep richer detail in SharePoint; the agent asks you to open a link only when that detail is needed.
+This repository is public. Team instructions live in `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). That file is self-contained: write the actual announcements, regression defect list entries, focus items, and short neutral instructions in the file. SharePoint links are optional references only. The agent works from SCOPE.md alone when no SharePoint sync is configured and does not block work waiting for sync. Put only IDs, short neutral titles, priority, owner, short neutral instructions, and optional links in those files. Never put customer data, account numbers, or internal investigation detail there.
 
 Set `config.json` `team` to your team code if it is not PP (the kit default). At the start of each chat and after `/update-kit`, the agent runs `.\tools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
 
 A kit owner or team lead updates `team/<CODE>/SCOPE.md` and pushes it before the daily call. See `team/README.md`.
 
-### SharePoint library sync
+### Enterprise Case Documents sync
 
-Richer team documents (for example a full regression defects list) live in the team's SharePoint library, not in this public repo. `team/<CODE>/SCOPE.md` holds the library URL (and optional file names relative to the library root).
+Team instructions and items stay in `team/<CODE>/SCOPE.md` (updated by git pull). SharePoint sync is optional. All teams that set it up sync the same TOP-LEVEL **Documents** library of the Enterprise Case SharePoint site, not a Pega Pioneers folder, not any other team folder, and not a subfolder. The public library URL is a kit-wide setting in `config/enterprise-case-documents.md`. Leave it as `None.` until the kit owner fills it in; do not invent the URL. A team's `SCOPE.md` may name an optional subfolder or file *inside* that already-synced Documents library. Until sync is set up, the agent works from SCOPE.md alone and does not wait.
 
-1. Open the library URL from that scope file (ask a team lead to add the URL if it is still `None.`).
-2. Click **Sync**, and sync the **top-level folder** of the library, not a subfolder.
-3. When OneDrive finishes, tell the agent the local path of that synced folder. The agent records it in `local/team-sync.json` (gitignored) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and verifies the folder exists. The agent never asks for SharePoint or OneDrive credentials.
-4. If the folder is missing or not yet recorded, setup, Kit-Health, and `/update-kit` print `AGENT: SETUP-SHAREPOINT-SYNC` and the agent reminds you until it is set up.
+1. Open the top-level Documents library of the Enterprise Case SharePoint site (the library URL is in `config/enterprise-case-documents.md`; if it is still `None.`, ask the kit owner to add that public link, and do not invent the URL).
+2. Click **Sync**, and sync the **TOP-LEVEL Documents** library of that site, not a Pega Pioneers folder, not any other team folder, and not a subfolder.
+3. When OneDrive finishes, tell the agent the local path of that synced Documents library folder (the library root, not a team subfolder). The agent records it in `local/enterprise-case-documents-sync.json` (gitignored; older `local/team-sync.json` files are still read) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and verifies the folder exists. The agent never asks for SharePoint or OneDrive credentials.
+4. If the folder is missing or not yet recorded, setup, Kit-Health, and `/update-kit` print `AGENT: SETUP-SHAREPOINT-SYNC` and the agent reminds you until the top-level Enterprise Case Documents folder is set up. This reminder does not block other work; the agent keeps using `team/<CODE>/SCOPE.md` until then.
 
 ## 11. Troubleshooting
 

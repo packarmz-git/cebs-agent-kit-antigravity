@@ -1,8 +1,19 @@
-# CEBS Agent Kit - Antigravity package 1.1.40
+# CEBS Agent Kit - Antigravity package 1.1.41
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.41
+
+- SharePoint sync is retargeted to the TOP-LEVEL Documents library of the Enterprise Case SharePoint site, shared by all teams. The public library URL is a kit-wide setting in `config/enterprise-case-documents.md` (placeholder `None.`; do not invent the URL), not a per-team URL in SCOPE.md. Developers who set it up sync that Documents library at the top level, not a Pega Pioneers folder, not any other team folder, and not a subfolder. The local path is stored in `local/enterprise-case-documents-sync.json` (older `local/team-sync.json` files are still read).
+- Team instructions stay in `team/<CODE>/SCOPE.md` (git/pull). That file is self-contained: announcements, regression defect list entries, focus items, and short neutral instructions are written in the file. SharePoint links and paths are optional references only (a team folder or file inside the already-synced Documents library). The agent works from SCOPE.md alone when no sync is configured and does not block work waiting for sync. Public repo: IDs, short neutral titles, priority, owner, short neutral instructions, and optional links only; never customer data, account numbers, or internal investigation detail.
+- Standing instructions (orientation, TEAM-MEMORY, SETUP section 10, RELEASE, `Show-TeamSync.ps1`, the SCOPE template, and `team/PP/SCOPE.md`) reflect both of those rules.
+
+### Actions for agents
+
+1. If a SharePoint sync was already recorded, confirm it is the TOP-LEVEL Documents library of the Enterprise Case SharePoint site (the library root), not a Pega Pioneers folder, not any other team folder, and not a subfolder. If it is a team folder, walk the dev through Sync of the top-level Enterprise Case Documents library (public URL in `config/enterprise-case-documents.md`; if that is still `None.`, ask the kit owner to add the public library link; do not invent the URL), then record the new local Documents library root with `.\tools\Show-TeamSync.ps1 -Path '<folder>'`. Never ask for SharePoint or OneDrive credentials.
+2. Keep using `team/<the clone's team code>/SCOPE.md` as the source of team instructions even if SharePoint sync is not set up. Do not block work waiting for sync. Read the items written in that file (announcements, regression defect list entries, focus items, short neutral instructions). SharePoint links in the file are optional references only.
 
 ## 1.1.40
 

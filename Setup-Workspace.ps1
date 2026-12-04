@@ -14,9 +14,13 @@
   AGENT: CREATE-DAILY-UPDATE-AUTOMATION. If the automation exists but is still paused, it prints
   AGENT: PROMPT-ENABLE-AUTOMATION so the agent tells the dev to turn it on, run a test, and
   approve permissions. It does not invent or enable one in the Automations UI.
-  Every run also checks the local OneDrive path for the team's synced SharePoint library
-  (local\team-sync.json). If it is missing, it prints AGENT: SETUP-SHAREPOINT-SYNC (sync the
-  TOP-LEVEL folder of the library, not a subfolder; never ask for credentials).
+  Every run also checks the local OneDrive path for the optional top-level
+  Enterprise Case Documents library sync (local\enterprise-case-documents-sync.json; older
+  local\team-sync.json files are still read). If it is missing, it prints
+  AGENT: SETUP-SHAREPOINT-SYNC (sync the TOP-LEVEL Documents library of the
+  Enterprise Case SharePoint site, not a team folder or subfolder; never ask for
+  credentials). Team instructions stay in team\<CODE>\SCOPE.md; the reminder does
+  not block work when sync is not set up.
   -RegisterDailyUpdate is an optional Windows Task Scheduler fallback only.
   -UnregisterDailyUpdate removes that Windows task.
 .EXAMPLE
