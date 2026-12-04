@@ -13,6 +13,10 @@ This is the process for publishing a new Antigravity kit version (for example 1.
 
 Do not put secrets in `CHANGES.md`, `config.example.json`, or any other tracked file.
 
+## Standing instructions
+
+Every behavior change in a release must be written into the standing agent instructions (`.agent/rules/00-cebs-orientation.md` and the relevant skills and workflows) as well as `CHANGES.md`. Do not leave a new behavior only in **Actions for agents**. Actions are for one-time or catch-up work on a clone (set a missing field, migrate a file). Lasting rules belong in the orientation rule and in the skills or workflows that apply them.
+
 ## Actions for agents
 
 After a pull, or when a new conversation starts and the kit version has changed, each agent runs `.\tools\Apply-KitActions.ps1`. That script compares `local\applied-version` (gitignored, per machine) with the current `kitVersion` and prints every **Actions for agents** item for each version in between, in order. If the stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). The agent carries out every pending version in order, gives the dev one combined summary, and records the current version with `.\tools\Apply-KitActions.ps1 -MarkApplied`.
@@ -64,3 +68,5 @@ Do not list ordinary "recontextualize / re-read the orientation rule" work. `/up
 This repository is public. Team-level scope lives in `team/<CODE>/SCOPE.md` (start a new team from `templates/team-scope.template.md`). Put only IDs, short neutral titles, priority, owner, and links in that file. Never put customer data, account numbers, or internal investigation detail in the repo. Keep richer detail in SharePoint; the agent asks the dev to open a link only when needed.
 
 A kit owner or team lead updates the team's SCOPE.md and pushes it before the daily call. Agents read only `team/<the clone's config team code>/SCOPE.md` and ignore every other folder under `team/`.
+
+The scope file also holds the team's SharePoint library URL (public link only). Devs Sync the TOP-LEVEL folder of that library (not a subfolder); the local OneDrive path is stored in untracked `local/team-sync.json`.

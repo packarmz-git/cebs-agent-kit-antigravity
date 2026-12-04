@@ -367,6 +367,7 @@
         "Update-Kit.ps1",
         "Apply-KitActions.ps1",
         "Show-TeamScope.ps1",
+        "Show-TeamSync.ps1",
         "Audit-Skills.ps1",
         "Build-KitIndex.ps1",
         "Build-AppPrimer.ps1"

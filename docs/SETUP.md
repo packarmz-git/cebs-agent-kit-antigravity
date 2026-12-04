@@ -194,9 +194,18 @@ Only if you are not using Antigravity App automations: `.\Setup-Workspace.ps1 -R
 
 This repository is public. Team scope files live at `team/<CODE>/SCOPE.md` (Pega Pioneers is `team/PP/SCOPE.md`, from `templates/team-scope.template.md`). They may contain only defect or story IDs, short neutral titles, priority, owner, and links (for example SharePoint). Never put customer data, account numbers, or internal investigation detail in those files. Keep richer detail in SharePoint; the agent asks you to open a link only when that detail is needed.
 
-Set `config.json` `team` to your team code if it is not PP (the kit default). At the start of each chat and after `/update-kit`, the agent runs `.	ools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
+Set `config.json` `team` to your team code if it is not PP (the kit default). At the start of each chat and after `/update-kit`, the agent runs `.\tools\Show-TeamScope.ps1`, reads only your team's file, summarizes new or changed items, and ignores every other folder under `team/`.
 
 A kit owner or team lead updates `team/<CODE>/SCOPE.md` and pushes it before the daily call. See `team/README.md`.
+
+### SharePoint library sync
+
+Richer team documents (for example a full regression defects list) live in the team's SharePoint library, not in this public repo. `team/<CODE>/SCOPE.md` holds the library URL (and optional file names relative to the library root).
+
+1. Open the library URL from that scope file (ask a team lead to add the URL if it is still `None.`).
+2. Click **Sync**, and sync the **top-level folder** of the library, not a subfolder.
+3. When OneDrive finishes, tell the agent the local path of that synced folder. The agent records it in `local/team-sync.json` (gitignored) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and verifies the folder exists. The agent never asks for SharePoint or OneDrive credentials.
+4. If the folder is missing or not yet recorded, setup, Kit-Health, and `/update-kit` print `AGENT: SETUP-SHAREPOINT-SYNC` and the agent reminds you until it is set up.
 
 ## 11. Troubleshooting
 

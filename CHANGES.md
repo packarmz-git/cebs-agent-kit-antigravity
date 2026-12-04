@@ -1,8 +1,18 @@
-# CEBS Agent Kit - Antigravity package 1.1.39
+# CEBS Agent Kit - Antigravity package 1.1.40
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.40
+
+- Standing kit behaviors from 1.1.33 through 1.1.39 are collected in `.agent/rules/00-cebs-orientation.md` (`## Standing kit behaviors`) so they are lasting instructions, not only release-note Actions: `config/environments.json` for URLs and `config.json` for secrets only; the ruleset/branch lock password `install`; VersionOne uploads when story docs are written or revised; same-conversation review of all branch rules; Actions catch-up across skipped versions; the daily kit-update automation and the prompt to enable it; and reading only the clone's own `team/<code>/SCOPE.md`.
+- `docs/RELEASE.md` now requires every future behavior change to update those standing instructions as well as `CHANGES.md`.
+- The agent walks the dev through Sync of the team's SharePoint library (link in `team/<CODE>/SCOPE.md`): the TOP-LEVEL folder of the library, not a subfolder. It records the local OneDrive path in `local/team-sync.json` (gitignored), verifies the folder exists, and reads team documents such as the regression defects list from there. If the folder is missing, `Setup-Workspace.ps1`, `Kit-Health.ps1` and `Update-Kit.ps1` print `AGENT: SETUP-SHAREPOINT-SYNC` and the agent reminds the dev until sync is set up. The agent never asks for credentials.
+
+### Actions for agents
+
+1. Walk the dev through setting up a SharePoint sync for their team (idempotent; skip any part already done). The library URL is in `team/<their team code>/SCOPE.md` under SharePoint library (ask a team lead to add the public URL if it is still `None.`). Instruct the dev to open that library and click Sync on the TOP-LEVEL folder of the library, not a subfolder. When they give you the local OneDrive path, record it with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and confirm the folder exists. Then read team documents such as the regression defects list from that folder (the relative file name is in the scope file). If the folder is missing, remind the dev with the same steps until it is set up. Never ask for SharePoint or OneDrive credentials. Do not put customer data from those documents into the public repo.
 
 ## 1.1.39
 
@@ -10,7 +20,7 @@ Each release includes an **Actions for agents** section (or `None.`). After a pu
 
 ### Actions for agents
 
-1. If kit config `team` is missing or a placeholder, ask the dev to set `config.json` `team` to their team code (PP for Pega Pioneers). This is not a secret. Then run `.	ools\Show-TeamScope.ps1`, read ONLY `team/<that code>/SCOPE.md`, summarize current or changed items for the dev (announcements, regression defects, focus items, notes), and run `.	ools\Show-TeamScope.ps1 -MarkRead`. Ignore every other folder under `team/`. Do not put customer data or internal detail in the file or in chat. If a row has a SharePoint link and richer detail is needed, ask the dev to open it.
+1. If kit config `team` is missing or a placeholder, ask the dev to set `config.json` `team` to their team code (PP for Pega Pioneers). This is not a secret. Then run `.\tools\Show-TeamScope.ps1`, read ONLY `team/<that code>/SCOPE.md`, summarize current or changed items for the dev (announcements, regression defects, focus items, notes), and run `.\tools\Show-TeamScope.ps1 -MarkRead`. Ignore every other folder under `team/`. Do not put customer data or internal detail in the file or in chat. If a row has a SharePoint link and richer detail is needed, ask the dev to open it.
 
 ## 1.1.38
 

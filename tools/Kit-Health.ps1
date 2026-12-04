@@ -281,6 +281,11 @@ function Show-Config {
         try { & $scope 2>&1 | ForEach-Object { Write-Output ("$_") } }
         catch { Write-Output ("WARNING: Show-TeamScope.ps1 skipped: " + $_.Exception.Message) }
     }
+    $sync = Join-Path $PSScriptRoot 'Show-TeamSync.ps1'
+    if (Test-Path -LiteralPath $sync) {
+        try { & $sync 2>&1 | ForEach-Object { Write-Output ("$_") } }
+        catch { Write-Output ("WARNING: Show-TeamSync.ps1 skipped: " + $_.Exception.Message) }
+    }
 }
 
 if (-not $Config) { Show-Health }

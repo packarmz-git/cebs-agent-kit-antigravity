@@ -14,6 +14,9 @@
   AGENT: CREATE-DAILY-UPDATE-AUTOMATION. If the automation exists but is still paused, it prints
   AGENT: PROMPT-ENABLE-AUTOMATION so the agent tells the dev to turn it on, run a test, and
   approve permissions. It does not invent or enable one in the Automations UI.
+  Every run also checks the local OneDrive path for the team's synced SharePoint library
+  (local\team-sync.json). If it is missing, it prints AGENT: SETUP-SHAREPOINT-SYNC (sync the
+  TOP-LEVEL folder of the library, not a subfolder; never ask for credentials).
   -RegisterDailyUpdate is an optional Windows Task Scheduler fallback only.
   -UnregisterDailyUpdate removes that Windows task.
 .EXAMPLE
@@ -108,6 +111,11 @@ if (Test-Path -LiteralPath (Join-Path $kit '.git')) {
 }
 Write-Host ''
 Install-DailyKitUpdateAutomation
+$sync = Join-Path $kit 'tools\Show-TeamSync.ps1'
+if (Test-Path -LiteralPath $sync) {
+    try { & $sync 2>&1 | ForEach-Object { Write-Host $_ } }
+    catch { Write-Host ("WARNING: Show-TeamSync.ps1 skipped: " + $_.Exception.Message) }
+}
 if ($UnregisterDailyUpdate) { Unregister-DailyKitUpdate }
 elseif ($RegisterDailyUpdate) { Register-DailyKitUpdate }
 $global:LASTEXITCODE = 0

@@ -6,6 +6,13 @@ This file is in a public repository. Put only defect or story IDs, short neutral
 
 Agents read only this file for team code PP and ignore every other folder under `team/`.
 
+## SharePoint library
+
+Open this library in the browser and click Sync on the TOP-LEVEL folder of the library, not a subfolder. The agent records the local OneDrive path in untracked local config (`local/team-sync.json`) and never asks for credentials.
+
+- Library URL: None.
+- Regression defects file (relative to the synced library root): None.
+
 ## Announcements
 
 None.
