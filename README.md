@@ -46,7 +46,7 @@ The copy-paste walkthrough (one command per block) is **[docs/SETUP.md](docs/SET
 (`https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity`): sign into GitHub with your FedEx GitHub account through FedEx SSO
 (`https://github.com/enterprises/fedex/sso`), and ask Marshal Packard to add that account as a collaborator before you clone.
 
-Summary: clone into a simple folder (not OneDrive-synced), run `Setup-Workspace.ps1`, install the Playwright MCP server,
+Summary: clone into a simple folder (not OneDrive-synced), allow local scripts (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`), run `Setup-Workspace.ps1`, install the Playwright MCP server,
 then in Antigravity use **File > Open Folder** on that clone. It is a plain workspace: nothing else to import.
 The always-on rule `00-cebs-orientation` and the eight role rules show up in the workspace rules; the workflows and skills
 are picked up from `.agent/`.
@@ -58,6 +58,20 @@ git clone https://github.com/marshal-packard_fedex/cebs-agent-kit-antigravity.gi
 ```powershell
 cd cebs-agent-kit-antigravity
 ```
+
+Before the first run, allow local scripts for your Windows user (one time, no admin; answer `Y`). Windows defaults to
+`Restricted`, which fails with `running scripts is disabled on this system`:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+```powershell
+Get-ExecutionPolicy -List
+```
+
+The `CurrentUser` row should show `RemoteSigned`. If Group Policy overrides it, run setup with
+`powershell -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1` instead. Otherwise:
 
 ```powershell
 .\Setup-Workspace.ps1

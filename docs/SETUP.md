@@ -55,6 +55,26 @@ prints `AGENT: KIT-REPO-ACCESS` (sign in through FedEx SSO, ask Marshal for coll
 cd cebs-agent-kit-antigravity
 ```
 
+Allow local scripts for your Windows user (one time, no admin needed). Windows defaults to `Restricted`, which blocks every `.ps1` with `Setup-Workspace.ps1 cannot be loaded because running scripts is disabled on this system`. Answer `Y` when asked:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Check it. The `CurrentUser` row should show `RemoteSigned`:
+
+```powershell
+Get-ExecutionPolicy -List
+```
+
+If `Set-ExecutionPolicy` fails or the check shows a Group Policy override (a `MachinePolicy` or `UserPolicy` row that is not `Undefined`), skip it and run setup this way instead (affects only that one run):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1
+```
+
+Otherwise run setup:
+
 ```powershell
 .\Setup-Workspace.ps1
 ```
@@ -233,6 +253,7 @@ Each release folder also gets one master workbook (`<CODE> <Mon YYYY> Release.xl
 ## 11. Troubleshooting
 
 - **`Repository not found` / 403 on clone, fetch or `/update-kit` (`AGENT: KIT-REPO-ACCESS`).** The repo is private. Sign into GitHub with your FedEx GitHub account through FedEx SSO (`https://github.com/enterprises/fedex/sso`) and ask Marshal Packard to add that account as a collaborator, then try again (step 2).
+- **`... cannot be loaded because running scripts is disabled on this system`.** The PowerShell execution policy is still `Restricted`. Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` (answer `Y`), check with `Get-ExecutionPolicy -List`, then run the script again. If Group Policy blocks the change, use `powershell -ExecutionPolicy Bypass -File .\Setup-Workspace.ps1` (step 3).
 - **`git` or `node` is not recognized.** Finish the installs in step 1 and open a **new** PowerShell window so PATH is updated. Check with `git --version` and `node -v`.
 - **No `playwright` server in the MCP list.** Re-run `.\tools\Enable-PlaywrightMcp.ps1 -Install`, then restart Antigravity or refresh MCP servers. Fallback: paste `playwright\mcp_config.json` into **View raw config** (step 5). Confirm `node -v` works in the same terminal.
 - **`npx` is not found by Antigravity.** Paste `playwright\mcp_config.windows-cmd.json` instead (`cmd /c npx ...`).
