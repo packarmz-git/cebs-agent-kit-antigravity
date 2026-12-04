@@ -176,7 +176,7 @@ To check whether an update is available, without applying it:
 
 In a conversation, run `/update-kit`. It pulls and then has the agent re-read the rules, team memory and any changed skills, so the chat you are in picks up the changes without starting a new one. If you ran `git pull` yourself, tell the agent "I pulled the kit" and it will do the same.
 
-If `CHANGES.md` lists **Actions for agents** for any version you skipped (for example a credential that must be refreshed, or a `config.json` structure change), the agent runs `.\tools\Apply-KitActions.ps1`, carries out every pending version in order, and gives you one combined summary. It asks you for anything only you can do (a new password or token). It never asks you to paste a secret into the chat: you put it in `config.json` yourself. If `local\applied-version` is missing, catch-up starts at 1.1.33. Kit owners: how to write that section is in `docs/RELEASE.md`.
+If `CHANGES.md` lists **Actions for agents** for any version you skipped (for example a credential that must be refreshed, or a `config.json` structure change), the agent runs `.\tools\Apply-KitActions.ps1`, carries out every pending version in order, and gives you one combined summary. It asks you for anything only you can do (for a new password, token or `config.json` field, get an updated `config.json` from Marshal Packard). It never asks you to paste a secret into the chat: you put it in `config.json` yourself. If `local\applied-version` is missing, catch-up starts at 1.1.33. Kit owners: how to write that section is in `docs/RELEASE.md`.
 
 ## 9. Daily kit update automation
 
