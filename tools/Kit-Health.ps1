@@ -15,6 +15,7 @@
 param([switch]$Config)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_Common.ps1"
+. "$PSScriptRoot\_DailyAutomation.ps1"
 $cfg = Get-KitConfig
 $hp = New-Object System.Collections.Generic.List[string]
 $hi = New-Object System.Collections.Generic.List[string]
@@ -255,6 +256,7 @@ function Show-Config {
         if ($av) { Write-Output "NOTE: kit actions pending (applied $av, kit is $kv) - run .\tools\Apply-KitActions.ps1, carry out the steps, then -MarkApplied" }
         else { Write-Output "NOTE: kit actions not yet recorded (kit $kv) - run .\tools\Apply-KitActions.ps1, carry out any Actions for agents, then -MarkApplied" }
     }
+    Show-DailyKitUpdateAutomationStatus
 }
 
 if (-not $Config) { Show-Health }

@@ -1,8 +1,16 @@
-# CEBS Agent Kit - Antigravity package 1.1.37
+# CEBS Agent Kit - Antigravity package 1.1.38
 
 Packaged for Google Antigravity from CEBS Agent Kit 1.1.23. Repo: https://github.com/packarmz-git/cebs-agent-kit-antigravity (public).
 
 Each release includes an **Actions for agents** section (or `None.`). After a pull, or when the kit version has changed, the agent runs `.\tools\Apply-KitActions.ps1`, carries out those steps for EVERY version between the last applied version and the current one, in order, then gives the dev one combined summary and records the version in `local/applied-version` (gitignored). If that stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). How to write one: `docs/RELEASE.md`.
+
+## 1.1.38
+
+- After the agent creates the daily kit-update automation (or when that automation already exists but is still paused), it must prompt the dev in plain steps to open the Automations tab, turn the automation on, run a test (Run Now) so permissions get recorded, and approve them. `Setup-Workspace.ps1`, `Kit-Health.ps1`, and `Update-Kit.ps1` print `AGENT: PROMPT-ENABLE-AUTOMATION` when the sidecar is present but still paused or disabled, and the agent repeats the reminder on every new chat and every update check until it is enabled.
+
+### Actions for agents
+
+1. If the daily kit-update automation (marker `CEBS-KIT-DAILY-UPDATE`) is missing, create it as in 1.1.37 (`/automation` with `templates/daily-kit-update.automation.md`, or the steps in `docs/SETUP.md`). Right after it is created, and whenever `Setup-Workspace.ps1`, `Kit-Health.ps1`, or `Update-Kit.ps1` prints `AGENT: PROMPT-ENABLE-AUTOMATION` (the automation exists but is still paused or disabled), prompt the dev in these plain steps: (1) open the Automations tab in Antigravity App, (2) turn the automation on, (3) run a test (Run Now) so the permissions get recorded, (4) approve those permissions. Repeat this reminder on later chats and update checks until it is enabled. Do not edit `sidecar.json` or `~/.gemini/config/config.json` to force-enable it.
 
 ## 1.1.37
 

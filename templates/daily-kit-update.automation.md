@@ -24,6 +24,15 @@ If no update was available and no actions were pending, say so in one or two lin
 
 ## How to create or enable it
 
-In Antigravity App, the agent can create this with `/automation` (Automations tab > Create with Prompt also starts that flow). New automations start under Paused. After it is created, the dev reviews permissions (a test run is recommended so unattended runs are allowed to run `Update-Kit.ps1` and `Apply-KitActions.ps1`), turns it on in the Automations tab, and may use Run Now.
+In Antigravity App, the agent can create this with `/automation` (Automations tab > Create with Prompt also starts that flow). If `/automation` is not available in this surface, the dev creates it in the Automations tab (steps in `docs/SETUP.md`, Daily kit update automation).
 
-If `/automation` is not available in this surface, the dev creates it in the Automations tab (steps in `docs/SETUP.md`, Daily kit update automation).
+## After it is created (required prompt)
+
+New automations start under **Paused** and will not run until the dev turns them on. Right after `/automation` creates this automation, the agent must prompt the dev with these plain steps (do not skip this, and do not only mention the dashboard button):
+
+1. Open the Automations tab in Antigravity App.
+2. Turn the CEBS Agent Kit daily update automation on (it is listed under Paused until you do).
+3. Run a test (Run Now) so the permissions the unattended run needs get recorded.
+4. Approve those permissions.
+
+On every new chat and every kit update check, if the automation still exists but is paused or disabled, the agent reminds the dev with the same four steps until it is enabled. Do not edit `sidecar.json` or `~/.gemini/config/config.json` to force-enable it.

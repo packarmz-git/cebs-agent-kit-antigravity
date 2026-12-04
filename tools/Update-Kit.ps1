@@ -9,7 +9,8 @@
   (default) fetch, git pull --ff-only, print the commits and files that changed, then rebuild
            local\instructions primers (gitignored) when the knowledge base, skills, tools or docs changed.
   After a successful run (including "already up to date") the stamp local\.last-kit-update is written.
-  The script then runs Apply-KitActions.ps1 so the agent sees any pending Actions for agents from CHANGES.md.
+  The script then runs Apply-KitActions.ps1 so the agent sees any pending Actions for agents from CHANGES.md,
+  and reports whether the daily kit-update automation exists and is enabled (or still paused).
 .EXAMPLE
   .\tools\Update-Kit.ps1
   .\tools\Update-Kit.ps1 -Check
@@ -53,11 +54,21 @@ function Get-LastStamp {
 }
 function Show-KitActions {
     $apply = Join-Path $PSScriptRoot 'Apply-KitActions.ps1'
-    if (-not (Test-Path -LiteralPath $apply)) { return }
-    try {
-        & $apply 2>&1 | ForEach-Object { Write-Msg ("$_") }
-    } catch {
-        Write-Msg ("WARNING: Apply-KitActions.ps1 skipped: " + $_.Exception.Message)
+    if (Test-Path -LiteralPath $apply) {
+        try {
+            & $apply 2>&1 | ForEach-Object { Write-Msg ("$_") }
+        } catch {
+            Write-Msg ("WARNING: Apply-KitActions.ps1 skipped: " + $_.Exception.Message)
+        }
+    }
+    $lib = Join-Path $PSScriptRoot '_DailyAutomation.ps1'
+    if (Test-Path -LiteralPath $lib) {
+        try {
+            . $lib
+            Show-DailyKitUpdateAutomationStatus | ForEach-Object { Write-Msg ("$_") }
+        } catch {
+            Write-Msg ("WARNING: daily automation status skipped: " + $_.Exception.Message)
+        }
     }
 }
 

@@ -10,9 +10,11 @@
     - checks Node.js for the Playwright MCP server and prints what is left to do
   Every step only warns on failure.
   Every run also writes local\daily-kit-update.automation.md (from the template) and checks for an
-  existing Antigravity Automation (marker CEBS-KIT-DAILY-UPDATE). If none is found, it prints steps
-  for the agent or the dev to create a daily 07:00 automation; it does not invent one in the
-  Automations UI. -RegisterDailyUpdate is an optional Windows Task Scheduler fallback only.
+  existing Antigravity Automation (marker CEBS-KIT-DAILY-UPDATE). If none is found, it prints
+  AGENT: CREATE-DAILY-UPDATE-AUTOMATION. If the automation exists but is still paused, it prints
+  AGENT: PROMPT-ENABLE-AUTOMATION so the agent tells the dev to turn it on, run a test, and
+  approve permissions. It does not invent or enable one in the Automations UI.
+  -RegisterDailyUpdate is an optional Windows Task Scheduler fallback only.
   -UnregisterDailyUpdate removes that Windows task.
 .EXAMPLE
   .\Setup-Workspace.ps1
@@ -22,6 +24,7 @@
 param([switch]$NoDriver, [switch]$NoApiPortal, [switch]$RegisterDailyUpdate, [switch]$UnregisterDailyUpdate)
 $ErrorActionPreference = 'Stop'
 $kit = $PSScriptRoot
+. (Join-Path $kit 'tools\_DailyAutomation.ps1')
 $taskName = 'CEBS-Agent-Kit-Update'
 function Register-DailyKitUpdate {
     if ($env:OS -ne 'Windows_NT') { Write-Host 'Daily update task: skipped (Windows only).'; return }
@@ -40,37 +43,9 @@ function Unregister-DailyKitUpdate {
     else { Write-Host ("No daily update task to remove (or it could not be deleted): " + ($o -join ' ')) }
 }
 
-function Get-GeminiSidecarRoots {
-    $seen = @{}
-    foreach ($base in @($env:USERPROFILE, $env:HOME)) {
-        if (-not $base) { continue }
-        $r = Join-Path $base '.gemini\config\sidecars'
-        if ($seen.ContainsKey($r)) { continue }
-        $seen[$r] = $true
-        $r
-    }
-}
-
-function Find-DailyKitUpdateAutomation {
-    foreach ($root in @(Get-GeminiSidecarRoots)) {
-        if (-not (Test-Path -LiteralPath $root)) { continue }
-        foreach ($f in @(Get-ChildItem -LiteralPath $root -Filter 'sidecar.json' -Recurse -File -ErrorAction SilentlyContinue)) {
-            try { $raw = [System.IO.File]::ReadAllText($f.FullName) } catch { continue }
-            if ($raw -notmatch 'CEBS-KIT-DAILY-UPDATE') { continue }
-            $name = $f.Directory.Name
-            try {
-                $j = $raw | ConvertFrom-Json
-                if ($j.PSObject.Properties['display_name'] -and $j.display_name) { $name = [string]$j.display_name }
-            } catch { }
-            [pscustomobject]@{ name = $name; path = $f.FullName }
-        }
-    }
-}
-
 function Install-DailyKitUpdateAutomation {
-    # Idempotent: refresh local\daily-kit-update.automation.md from the template, skip creating
-    # anything if an Antigravity Automation with marker CEBS-KIT-DAILY-UPDATE already exists,
-    # otherwise print create steps for the agent or the dev.
+    # Idempotent: refresh local\daily-kit-update.automation.md from the template, then print
+    # CREATE or PROMPT-ENABLE-AUTOMATION (when the sidecar exists but is still paused).
     $src = Join-Path $kit 'templates\daily-kit-update.automation.md'
     $dst = Join-Path $kit 'local\daily-kit-update.automation.md'
     if (Test-Path -LiteralPath $src) {
@@ -81,15 +56,7 @@ function Install-DailyKitUpdateAutomation {
     } else {
         Write-Host 'WARNING: templates\daily-kit-update.automation.md is missing; cannot write the daily automation prompt.'
     }
-    $hits = @(Find-DailyKitUpdateAutomation)
-    if ($hits.Count) {
-        foreach ($h in $hits) { Write-Host ("Daily kit-update automation: already present (" + $h.name + ").") }
-        return
-    }
-    Write-Host 'Daily kit-update automation: not found in Antigravity Automations (~/.gemini/config/sidecars).'
-    Write-Host 'AGENT: CREATE-DAILY-UPDATE-AUTOMATION'
-    Write-Host 'Create a Daily 07:00 automation (computer timezone) with /automation, using the prompt in templates\daily-kit-update.automation.md (also copied to local\daily-kit-update.automation.md). New automations start Paused; ask the dev to review permissions, turn it on, and optionally run a test so unattended runs can execute tools\Update-Kit.ps1 and tools\Apply-KitActions.ps1.'
-    Write-Host 'If /automation is not available in this surface, ask the dev to follow docs\SETUP.md (Daily kit update automation).'
+    Show-DailyKitUpdateAutomationStatus | ForEach-Object { Write-Host $_ }
 }
 
 if ($UnregisterDailyUpdate -and -not $RegisterDailyUpdate) { Unregister-DailyKitUpdate; exit 0 }

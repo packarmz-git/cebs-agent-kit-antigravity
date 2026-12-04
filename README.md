@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.37)
+# CEBS Agent Kit - Antigravity edition (1.1.38)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -204,7 +204,7 @@ Or in a conversation: `/update-kit` (recommended). It pulls, reports the commits
 primers, and has the agent re-read the rules, team memory and changed skills so the current chat uses the new versions. If `CHANGES.md` lists **Actions for agents** for any version you skipped, the agent runs those next in order and gives you one combined summary (and asks you if a credential must be refreshed; never paste secrets into the chat). If `local\applied-version` is missing, catch-up starts at 1.1.33. If you have local changes to *tracked* files
 (for example an unpublished edit to `TEAM-MEMORY.md`), the pull is refused so nothing is overwritten; commit or move those first.
 
-`Setup-Workspace.ps1` writes `local\daily-kit-update.automation.md` and prints steps to create a daily 07:00 Antigravity Automation if one does not already exist (see `docs/SETUP.md`). Optional fallback, this PC only: a Windows scheduled task (07:00, your Windows user, no admin) that runs `Update-Kit.ps1` only:
+`Setup-Workspace.ps1` writes `local\daily-kit-update.automation.md` and prints steps to create a daily 07:00 Antigravity Automation if one does not already exist (see `docs/SETUP.md`). If the automation exists but is still paused, setup, Kit-Health, and `/update-kit` print `AGENT: PROMPT-ENABLE-AUTOMATION` so the agent reminds you to open the Automations tab, turn it on, run a test, and approve permissions. Optional fallback, this PC only: a Windows scheduled task (07:00, your Windows user, no admin) that runs `Update-Kit.ps1` only:
 
 ```powershell
 .\Setup-Workspace.ps1 -RegisterDailyUpdate

@@ -170,7 +170,7 @@ If `CHANGES.md` lists **Actions for agents** for any version you skipped (for ex
 
 ## 9. Daily kit update automation
 
-`Setup-Workspace.ps1` cannot create or enable an Antigravity Automation by itself (new automations start Paused, and unattended runs need permissions the user grants). It does the closest real thing: it writes the prompt and schedule to `local\daily-kit-update.automation.md` (from `templates/daily-kit-update.automation.md`) and, if no automation with marker `CEBS-KIT-DAILY-UPDATE` already exists under `~/.gemini/config/sidecars`, it prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION`.
+`Setup-Workspace.ps1` cannot create or enable an Antigravity Automation by itself (new automations start Paused, and unattended runs need permissions the user grants). It does the closest real thing: it writes the prompt and schedule to `local\daily-kit-update.automation.md` (from `templates/daily-kit-update.automation.md`) and, if no automation with marker `CEBS-KIT-DAILY-UPDATE` already exists under `~/.gemini/config/sidecars`, it prints `AGENT: CREATE-DAILY-UPDATE-AUTOMATION`. If the automation exists but is still paused or disabled, it prints `AGENT: PROMPT-ENABLE-AUTOMATION`. `Kit-Health.ps1` and `Update-Kit.ps1` print the same line on every new chat and every update check until you turn it on.
 
 The daily job should: check the kit repo for a newer version; pull with `.\tools\Update-Kit.ps1`; run `.\tools\Apply-KitActions.ps1` and carry out every skipped version in order; give you one combined summary. Anything that needs a credential or an irreversible change still asks you first.
 
@@ -180,10 +180,10 @@ The daily job should: check the kit repo for a newer version; pull with `.\tools
 2. Open the **Automations** tab, then **Create with Prompt** (or type `/automation` in a conversation).
 3. Set the schedule to **Daily** at **07:00** in your computer's timezone (or pin it with `CRON_TZ=America/New_York 0 7 * * *`).
 4. Paste the prompt from `templates/daily-kit-update.automation.md` (or the copy in `local\daily-kit-update.automation.md`). Keep the marker `CEBS-KIT-DAILY-UPDATE` in the prompt.
-5. The new automation starts **Paused**. Review its permissions. A test run (**Run Now**) is recommended so later unattended runs are allowed to execute `tools\Update-Kit.ps1` and `tools\Apply-KitActions.ps1`.
-6. Turn it **on** in the Automations tab.
+5. The new automation starts **Paused**. The agent will prompt you, in plain steps, to finish enabling it. Do not skip this.
+6. Open the **Automations** tab, turn the automation **on**, run a test (**Run Now**) so the permissions get recorded, and **approve** those permissions. Unattended runs can then execute `tools\Update-Kit.ps1` and `tools\Apply-KitActions.ps1`.
 
-If `/automation` is available, the agent can walk those steps with you on first run after setup. Do not hand-write `sidecar.json`.
+If `/automation` is available, the agent can create the automation with you, then it must walk you through those enable steps. It will remind you again on later chats and update checks until the automation is enabled. Do not hand-write `sidecar.json`, and do not edit `~/.gemini/config/config.json` just to flip the switch.
 
 ### Optional Windows Task Scheduler fallback
 
