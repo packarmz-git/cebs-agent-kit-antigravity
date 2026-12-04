@@ -79,9 +79,9 @@ if (-not $exportEnv -and -not $ListOnly) { Fail 'NEEDS-ENV' 'Which Pega env (L1.
 
 function Invoke-DbTsv([string]$sql, [int]$maxRows) {
     $dq = Join-Path $PSScriptRoot 'Db-Query.ps1'
-    $qa = @('-Env', $db, '-Sql', $sql, '-MaxRows', "$maxRows", '-Tsv')
-    if ($Item) { $qa += @('-Item', $Item) }
-    if ($Agent) { $qa += @('-Agent', $Agent) }
+    $qa = @{ Env = $db; Sql = $sql; MaxRows = $maxRows; Tsv = $true }   # hashtable splat: binds by name on PS 5.1 and 7
+    if ($Item) { $qa.Item = $Item }
+    if ($Agent) { $qa.Agent = $Agent }
     $o = @(& $dq @qa 2>&1 | ForEach-Object { [string]$_ })
     $qc = $LASTEXITCODE
     return @{ code = $qc; lines = $o }
@@ -93,23 +93,25 @@ function Safe-Key([string]$cls, [string]$nm, [string]$oc) {
     return $s
 }
 
-# --- find branch rulesets ---
+# --- find branch rulesets (1.1.46: one query for all spellings; the first spelling with a hit wins, as before) ---
 $rsHits = New-Object System.Collections.Generic.List[string]
+$altTerms = @(foreach ($a in $alts) { "upper(pyruleset) like '%" + ($a.ToUpperInvariant() -replace '_', '~_') + "%' escape '~'" })
+$sql = "select distinct pyruleset from $view where upper(pyruleset) like '%\_BRANCH\_%' escape '\' and (" + ($altTerms -join ' or ') + ") and rownum <= $(50 * $alts.Count)"
+$r = Invoke-DbTsv $sql (50 * $alts.Count)
+if ($r.code -ne 0) {
+    $r.lines | Select-Object -First 8 | ForEach-Object { Out-Line "  $_" }
+    if (($r.lines -join ' ') -match 'ORA-00942') { Out-Line "  Hint: $view not visible - set config ruleLookupView to <schema>.pr4_rule_vw (user is the DBA)." }
+    Fail 'DB-FAIL' "Db-Query failed on $db (exit $($r.code))."
+}
+$allRs = New-Object System.Collections.Generic.List[string]
+foreach ($l in $r.lines) {
+    $t = $l.Trim()
+    if (-not $t -or $t -match '^(pyruleset|PX|PY|BLOCKED|Driver|rows? |NOTICE)' -or $t -notmatch '_Branch_') { continue }
+    $rs = ($t -split "`t")[0].Trim()
+    if ($rs -and -not $allRs.Contains($rs)) { [void]$allRs.Add($rs) }
+}
 foreach ($a in $alts) {
-    $pat = '%' + ($a.ToUpperInvariant() -replace '_', '~_') + '%'
-    $sql = "select distinct pyruleset from $view where upper(pyruleset) like '%\_BRANCH\_%' escape '\' and upper(pyruleset) like '$pat' escape '~' and rownum <= 50"
-    $r = Invoke-DbTsv $sql 50
-    if ($r.code -ne 0) {
-        $r.lines | Select-Object -First 8 | ForEach-Object { Out-Line "  $_" }
-        if (($r.lines -join ' ') -match 'ORA-00942') { Out-Line "  Hint: $view not visible - set config ruleLookupView to <schema>.pr4_rule_vw (user is the DBA)." }
-        Fail 'DB-FAIL' "Db-Query failed on $db (exit $($r.code))."
-    }
-    foreach ($l in $r.lines) {
-        $t = $l.Trim()
-        if (-not $t -or $t -match '^(pyruleset|PX|PY|BLOCKED|Driver|rows? )' -or $t -notmatch '_Branch_') { continue }
-        $rs = ($t -split "`t")[0].Trim()
-        if ($rs -and -not $rsHits.Contains($rs)) { [void]$rsHits.Add($rs) }
-    }
+    foreach ($rs in $allRs) { if ($rs.ToUpperInvariant().Contains($a.ToUpperInvariant()) -and -not $rsHits.Contains($rs)) { [void]$rsHits.Add($rs) } }
     if ($rsHits.Count) { break }
 }
 if (-not $rsHits.Count) {
@@ -117,15 +119,15 @@ if (-not $rsHits.Count) {
 }
 Out-Line ("BRANCH: RULESETS " + ($rsHits -join ', '))
 
-# --- list rules in those rulesets ---
+# --- list rules in those rulesets (1.1.46: one query for all branch rulesets; every row = the branch copies) ---
 $rules = New-Object System.Collections.Generic.List[object]
-foreach ($rs in $rsHits) {
-    if ($rs -notmatch '^[A-Za-z0-9_$@.-]+$') { continue }
-    $sql = "select pxobjclass, pyclassname, pyrulename, pxinsname, pyruleset, pyrulesetversion from $view where upper(pyruleset) = upper('$rs') and pxobjclass like 'Rule-%' and rownum <= $($MaxRules + 1)"
+$rsLits = @($rsHits | Where-Object { $_ -match '^[A-Za-z0-9_$@.-]+$' } | ForEach-Object { "'" + (Sql-Lit $_.ToUpperInvariant()) + "'" })
+if ($rsLits.Count) {
+    $sql = "select pxobjclass, pyclassname, pyrulename, pxinsname, pyruleset, pyrulesetversion from $view where upper(pyruleset) in (" + ($rsLits -join ', ') + ") and pxobjclass like 'Rule-%' and rownum <= $($MaxRules + 1)"
     $r = Invoke-DbTsv $sql ($MaxRules + 1)
     if ($r.code -ne 0) {
         $r.lines | Select-Object -First 6 | ForEach-Object { Out-Line "  $_" }
-        Fail 'DB-FAIL' "Db-Query list failed for ruleset $rs on $db."
+        Fail 'DB-FAIL' "Db-Query list failed for ruleset(s) $($rsHits -join ', ') on $db."
     }
     foreach ($l in $r.lines) {
         $c = $l.Split("`t")
@@ -145,29 +147,32 @@ if ($rules.Count -gt $MaxRules) {
 if (-not $rules.Count) { Fail 'EMPTY' "Branch ruleset(s) found but no Rule-* rows in $view on $db." }
 Out-Line "BRANCH: RULES $($rules.Count) across $($rsHits.Count) ruleset(s)"
 
-# --- resolve BEFORE (base) keys ---
+# --- resolve BEFORE (base) keys (1.1.46: batched - one query per 200 rules, latest base version of each rule) ---
+$need = @($rules | Where-Object { -not $AfterOnly -and $_.baseRs -and $_.baseRs -ne $_.rs -and $_.baseRs -notmatch '(?i)_Branch_' })
+$baseRows = New-Object System.Collections.Generic.List[object]
+foreach ($ch in @(Split-IntoChunks -Items $need -Size $script:RuleLookupChunk)) {
+    $ch = @($ch); if (-not $ch.Count) { continue }
+    $terms = @(foreach ($a in $ch) {
+        "(upper(pyruleset) = '$(Sql-Lit $a.baseRs.ToUpperInvariant())' and upper(pxobjclass) = '$(Sql-Lit $a.oc.ToUpperInvariant())' and (upper(pxinsname) = '$(Sql-Lit $a.ins.ToUpperInvariant())' or (upper(pyclassname) = '$(Sql-Lit $a.cls.ToUpperInvariant())' and upper(pyrulename) = '$(Sql-Lit $a.nm.ToUpperInvariant())')))"
+    })
+    $sql = Get-RuleLookupSql -View $view -Where ('(' + ($terms -join ' or ') + ')')
+    $r = Invoke-DbTsv $sql ([Math]::Max(20, $ch.Count * 5))
+    if ($r.code -ne 0) { Out-Line "BRANCH: NOTE base-version lookup failed on $db (exit $($r.code)); those rules are listed as NEW."; continue }
+    foreach ($b in @(ConvertFrom-RuleLookupTsv $r.lines)) { $baseRows.Add($b) }
+}
 $pairs = New-Object System.Collections.Generic.List[object]
 foreach ($a in $rules) {
     $status = 'NEW'; $beforeKey = ''; $bRs = $a.baseRs; $bVer = ''
     if (-not $AfterOnly -and $bRs -and $bRs -ne $a.rs -and $bRs -notmatch '(?i)_Branch_') {
-        $sql = "select pxobjclass, pyclassname, pyrulename, pxinsname, pyruleset, pyrulesetversion from $view where upper(pyruleset) = upper('$(Sql-Lit $bRs)') and upper(pxobjclass) = upper('$(Sql-Lit $a.oc)') and (upper(pxinsname) = upper('$(Sql-Lit $a.ins)') or (upper(pyclassname) = upper('$(Sql-Lit $a.cls)') and upper(pyrulename) = upper('$(Sql-Lit $a.nm)'))) and rownum <= 20"
-        # Order in SQL: Oracle may not honor ORDER BY with rownum wrapper; fetch and sort locally
-        $r = Invoke-DbTsv $sql 20
-        if ($r.code -eq 0) {
-            $cands = @()
-            foreach ($l in $r.lines) {
-                $c = $l.Split("`t"); if ($c.Count -lt 6 -or $c[0] -notmatch '^Rule-') { continue }
-                $cands += [pscustomobject]@{ oc = $c[0].Trim(); cls = $c[1].Trim(); rn = $c[2].Trim(); ins = $c[3].Trim(); rs = $c[4].Trim(); ver = $c[5].Trim() }
-            }
-            $best = @($cands | Sort-Object ver -Descending | Select-Object -First 1)
-            if ($best.Count) {
-                $b = $best[0]
-                $bnm = $b.rn; if (-not $bnm) { $bi2 = $b.ins.IndexOf('!'); $bnm = $(if ($bi2 -ge 0) { $b.ins.Substring($bi2 + 1) } else { $b.ins }) }
-                $bcls = $b.cls; if (-not $bcls) { $bi2 = $b.ins.IndexOf('!'); if ($bi2 -gt 0) { $bcls = $b.ins.Substring(0, $bi2) } }
-                if ($bcls -and $bnm) {
-                    $beforeKey = "$bcls|$bnm|$($b.oc)|$($b.rs)|$($b.ver)"
-                    $bVer = $b.ver; $status = 'CHANGED' # refined to UNCHANGED after file compare
-                }
+        $cands = @($baseRows | Where-Object { $_.rs -ieq $bRs -and $_.oc -ieq $a.oc -and ($_.ins -ieq $a.ins -or ($_.cls -ieq $a.cls -and $_.rn -ieq $a.nm)) })
+        $best = @($cands | Sort-Object ver -Descending | Select-Object -First 1)
+        if ($best.Count) {
+            $b = $best[0]
+            $bnm = $b.rn; if (-not $bnm) { $bi2 = $b.ins.IndexOf('!'); $bnm = $(if ($bi2 -ge 0) { $b.ins.Substring($bi2 + 1) } else { $b.ins }) }
+            $bcls = $b.cls; if (-not $bcls) { $bi2 = $b.ins.IndexOf('!'); if ($bi2 -gt 0) { $bcls = $b.ins.Substring(0, $bi2) } }
+            if ($bcls -and $bnm) {
+                $beforeKey = "$bcls|$bnm|$($b.oc)|$($b.rs)|$($b.ver)"
+                $bVer = $b.ver; $status = 'CHANGED' # refined to UNCHANGED after file compare
             }
         }
     }

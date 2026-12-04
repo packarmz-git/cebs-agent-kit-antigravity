@@ -305,6 +305,21 @@
       ]
     },
     {
+      "task": "Look up a rule, its latest version or several rules at once in the database (latest version only by default, one batched query, 20-row searches)",
+      "skills": [
+        "db-query",
+        "rule-export"
+      ],
+      "workflows": [
+        "rule-export"
+      ],
+      "tools": [
+        "Db-Query.ps1",
+        "Export-Rules.ps1"
+      ],
+      "kb": []
+    },
+    {
       "task": "A question the knowledge base or primers can answer",
       "skills": [
         "kb-search",
@@ -414,6 +429,24 @@
       ],
       "tools": [
         "New-KitIssue.ps1"
+      ],
+      "kb": []
+    },
+    {
+      "task": "Log a KB gap, report a kit bug, or summarize open KB gaps and kit bugs (SharePoint CEBS Agent Kit folder)",
+      "skills": [
+        "kit-feedback",
+        "kb-search"
+      ],
+      "workflows": [
+        "report-issue",
+        "kb-question"
+      ],
+      "tools": [
+        "Log-KbGap.ps1",
+        "Report-KitBug.ps1",
+        "Show-KitFeedback.ps1",
+        "Show-TeamSync.ps1"
       ],
       "kb": []
     }

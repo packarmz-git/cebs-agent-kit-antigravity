@@ -41,13 +41,8 @@ function Invoke-DbMeta {
     $safe = ($Name -replace '[^A-Za-z0-9._-]', '_')
     $raw = Join-Path $rawDir ("{0}.txt" -f $safe)
     Write-Host ("== {0}" -f $Name)
-    $qa = @(
-        '-Env', $Env,
-        '-Sql', $Sql,
-        '-MaxRows', $MaxRows,
-        '-TimeoutSec', $TimeoutSec,
-        '-Tsv'
-    )
+    # explicit -MaxRows (bulk metadata; never the 20-row search default); hashtable splat binds by name on PS 5.1 and 7
+    $qa = @{ Env = $Env; Sql = $Sql; MaxRows = $MaxRows; TimeoutSec = $TimeoutSec; Tsv = $true }
     $output = & $dbQuery @qa 2>&1 | ForEach-Object { "$_" }
     $text = ($output -join "`r`n")
     [System.IO.File]::WriteAllText($raw, $text)

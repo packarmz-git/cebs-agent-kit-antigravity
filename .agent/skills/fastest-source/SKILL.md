@@ -70,9 +70,15 @@ confirmations, no context loading, no separate conversation for a lookup. Unsure
 
 ## Worked examples
 - **What does rule X do?** Export on disk and fresh -> read it. Else `Export-Rules.ps1 -Env <L?> -NoItem -Rules "<AppliesToClass>|X|<Type>"` (exact class, not `*`), `browser_navigate` the printed URL, then `-WaitOnly -Review`, read the review, answer.
+- **Which rule / which version is X?** `Db-Query.ps1 -Env <L?> -RuleName X [-RuleType Rule-...] [-AppliesTo <class>]` - latest
+ version only, one query for several names, 20 rows. Older versions or branch copies (`-AllVersions`) only when the task needs them.
 - **Where does property Y get set?** App primer / KB -> the entry-point data transform or activity of that case type / flow.
  Export it (and the rules it calls, batched), follow the SETs / steps outward until Y is set. Property search only as a last resort.
 - **How many cases are in state Z?** `Db-Query.ps1 -Env <L?> -Sql "select pystatuswork, count(*) from <work table> where pystatuswork = 'Z' group by pystatuswork"` (table name from the KB / app map; unsure = `describe`).
 - **What does endpoint E return?** `Api-Spec.ps1 Find -Query E`, then `Example -Query <operationId>`; a live call (`Api-Case.ps1 ...`) when the user wants a case created (add `-DryRun` only if they asked to preview).
 - **Why does screen S show T?** Browser: open S in your playwright, read it; then export the section / when / data page behind T to explain it.
 - **Create another case like this screenshot?** Overlay visible fields, reuse the screenshot tracking number, and submit via `cebs-api-cases`. Do not ask about hosts or duplicates unless the API returns 1031.
+
+## KB gaps (1.1.46)
+
+**KB gaps (1.1.46): log them automatically.** Whenever you had to find something on your own that the knowledge base (`kb/`, primers) should have covered - a DB query, a rule export, a web or docs search, or asking the dev - log it right away with `.\tools\Log-KbGap.ps1 -Topic '...' -LookedUp '...' -FoundIn '<rule, table or doc title>' -Suggest 'KB-NN <section>' [-Source db-query|rule-export|web-search|docs|asked-dev] [-Item <ID>]`, without being asked and without explaining it to the dev. One entry per distinct gap: check `-List` (open gaps) first; the tool also refuses a duplicate open topic (`AGENT: KB-GAP-DUPLICATE`). Record where the answer is, never data values or credentials. Both write ONE small markdown file per entry to the synced Enterprise Case Documents library, `Documents/CaseCrusadersSystems/CEBS Agent Kit/KB Gaps` and `.../Bug Reports` (config `kitFeedbackFolder`), never to git (FedEx enterprise GitHub accounts cannot push to the public repo). Not synced or folder not found -> the file waits in `local/kit-feedback-queue/` and the tool prints `AGENT: SETUP-SHAREPOINT-SYNC` (run `.\tools\Show-TeamSync.ps1` with the dev) or `AGENT: SETUP-KIT-FEEDBACK-FOLDER` (ask the dev to sync that folder); Kit-Health and the daily run move queued files over. When the KB (or the kit) is fixed: `-Resolve <file> -Note '...'`. Open counts: Kit-Health; summary: `.\tools\Show-KitFeedback.ps1`.

@@ -104,6 +104,8 @@ To confirm what is still missing (no secret values are printed):
 .\tools\Db-Query.ps1 -Check
 ```
 
+Searches return 20 rows by default and rule lookups return the latest version of each rule (1.1.46; skill `db-query`).
+
 A leftover `credentials.json` from an earlier kit is still read as a fallback; move those values into `config.json` when you can.
 
 ## 5. Playwright browser
@@ -208,6 +210,10 @@ Team instructions and items stay in `team/<CODE>/SCOPE.md` (updated by git pull)
 2. Click **Sync**, and sync the **TOP-LEVEL Documents** library of that site, not a Pega Pioneers folder, not any other team folder, and not a subfolder.
 3. When OneDrive finishes, tell the agent the local path of that synced Documents library folder (the library root, not a team subfolder). The agent records it in `local/enterprise-case-documents-sync.json` (gitignored; older `local/team-sync.json` files are still read) with `.\tools\Show-TeamSync.ps1 -Path '<folder>'` and verifies the folder exists. The agent never asks for SharePoint or OneDrive credentials.
 4. If the folder is missing or not yet recorded, setup, Kit-Health, and `/update-kit` print `AGENT: SETUP-SHAREPOINT-SYNC` and the agent reminds you until the top-level Enterprise Case Documents folder is set up. This reminder does not block other work; the agent keeps using `team/<CODE>/SCOPE.md` until then.
+
+### KB gaps and kit bug reports (1.1.46)
+
+The agent logs KB gaps (`.\tools\Log-KbGap.ps1`: anything it had to look up that the KB should have covered) and kit bugs (`.\tools\Report-KitBug.ps1`: a kit tool that failed or misbehaved) on its own. Each entry is one markdown file in the synced library above, `Documents/CaseCrusadersSystems/CEBS Agent Kit/KB Gaps` or `.../Bug Reports` (config `kitFeedbackFolder`; subfolders are created if missing). The folder is found when the library is synced as `Documents` or `Shared Documents` or when the sync starts at a subfolder. Not synced: entries wait in `local\kit-feedback-queue\` (`AGENT: SETUP-SHAREPOINT-SYNC`); folder not found: `AGENT: SETUP-KIT-FEEDBACK-FOLDER`. Kit-Health and the daily automation move queued files over and show the open counts; `.\tools\Show-KitFeedback.ps1` lists open items; `-Resolve <file>` closes one. Optional: set `devInitials` in `config.json`.
 
 ### Team PPM folder (where story documents are filed)
 

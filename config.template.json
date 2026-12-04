@@ -5,6 +5,8 @@
   "pegaEnv": "L1",
   "_team": "Non-secret team folder code (PP = Pega Pioneers). The agent reads only team/<this code>/SCOPE.md and ignores other teams. Change this if your team is not PP.",
   "team": "PP",
+  "_devInitials": "Optional, not a secret: your initials (2-4 letters) for KB gap and kit bug files (Log-KbGap.ps1, Report-KitBug.ps1). Empty = taken from git user.name.",
+  "devInitials": "",
   "_pegaLogin": "One shared pegaLogin (your xxxxx_Bot operator). Create that operator in each env you use (L1, L3, L4, L6) with the same password, or the default password install, so this one login works everywhere. If you keep per-environment logins, use that same shared password in each. The agent signs in with this login on the non-LDAP /prweb/ URL from config/environments.json.",
   "pegaLogin": {
     "username": "<PEGA_USERNAME>",

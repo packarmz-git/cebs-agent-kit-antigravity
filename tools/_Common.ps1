@@ -3016,3 +3016,55 @@ function Find-OracleDriver {
     foreach ($p in $c) { if ($p -and (Test-Path -LiteralPath $p)) { return (Resolve-Path -LiteralPath $p).Path } }
     return ''
 }
+
+# ---- 1.1.46: rule lookups (latest version only by default; batched; small result sets) ---------------------------------
+# Default rule-lookup rule: return only the LATEST version of each rule (highest pyRuleSetVersion per rule type + class +
+# rule name + ruleset). Pull older versions or branch copies only when the task needs them (-AllVersions).
+# Look up several rules in ONE batched query (IN list / OR terms), never one query per rule.
+$script:RuleLookupCols = 'pxobjclass, pyclassname, pyrulename, pxinsname, pyruleset, pyrulesetversion'
+$script:RuleLookupChunk = 200
+
+function ConvertTo-SqlLit([string]$s) { if ($null -eq $s) { return '' }; return ($s -replace "'", "''") }
+
+function Get-RuleLookupSql {
+    # Wraps a WHERE clause on the rule view so that only the latest version per
+    # (pxobjclass, pyclassname, pyrulename, pyruleset) comes back. -AllVersions returns every version.
+    param([string]$View, [string]$Where, [switch]$AllVersions, [string]$OrderBy = 'pyclassname, pyrulename, pyruleset')
+    if (-not $View) { $View = 'pr4_rule_vw' }
+    if ($View -notmatch '^[A-Za-z0-9_$#]+(\.[A-Za-z0-9_$#]+)?$') { throw "Rule view '$View' is not a table / view name." }
+    if (-not $Where) { throw 'Get-RuleLookupSql: a WHERE clause is required (no unfiltered rule scans).' }
+    $c = $script:RuleLookupCols
+    if ($AllVersions) { return "select $c from $View where $Where order by $OrderBy, pyrulesetversion desc" }
+    return ("select $c from (select $c, row_number() over (partition by pxobjclass, pyclassname, pyrulename, pyruleset " +
+        "order by pyrulesetversion desc) cebs_rn from $View where $Where) where cebs_rn = 1 order by $OrderBy")
+}
+
+function Split-IntoChunks {
+    # Split a list into chunks of -Size (default 200, a safe size for Oracle IN lists / OR terms). Returns an array of arrays.
+    param([object[]]$Items, [int]$Size = 200)
+    if ($Size -lt 1) { $Size = 200 }
+    # Each chunk is written as ONE pipeline object, so @(Split-IntoChunks ...) is always an array of arrays.
+    $all = @($Items)
+    for ($i = 0; $i -lt $all.Count; $i += $Size) {
+        $n = [Math]::Min($Size, $all.Count - $i)
+        , @($all[$i..($i + $n - 1)])
+    }
+}
+
+function ConvertFrom-RuleLookupTsv([string[]]$Lines) {
+    # Parse Db-Query -Tsv output of a rule lookup (the six $script:RuleLookupCols columns) into objects, one per row
+    # on the pipeline (callers wrap with @()).
+    foreach ($l in @($Lines)) {
+        $c = ([string]$l).Split("`t"); if ($c.Count -lt 6 -or $c[0] -notmatch '^Rule-') { continue }
+        [pscustomobject]@{ oc = $c[0].Trim(); cls = $c[1].Trim(); rn = $c[2].Trim(); ins = $c[3].Trim(); rs = $c[4].Trim(); ver = $c[5].Trim() }
+    }
+}
+
+function Test-SqlSelfLimited([string]$sql) {
+    # 1.1.46: $true when a SELECT already limits its rows (ROWNUM, FETCH FIRST / NEXT) or is an aggregate (COUNT/SUM/AVG/
+    # MIN/MAX, GROUP BY). Db-Query then skips its default 20-row search cap.
+    $s = [string]$sql
+    if ($s -match '(?i)\brownum\b|\bfetch\s+(first|next)\b') { return $true }
+    if ($s -match '(?i)\b(count|sum|avg|min|max)\s*\(|\bgroup\s+by\b') { return $true }
+    return $false
+}

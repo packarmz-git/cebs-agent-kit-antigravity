@@ -19,7 +19,7 @@
   fill it in `config.json` when unset - placeholders count as unset; exports need it). Fallback form (`exportUrlForm: "servlet"`):
   `<origin>/prweb/PRServlet?pyActivity=...`. The L1 saved URL stays the base `/prweb/` form. `ExportRuleXMLBatch` matches the
   exact Applies-To class (no inheritance); a wildcard `*` returns `INVALID ENTRY`. If the result is NOT FOUND, find the
-  defining class (Dev Studio search, or `pr4_rule` / the rule tables by `pyRuleName` with the `db-query` skill) and retry.
+  defining class (Dev Studio search, or `pr4_rule_vw` by exact `pyRuleName`, latest version only, with the `db-query` skill) and retry.
   Example: `EBSCreateCase` is defined on `FedEx-EBS-Work`, not on the PackageResearch class.
 
 ## ALM Octane (UI only; no API access)

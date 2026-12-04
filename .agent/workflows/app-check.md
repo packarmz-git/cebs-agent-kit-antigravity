@@ -16,3 +16,5 @@ section (and [KB-NN] when the primer names one):
 Then score yourself: for each answer, "from primer" or "primer lacks it". For anything the primer lacks, name the KB file from its
 links index you would open, and tell the user: "rebuild with tools\Build-AppPrimer.ps1" if the primer is missing or empty,
 or "add it to kb\app-primer-notes.md (maintainer)" if the KB itself lacks it.
+
+KB gap: anything you had to look up on your own that the KB should have covered -> `.\tools\Log-KbGap.ps1` right away (no asking, no explaining; one entry per gap). A kit tool failed or misbehaved -> `.\tools\Report-KitBug.ps1`.

@@ -1,4 +1,4 @@
-# CEBS Agent Kit - Antigravity edition (1.1.45)
+# CEBS Agent Kit - Antigravity edition (1.1.46)
 
 **New machine?** Follow the numbered, copy-paste setup guide: **[docs/SETUP.md](docs/SETUP.md)**. One command per block, Windows PowerShell 5.1.
 
@@ -174,10 +174,20 @@ Every script is a normal PowerShell 5.1 script in `tools/`; run them in the term
 `tools/README.md` lists them all: `V1` (VersionOne), `Memory` (work items, notes, task board), `Pipeline` (stages and gates),
 `Export-Rules` / `Export-BranchRules` / `Review-RuleExport` (Pega rule XML), `Db-Query` (Oracle, read-only), `Api-Case` / `New-ApiCase` /
 `Api-Spec` (CEBS API), `Analyze-Tracer`, `Dynatrace`, `Search-KB` / `Import-KnowledgeBase`, `Build-AppPrimer`, `Build-KitIndex`,
-`Update-Dashboard`, `Kit-Health`, `Audit-Skills`, `Share-Learnings`, `New-KitIssue` and more. The agent uses them as helpers; nothing forces a wrapper.
+`Update-Dashboard`, `Kit-Health`, `Audit-Skills`, `Share-Learnings`, `New-KitIssue`, `Log-KbGap` / `Report-KitBug` / `Show-KitFeedback` and more. The agent uses them as helpers; nothing forces a wrapper.
 `docs/kit-index.md` is the generated index of all of it.
 
 All work is on the **test environments L1-L6**. Production hosts are refused by the tools.
+
+Rule lookups (1.1.46) return the latest version of each rule by default, look several rules up in one batched query and
+cap searches at 20 rows (`Db-Query.ps1 -RuleName ...`; older versions or branch copies only when the task needs them).
+
+**KB gaps and kit bugs (1.1.46).** The agent logs, on its own, anything it had to look up that the KB should have covered
+(`Log-KbGap.ps1`) and any kit tool that failed or misbehaved (`Report-KitBug.ps1`). Each entry is one small markdown file in
+the synced Enterprise Case Documents library, `Documents/CaseCrusadersSystems/CEBS Agent Kit/KB Gaps` and `.../Bug Reports`
+(config `kitFeedbackFolder`); not git, because FedEx enterprise GitHub accounts cannot push to this public repo. Without the
+sync the files wait in `local/kit-feedback-queue/` until Kit-Health or the daily run moves them. Kit-Health shows the open
+counts; `Show-KitFeedback.ps1` summarizes open items; `-Resolve <file>` closes one.
 
 ## 8. Where to add rules, fixes, and notes
 

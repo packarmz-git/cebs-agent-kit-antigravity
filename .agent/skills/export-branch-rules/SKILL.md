@@ -46,7 +46,9 @@ User says any of: "export branch PP_B2950259", "export all rules in branch B2950
 - `EXPORT: NEEDS-SIGNIN` / `EXPORT: TIMEOUT` / `EXPORT: NEEDS-APP` / `BRANCH: DB-FAIL` - same handling as the **rule-export** skill (TIMEOUT is not a missing sign-in; NEEDS-APP means fill `config.json` `pegaApp`).
 
 ## Reuses
-- `.\tools\Db-Query.ps1` (list branch rules / base versions on `config.ruleLookupView`, default `pr4_rule_vw`)
+- `.\tools\Db-Query.ps1` (list branch rules / base versions on `config.ruleLookupView`, default `pr4_rule_vw`). 1.1.46: batched -
+  one query for the branch spellings, one for all branch rulesets (every branch copy), and one per 200 rules for the BEFORE base
+  rules (latest base version of each rule only). Never one query per rule.
 - `.\tools\Export-Rules.ps1` (ExportRuleXMLBatch zip per batch)
 - `.\tools\Review-RuleExport.ps1 -CompareTo` (optional overall diff when `-Review`)
 

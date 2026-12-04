@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Kit health and setup check: primers, Oracle driver, credentials, Pega login, Playwright MCP (read-only), plus the
-  automatic PPM filing scan (1.1.45: files outstanding PPM docs / L6 results via Invoke-PpmFiling.ps1 -All; not with -Config).
+  automatic PPM filing scan (1.1.45: files outstanding PPM docs / L6 results via Invoke-PpmFiling.ps1 -All; not with -Config),
+  KB gap / kit bug counts (1.1.46: Show-KitFeedback.ps1 -Health moves queued entries to the SharePoint library first).
 .DESCRIPTION
   Default: prints primer / driver health, then a setup/credentials report (no secret values).
   -Config   setup and credentials only (fast; run this at the start of a conversation).
@@ -298,6 +299,12 @@ function Show-Config {
         Write-Output '[PPM] Scanning work items for unfiled PPM docs / L6 results (filed automatically):'
         try { & $ppmi -All -Quiet 2>&1 | ForEach-Object { Write-Output ("$_") } }
         catch { Write-Output ("WARNING: Invoke-PpmFiling.ps1 skipped: " + $_.Exception.Message) }
+    }
+    # 1.1.46: KB gaps and kit bug reports (SharePoint library, one file per entry) - move queued entries, show counts
+    $kfb = Join-Path $PSScriptRoot 'Show-KitFeedback.ps1'
+    if (Test-Path -LiteralPath $kfb) {
+        try { & $kfb -Health 2>&1 | ForEach-Object { Write-Output ("$_") } }
+        catch { Write-Output ("WARNING: Show-KitFeedback.ps1 skipped: " + $_.Exception.Message) }
     }
 }
 

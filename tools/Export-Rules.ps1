@@ -46,8 +46,9 @@
   pyPurpose - so the NAME must be what pxInsName holds after the '!' (for a Declare Expression that can differ from the
   target property as written in Dev Studio).
   NOT FOUND fallback: -Resolve [-DbEnv L?] takes the NOT FOUND lines of the last export (or -Rules), finds the real
-  pxObjClass / pyClassName / pxInsName with ONE read-only Db-Query per name (LIKE on pxInsName and pyRuleName in config
-  ruleLookupView, default pr4_rule_vw) and runs the export again with Class|<name from pxInsName>|<pxObjClass>. -DbEnv given
+  pxObjClass / pyClassName / pxInsName with ONE batched read-only Db-Query for all names (1.1.46; chunks of 200 names; LIKE
+  on pxInsName and pyRuleName in config ruleLookupView, default pr4_rule_vw), LATEST version of each rule only unless
+  -AllVersions (version history / branch copies), and runs the export again with Class|<name from pxInsName>|<pxObjClass>. -DbEnv given
   to a normal export = the fallback runs by itself when the zip lists NOT FOUND. DB env: -DbEnv, else -Env, else the env whose
   saved Pega URL has the export host; none -> EXPORT: NEEDS-DBENV + an ASK line (exit 3).
 .EXAMPLE
@@ -82,6 +83,7 @@ param(
     [int]$PollSec = 0,
     [int]$NoStartSec = -1,
     [switch]$Resolve,
+    [switch]$AllVersions,
     [ValidateSet('', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6')][string]$DbEnv = ''
 )
 . "$PSScriptRoot\_Common.ps1"
@@ -370,28 +372,46 @@ if ($Resolve) {
     $view = [string]$cfg.ruleLookupView; if (-not $view) { $view = 'pr4_rule_vw' }
     if ($view -notmatch '^[A-Za-z0-9_$#]+(\.[A-Za-z0-9_$#]+)?$') { Write-Output "EXPORT: NOT-RESOLVED (config ruleLookupView '$view' is not a table / view name)"; exit 6 }
     $dq = Join-Path $PSScriptRoot 'Db-Query.ps1'; $newKeys = New-Object System.Collections.Generic.List[string]; $miss = @()
-    Write-Host "NOT FOUND fallback: read-only lookup of $($want.Count) key(s) in $view on $DbEnv ..."
+    # 1.1.46: ONE batched read-only query per chunk of up to 200 names (never one query per name), latest version only
+    #   unless -AllVersions; the rows are mapped back to each wanted name here.
+    $specs = New-Object System.Collections.Generic.List[object]
     foreach ($w in $want) {
         $p = $w.Split('|'); $wc = $p[0]; $wn = $(if ($p.Count -ge 2) { $p[1].TrimStart('.') } else { '' }); $wt = $(if ($p.Count -ge 3) { $p[2] } else { '' })
         if ($wn -notmatch '^[A-Za-z0-9_.@:-]+$' -or $wc -notmatch '^[A-Za-z0-9_.@:*-]+$' -or $wt -notmatch '^[A-Za-z0-9-]*$') { $miss += "$w (not a Class|Name|RuleClass key)"; continue }
         $pat = '%' + ($wn.ToUpperInvariant() -replace '_', '~_') + '%'
-        $tf = $(if ($wt) { " and upper(pxobjclass) like '" + ($wt.ToUpperInvariant() -replace 'S$', '') + "%'" } else { " and pxobjclass like 'Rule-%'" })
-        $sql = "select pxobjclass, pyclassname, pyrulename, pxinsname, pyruleset, pyrulesetversion from $view where (upper(pxinsname) like '$pat' escape '~' or upper(pyrulename) like '$pat' escape '~')$tf and rownum <= 50"
-        $qa = @('-Env', $DbEnv, '-Sql', $sql, '-MaxRows', '50', '-Tsv'); if ($Item) { $qa += @('-Item', $Item) }; if ($Agent) { $qa += @('-Agent', $Agent) }
+        $tp = ($wt.ToUpperInvariant() -replace 'S$', '')
+        $tf = $(if ($wt) { " and upper(pxobjclass) like '" + $tp + "%'" } else { " and pxobjclass like 'Rule-%'" })
+        $specs.Add([pscustomobject]@{ w = $w; wc = $wc; wn = $wn; tp = $tp; term = "((upper(pxinsname) like '$pat' escape '~' or upper(pyrulename) like '$pat' escape '~')$tf)" })
+    }
+    $chunks = @(Split-IntoChunks -Items @($specs.ToArray()) -Size $script:RuleLookupChunk)
+    $verNote = $(if ($AllVersions) { 'all versions' } else { 'latest version only' })
+    Write-Host "NOT FOUND fallback: read-only lookup of $($specs.Count) key(s) in $view on $DbEnv - $($chunks.Count) batched query(ies), $verNote ..."
+    $found = New-Object System.Collections.Generic.List[object]
+    foreach ($ch in $chunks) {
+        $ch = @($ch); if (-not $ch.Count) { continue }
+        $sql = Get-RuleLookupSql -View $view -Where ('(' + (@($ch | ForEach-Object { $_.term }) -join ' or ') + ')') -AllVersions:$AllVersions
+        $lim = [Math]::Max(50, $ch.Count * 50)
+        $qa = @{ Env = $DbEnv; Sql = $sql; MaxRows = $lim; Tsv = $true }; if ($Item) { $qa.Item = $Item }; if ($Agent) { $qa.Agent = $Agent }   # hashtable splat: binds by name on PS 5.1 and 7
         $o = @(& $dq @qa 2>&1 | ForEach-Object { [string]$_ }); $qc = $LASTEXITCODE
         if ($qc -ne 0) {
             $o | Select-Object -First 6 | ForEach-Object { Write-Output "  $_" }
             if (($o -join ' ') -match 'ORA-00942') { Write-Output "  Hint: $view is not visible to this account - ask the user (the DBA) for the schema and set config ruleLookupView to <schema>.pr4_rule_vw." }
             Write-Output "EXPORT: NOT-RESOLVED (Db-Query failed on $DbEnv, exit $qc)"; exit 6
         }
+        if (($o -join ' ') -match 'capped at -MaxRows') { Write-Host "  NOTE: the batched lookup hit its $lim-row limit; a name with many matches may need a more specific key." }
+        foreach ($r in @(ConvertFrom-RuleLookupTsv $o)) { $found.Add($r) }
+    }
+    foreach ($s in $specs) {
+        $w = $s.w; $wc = $s.wc; $wn = $s.wn; $un = $wn.ToUpperInvariant()
         $hit = @()
-        foreach ($l in $o) {
-            $c = $l.Split("`t"); if ($c.Count -lt 6 -or $c[0] -notmatch '^Rule-') { continue }
-            $oc = $c[0].Trim(); $cl = $c[1].Trim(); $rn = $c[2].Trim(); $in = $c[3].Trim()
+        foreach ($r in $found) {
+            if (-not ($r.ins.ToUpperInvariant().Contains($un) -or $r.rn.ToUpperInvariant().Contains($un))) { continue }
+            if ($s.tp -and -not $r.oc.ToUpperInvariant().StartsWith($s.tp)) { continue }
+            $oc = $r.oc; $cl = $r.cls; $rn = $r.rn; $in = $r.ins
             $bi = $in.IndexOf('!'); $nm = $(if ($bi -ge 0) { $in.Substring($bi + 1) } else { $in }); if (-not $cl -and $bi -gt 0) { $cl = $in.Substring(0, $bi) }
             if ($rn -and $rn -ieq $nm) { $nm = $rn }
             if (-not $cl -or $nm -notmatch '^[A-Za-z0-9_.@:-]+$') { Write-Host "  skipped $in ($oc): the export key cannot carry that name"; continue }
-            $hit += [pscustomobject]@{ key = "$cl|$nm|$oc"; cls = $cl; ins = $in; rs = "$($c[4].Trim()) $($c[5].Trim())".Trim() }
+            $hit += [pscustomobject]@{ key = "$cl|$nm|$oc"; cls = $cl; ins = $in; rs = "$($r.rs) $($r.ver)".Trim() }
         }
         if ($wc -ne '*' -and $wc -ne '-' -and @($hit | Where-Object { $_.cls -ieq $wc }).Count) { $hit = @($hit | Where-Object { $_.cls -ieq $wc }) }
         $keys = @($hit | Select-Object -ExpandProperty key -Unique | Select-Object -First 10)

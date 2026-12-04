@@ -6,7 +6,15 @@
     GRANT, FOR UPDATE, DBMS_/UTL_ calls, db links, SELECT INTO are refused by the parser.
   - The session is opened read-only: SET TRANSACTION READ ONLY is the first statement; the session always ends with ROLLBACK.
     (EXPLAIN PLAN writes PLAN_TABLE, so it runs without READ ONLY and is rolled back.)
-  - Row cap -MaxRows (default 200, max 5000) and -TimeoutSec (default 60, max 600) by default.
+  - Row cap (1.1.46): a SELECT / WITH search returns at most 20 rows by default. When the cap is hit it prints
+    'NOTICE: 20+ rows: narrow the search ...' - refine the query (exact pyRuleName / pyClassName, ruleset, latest version)
+    rather than raising the limit. -MaxRows N overrides (max 100000); -MaxRows 0 = no cap (bulk callers pass it explicitly).
+    No default cap when the SQL already limits itself (ROWNUM / FETCH FIRST / FETCH NEXT) or is an aggregate (COUNT/SUM/
+    AVG/MIN/MAX, GROUP BY); those, DESCRIBE and EXPLAIN PLAN keep a 5000-row safety cap. -TimeoutSec default 60, max 600.
+  - Rule lookup builder (1.1.46): -RuleName <names> [-RuleType Rule-...] [-AppliesTo <class>] [-RuleSet <name>] [-Like]
+    [-AllVersions] builds ONE query on config ruleLookupView (default pr4_rule_vw): exact names (IN list, up to 1000) or,
+    with -Like, fragment search on pyRuleName / pxInsName. Default = LATEST version only (highest pyRuleSetVersion per rule
+    type + class + rule name + ruleset, via ROW_NUMBER() OVER (PARTITION BY ...)); -AllVersions returns every version.
   - Connection (connect string host:port/service or TNS descriptor, user, password) per env: from config.json
     (environments.<env>.db; copy config.template.json and fill the password), else a leftover DPAPI store local\secrets\db.json (git-ignored).
     Never printed; agents never read either file. No popup. -Reset -ConfirmReset (the USER only, in their own terminal)
@@ -27,12 +35,16 @@
 .EXAMPLE
   .\tools\Db-Query.ps1 -Env L3 -Sql "select pzinskey, pxcreatedatetime from pc_work where rownum <= 5"
   .\tools\Db-Query.ps1 -Env L1 -Sql "describe pc_work"
+  .\tools\Db-Query.ps1 -Env L1 -RuleName OverallSLA -RuleType Rule-Declare-Expressions     # latest version of each match
+  .\tools\Db-Query.ps1 -Env L1 -RuleName SLA -Like -RuleType Rule-Obj-Activity             # fragment search, latest, 20 rows
+  .\tools\Db-Query.ps1 -Env L1 -RuleName RunAutoAssignQueued,EBSCreateCase -AllVersions   # every version (version history)
   .\tools\Db-Query.ps1 -Check
 #>
 param(
     [ValidateSet('', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6')][string]$Env = '',
     [Alias('Query')][string]$Sql, [string]$SqlFile,
-    [int]$MaxRows = 200, [int]$TimeoutSec = 60,
+    [int]$MaxRows = 20, [int]$TimeoutSec = 60,
+    [string[]]$RuleName, [string]$RuleType, [string]$AppliesTo, [string]$RuleSet, [switch]$Like, [switch]$AllVersions,
     [Alias('Story', 'Id')][string]$Item, [string]$Agent = 'qa', [switch]$Csv,
     [switch]$Check, [switch]$Reset, [switch]$ConfirmReset, [switch]$InstallDriver, [switch]$Diagnose, [switch]$Tsv,
     [Parameter(ValueFromRemainingArguments = $true)]$Rest
@@ -41,7 +53,8 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_Common.ps1"
 Assert-NotPaused
 if ($Rest) { Write-Output "Db-Query: ignored unknown option(s): $(@($Rest) -join ' ')" }
-$MaxRows = [Math]::Max(1, [Math]::Min($MaxRows, 5000)); $TimeoutSec = [Math]::Max(5, [Math]::Min($TimeoutSec, 600))
+$TimeoutSec = [Math]::Max(5, [Math]::Min($TimeoutSec, 600))
+$maxRowsGiven = $PSBoundParameters.ContainsKey('MaxRows')
 $contact = 'contact Marshal Packard (marshal.packard@fedex.com)'
 
 function Get-DriverInfo([string]$p) {
@@ -128,6 +141,31 @@ if ($Check) {
 }
 if (-not $Env) { Write-Output 'Db-Query: -Env L1..L6 is required (never Prod).'; exit 2 }
 if ($SqlFile) { if (-not (Test-Path -LiteralPath $SqlFile)) { Write-Output "SQL file not found: $SqlFile"; exit 2 }; $Sql = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $SqlFile).ProviderPath) }
+if ($RuleName -and -not $Sql -and -not $SqlFile) {
+    # 1.1.46: one batched rule lookup, latest version only unless -AllVersions
+    $names = New-Object System.Collections.Generic.List[string]
+    foreach ($rn0 in @($RuleName)) { foreach ($rn1 in ([string]$rn0 -split '[,;\s]+')) { $t = $rn1.Trim(); if ($t -and -not $names.Contains($t)) { $names.Add($t) } } }
+    foreach ($n in $names) { if ($n -notmatch '^[A-Za-z0-9_.@:!-]+$') { Write-Output "Db-Query: -RuleName '$n' is not a rule name (letters, digits, _ . @ : ! -)."; exit 2 } }
+    if ($names.Count -gt 1000) { Write-Output 'Db-Query: -RuleName takes at most 1000 names per call (Oracle IN-list limit). Split the list.'; exit 2 }
+    foreach ($pv in @(@('RuleType', $RuleType), @('AppliesTo', $AppliesTo), @('RuleSet', $RuleSet))) { if ($pv[1] -and $pv[1] -notmatch '^[A-Za-z0-9_.@-]+$') { Write-Output "Db-Query: -$($pv[0]) '$($pv[1])' is not a valid name."; exit 2 } }
+    $view = [string]$cfgD.ruleLookupView; if (-not $view) { $view = 'pr4_rule_vw' }
+    $isDe = ($RuleType -match '^(?i)Rule-Declare-Expressions?$')
+    if ($isDe) { $RuleType = 'Rule-Declare-Expressions' }
+    $conds = @()
+    if ($Like) {
+        $terms = @(foreach ($n in $names) { $p = '%' + ($n.ToUpperInvariant().TrimStart('.') -replace '_', '~_') + '%'; "upper(pyrulename) like '$p' escape '~' or upper(pxinsname) like '$p' escape '~'" })
+        $conds += '(' + ($terms -join ' or ') + ')'
+    } else {
+        $vals = New-Object System.Collections.Generic.List[string]
+        foreach ($n in $names) { $u = (ConvertTo-SqlLit $n.ToUpperInvariant()); if (-not $vals.Contains("'$u'")) { $vals.Add("'$u'") }; if ($isDe) { $alt = $(if ($u.StartsWith('.')) { $u.TrimStart('.') } else { '.' + $u }); if (-not $vals.Contains("'$alt'")) { $vals.Add("'$alt'") } } }
+        $conds += "upper(pyrulename) in (" + ($vals -join ', ') + ")"
+    }
+    if ($RuleType) { $conds += "pxobjclass = '$(ConvertTo-SqlLit $RuleType)'" } else { $conds += "pxobjclass like 'Rule-%'" }
+    if ($AppliesTo) { $conds += "upper(pyclassname) = '$(ConvertTo-SqlLit $AppliesTo.ToUpperInvariant())'" }
+    if ($RuleSet) { $conds += "upper(pyruleset) = '$(ConvertTo-SqlLit $RuleSet.ToUpperInvariant())'" }
+    $Sql = Get-RuleLookupSql -View $view -Where ($conds -join ' and ') -AllVersions:$AllVersions
+    Write-Output ("RULE LOOKUP (" + $(if ($AllVersions) { 'all versions' } else { 'latest version only' }) + ", $($names.Count) name(s), one query): $Sql")
+}
 $ro = Test-ReadOnlySql $Sql
 if (-not $ro.ok) { Write-Output "REFUSED (read-only): $($ro.why). Db-Query runs one SELECT / WITH / EXPLAIN PLAN FOR / DESCRIBE only."; exit 4 }
 
@@ -182,6 +220,13 @@ if ($ro.kind -eq 'describe') {
     $run.pre = "explain plan set statement_id = 'cebskit' for " + $ro.sql
 } else { $run.sql = $ro.sql }
 $readOnly = ($ro.kind -ne 'explain')
+# 1.1.46 row cap: 20 rows by default for a search; explicit -MaxRows wins (0 = no cap); queries that limit themselves,
+#   aggregates, DESCRIBE and EXPLAIN keep a 5000-row safety cap.
+$capKind = 'explicit'
+if ($maxRowsGiven) {
+    if ($MaxRows -le 0) { $MaxRows = [int]::MaxValue; $capKind = 'none' } else { $MaxRows = [Math]::Min($MaxRows, 100000) }
+} elseif ($ro.kind -ne 'select' -or (Test-SqlSelfLimited $ro.sql)) { $MaxRows = 5000; $capKind = 'safety' }
+else { $MaxRows = 20; $capKind = 'default' }
 
 try {
     if ($mock) {
@@ -235,7 +280,8 @@ try {
 if ($env:CEBS_TEST_ROOT -and $env:CEBS_TEST_DB_LOG) { [System.IO.File]::WriteAllText($env:CEBS_TEST_DB_LOG, ($log -join "`n")) }
 
 # ---- output
-Write-Output ("DB $Env (read-only) $($ro.kind): $($rows.Count) row(s)" + $(if ($capped) { " (capped at -MaxRows $MaxRows; narrow the WHERE or raise -MaxRows)" } else { '' }) + '.')
+Write-Output ("DB $Env (read-only) $($ro.kind): $($rows.Count) row(s)" + $(if ($capped -and $capKind -eq 'default') { " (default search cap $MaxRows)" } elseif ($capped) { " (capped at -MaxRows $MaxRows; narrow the WHERE or raise -MaxRows)" } else { '' }) + '.')
+if ($capped -and $capKind -eq 'default') { Write-Output "NOTICE: $MaxRows+ rows: narrow the search (exact pyRuleName / pyClassName, ruleset, latest version only) rather than raising the limit. Pass -MaxRows N (0 = no cap) only when the full list is genuinely needed." }
 $w = @(); for ($i = 0; $i -lt $cols.Count; $i++) { $mx = [string]$cols[$i]; $w += [Math]::Min(40, [Math]::Max($mx.Length, (@($rows | ForEach-Object { ([string]$_[$i]).Length }) + 0 | Measure-Object -Maximum).Maximum)) }
 function Cell([string]$s, [int]$n) { $s = ($s -replace '[\r\n\t]+', ' '); if ($s.Length -gt $n) { $s = $s.Substring(0, [Math]::Max(1, $n - 1)) + '~' }; return $s.PadRight($n) }
 if ($cols.Count -and $Tsv) {

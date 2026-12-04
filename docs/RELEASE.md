@@ -17,6 +17,8 @@ Do not put secrets in `CHANGES.md`, `config.example.json`, or any other tracked 
 
 Every behavior change in a release must be written into the standing agent instructions (`.agent/rules/00-cebs-orientation.md` and the relevant skills and workflows) as well as `CHANGES.md`. Do not leave a new behavior only in **Actions for agents**. Actions are for one-time or catch-up work on a clone (set a missing field, migrate a file). Lasting rules belong in the orientation rule and in the skills or workflows that apply them.
 
+Kit tools that read the database (1.1.46): look several items up in one batched query (`IN` / `OR` / join, chunks of about 200; helpers `Get-RuleLookupSql` and `Split-IntoChunks` in `tools/_Common.ps1`), never one `Db-Query` per item; default rule lookups to the latest version; pass an explicit `-MaxRows` sized to the request (bulk callers `-MaxRows 0` or a size), because Db-Query's default for a search is 20 rows. Call Db-Query with hashtable splatting (`@{ Env = ..; Sql = .. }`): an array such as `@('-Env', 'L1')` binds positionally in PowerShell 7.
+
 ## Actions for agents
 
 After a pull, or when a new conversation starts and the kit version has changed, each agent runs `.\tools\Apply-KitActions.ps1`. That script compares `local\applied-version` (gitignored, per machine) with the current `kitVersion` and prints every **Actions for agents** item for each version in between, in order. If the stamp is missing, catch-up starts at 1.1.33 (the oldest release that has actions). The agent carries out every pending version in order, gives the dev one combined summary, and records the current version with `.\tools\Apply-KitActions.ps1 -MarkApplied`.
